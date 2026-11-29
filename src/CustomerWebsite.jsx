@@ -2674,7 +2674,7 @@ export default function CustomerWebsite() {
 
     loadProducts();
     return () => controller.abort();
-  }, [productReloadKey]);
+  }, [productReloadKey, websiteImages]);
 
   const loadMoreProducts = useCallback(async () => {
     if (!productsHasNext || loadingMoreProducts) return;
