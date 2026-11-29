@@ -44,4 +44,4 @@ npm run lint
 - Never commit `.env` or API credentials.
 - Admin route checks in React are only a user-interface convenience. Backend JWT and role authorization remain the security boundary.
 - Do not treat POS operator-entered cash/card/UPI payment references as gateway-verified payments.
-- See the backend repository's `POS_API.md` and `LOCAL-DATABASE-SETUP.md` for API behavior, schema prerequisites and known release limitations.
+- The Spring Boot backend is maintained separately in [Elavarasany/test2](https://github.com/Elavarasany/test2) on its `main` branch. The frontend in this repository calls that backend through `VITE_API_BASE_URL`.
