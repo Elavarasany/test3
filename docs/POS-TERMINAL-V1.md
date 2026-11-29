@@ -12,6 +12,10 @@ The cashier terminal is available at `/admin/pos` after an admin signs in.
 - Select the exact sellable variant and add it to the bill.
 - See current location stock and prevent adding more than the displayed available quantity.
 - Capture optional walk-in customer name and phone.
+- Capture prescription details per eyeglass line: Frame Only, Single Vision, Progressive or Bifocal; manual right/left SPH, CYL, Axis and ADD; same-power-for-both-eyes; or a consent-confirmed prescription image/PDF upload.
+- Capture contact-lens SPH, CYL and Axis separately for each selected eye, including the number of boxes; validate the combined box quantity against available stock.
+- Require prescription details for eyeglass/contact-lens lines before checkout and persist them with the POS sale item.
+- Look up a customer's POS and online purchase history by phone number, review saved prescription values and request time-limited access to private prescription files.
 - Apply a direct rupee discount (ADMIN/MANAGER only; CASHIER discount requests are rejected by the backend).
 - Accept cash, UPI or card, including split tender across up to three methods.
 - Calculate cash change.
@@ -33,6 +37,11 @@ The terminal uses the existing backend endpoints:
 - `POST /api/admin/pos/checkout`
 - `GET /api/admin/pos/sales?page={page}&size=20&locationId={id}`
 - `GET /api/admin/pos/sales/{saleId}`
+- `GET /api/admin/pos/customers/history?phone={phone}&page={page}&size={size}`
+- `GET /api/admin/pos/customers/online-history?phone={phone}&page={page}&size={size}`
+- `GET /api/admin/pos/sales/{saleId}/items/{itemId}/prescription`
+- `GET /api/admin/orders/{orderId}/items/{itemId}/prescription`
+- `POST /api/prescriptions/upload`
 
 Prices, variant ownership, payment totals and stock deductions are validated by the backend. The browser does not submit a trusted price or stock count. A successful checkout records the sale, item/payment snapshots and stock movements in the backend transaction.
 
@@ -40,12 +49,12 @@ Stock receipts are handled separately through the authenticated inventory receip
 
 ## Deliberate v1 exclusions
 
-The operations branch now includes staff roles, register/shift cash reconciliation, customer returns, full sale voids, physical stock counts, supplier purchasing, goods receipt, supplier returns, reorder thresholds, low-stock alerts and date-scoped sales/refund reports.
+The current `main` branch includes staff roles, register/shift cash reconciliation, customer returns, full sale voids, physical stock counts, supplier purchasing, goods receipt, supplier returns, reorder thresholds, low-stock alerts and date-scoped sales/refund reports.
 
 The remaining exclusions are:
 
 - Multi-register cashier assignment, shift reopening, supervisor override thresholds and cross-register cash transfers.
-- Linked atomic exchanges are implemented on the operations branch. Managers/admins can exchange selected quantities from a completed sale for replacement variants in one backend transaction. The workflow applies non-cash exchange credit, collects only a positive difference or records an actual refund for a negative difference, updates stock with RESTOCK/DAMAGED/DISCARD dispositions, requires one-time manager/admin password authorization, and supports idempotent retries plus exchange audit history. UPI/card difference collections require a transaction reference; the POS records it but does not verify provider settlement. Backend endpoint: `POST /api/admin/pos/sales/{saleId}/exchange`; history: `GET /api/admin/pos/sales/{saleId}/exchange`; manual migration: `014-create-pos-exchanges.sql`. Do not use separate return and checkout operations to simulate an exchange.
+- Linked atomic exchanges are implemented on the main branch. Managers/admins can exchange selected quantities from a completed sale for replacement variants in one backend transaction. The workflow applies non-cash exchange credit, collects only a positive difference or records an actual refund for a negative difference, updates stock with RESTOCK/DAMAGED/DISCARD dispositions, requires one-time manager/admin password authorization, and supports idempotent retries plus exchange audit history. UPI/card difference collections require a transaction reference; the POS records it but does not verify provider settlement. Backend endpoint: `POST /api/admin/pos/sales/{saleId}/exchange`; history: `GET /api/admin/pos/sales/{saleId}/exchange`; manual migration: `014-create-pos-exchanges.sql`. Do not use separate return and checkout operations to simulate an exchange.
 - Credit notes, supplier accounts payable, supplier credit settlement and automated provider refund execution. UPI/card refunds must be completed externally and the confirmed reference recorded in POS.
 - GST/tax calculation and statutory tax invoices are not implemented: product HSN/SAC, tax rates, immutable tax snapshots and financial-year sequential invoice numbering are absent. The printed POS receipt is not a certified GST tax invoice. Do not enable GST invoicing until accountant-approved classifications, rates, inclusive/exclusive pricing, discount/rounding rules, place-of-supply treatment and invoice-series requirements are supplied. Profit accounting and landed-cost accounting are also excluded.
 - A configurable permission-code matrix, per-register access restrictions and threshold-based approval workflows.
@@ -54,10 +63,10 @@ These require shop-owner/accountant policy decisions. Completed sales remain imm
 
 ## Deployment gate
 
-No live/client database migration is performed by the frontend terminal. Before production POS use, the backend's manual variant/inventory/POS migrations must be reviewed, tested on a restorable staging copy, and explicitly approved for the client database. Set `VITE_API_BASE_URL` consistently for the storefront, admin login/dashboard and POS terminal. In development only, the POS terminal falls back to `http://localhost:8080/api`; in production it has no localhost fallback and fails closed with a configuration error when the variable is missing. For the isolated local E2E backend, explicitly set `VITE_API_BASE_URL=http://localhost:8082/api`. Configure the production API URL at build time and the backend CORS allowlist separately; rebuild/redeploy the frontend after changing the variable. Never deploy a local development API URL.
+No live/client database migration is performed by the frontend terminal. The Spring Boot backend is maintained in [Elavarasany/test2](https://github.com/Elavarasany/test2) on `main`. Before production POS use, review the backend's current migration set, test it on a restorable staging copy, and explicitly approve the migration plan for the client database. Set `VITE_API_BASE_URL` consistently for the storefront, admin login/dashboard and POS terminal. In development only, the POS terminal falls back to `http://localhost:8080/api`; in production it has no localhost fallback and fails closed with a configuration error when the variable is missing. For the isolated local E2E backend, explicitly set `VITE_API_BASE_URL=http://localhost:8082/api`. Configure the production API URL at build time and the backend CORS allowlist separately; rebuild/redeploy the frontend after changing the variable. Never deploy a local development API URL.
 
 
-## Stock adjustment capability (operations branch)
+## Stock adjustment capability (main branch)
 
 The Inventory tab now also supports an authenticated stock adjustment for verified physical count differences, damage/write-offs and documented discrepancies.
 
@@ -68,7 +77,7 @@ The Inventory tab now also supports an authenticated stock adjustment for verifi
 - Supplier deliveries must still use stock receipt. This adjustment form is not a full stock-count session with frozen snapshots or approval workflow.
 
 
-## Staff roles (operations branch)
+## Staff roles (main branch)
 
 Administrators can create and manage staff accounts from Admin → Staff. Staff passwords must be at least 12 characters and are BCrypt-hashed by the backend. Existing admin accounts retain the ADMIN role by default after the additive migration.
 
