@@ -32,6 +32,11 @@ Do not mark a box complete without recording the date, tester, environment/build
 ## Cashier checkout
 
 - [ ] Sign in as CASHIER and open the available MAIN register shift with a counted opening float. Register-to-staff assignment is not implemented; any authorized POS staff can open any active register, and the same employee can open shifts on multiple registers. Confirm owner policy before production.
+- [ ] Add an eyeglass product and verify checkout is blocked until Frame Only or a complete manual prescription / uploaded prescription is saved on that line.
+- [ ] Verify manual eyeglass prescriptions retain right/left SPH, optional CYL/Axis, ADD for bifocal/progressive, same-power mode and consent.
+- [ ] Add contact lenses, enter separate right/left powers and box counts, and verify total quantity is the selected boxes and cannot exceed available stock.
+- [ ] Search customer history by phone as CASHIER and verify both POS sales and online orders appear with prescription values; confirm uploaded files open only through the authorized, time-limited backend endpoint.
+- [ ] Verify an unrelated or invalid phone number does not expose another customer's purchase or prescription history.
 - [ ] Search by product name, SKU and barcode; select the intended variant and verify the displayed available quantity.
 - [ ] Complete a cash sale where tendered cash exceeds the amount due. Verify change is correct and expected drawer cash increases by the payment amount, not by tendered cash.
 - [ ] Print the POS receipt (not a statutory GST invoice), reload the page, find the sale in history and reprint it.
