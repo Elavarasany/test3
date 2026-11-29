@@ -320,8 +320,8 @@ const buildProductOverview = (p) => {
     return key ? rawVariantAttributes[key] : "";
   };
   const s = p.specifications || {};
-  const frameColor = s.frameColor || variantValue("color", "framecolor");
-  const frameSize = s.size || variantValue("size");
+  const frameColor = variantValue("color", "framecolor") || s.frameColor;
+  const frameSize = variantValue("size") || s.size;
   const category = p.category || "";
   const clean = (...parts) =>
     parts.map((value) => String(value ?? "").trim()).filter(Boolean).join(" ");
