@@ -4,11 +4,9 @@ on:
   pull_request:
     branches:
       - main
-      - feature/customer-checkout-variant-flow
   push:
     branches:
-      - feature/pos-cashier-ui
-      - feature/pos-operations-v1
+      - main
 
 permissions:
   contents: read
