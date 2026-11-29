@@ -2701,7 +2701,7 @@ export default function CustomerWebsite() {
     } finally {
       setLoadingMoreProducts(false);
     }
-  }, [productsHasNext, loadingMoreProducts, productsPage, notify]);
+  }, [productsHasNext, loadingMoreProducts, productsPage, notify, websiteImages]);
 
   // KEEP SAVED CART IN STEP WITH LOADED PRODUCTS AND DIRECT CART REFERENCES.
   useEffect(() => {
