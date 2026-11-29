@@ -89,7 +89,7 @@ Do not mark a box complete without recording the date, tester, environment/build
 
 ## Current release-gate count
 
-There are 45 unchecked manual acceptance items in the sections above. Repository review and automated tests do not complete these checks. Treat all 45 as pending until a tester records actual staging/browser evidence. In addition, the separate production gates below (client database rehearsal, opening-stock reconciliation, accountant approval, provider/bank reconciliation, HTTPS/CORS and owner sign-off) must be completed before production use.
+There are 55 unchecked manual acceptance items in the sections above. Repository review and automated tests do not complete these checks. Treat all 45 as pending until a tester records actual staging/browser evidence. In addition, the separate production gates below (client database rehearsal, opening-stock reconciliation, accountant approval, provider/bank reconciliation, HTTPS/CORS and owner sign-off) must be completed before production use.
 
 ## Known limitations
 
