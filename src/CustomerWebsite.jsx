@@ -314,7 +314,14 @@ const loadRazorpayScript = () => {
 const GENDER_TEXT = { men: "men", women: "women", unisex: "men and women", kids: "kids" };
 
 const buildProductOverview = (p) => {
+  const rawVariantAttributes = (Array.isArray(p.variants) ? p.variants : []).find((variant) => variant.active !== false)?.attributes || {};
+  const variantValue = (...keys) => {
+    const key = Object.keys(rawVariantAttributes).find((candidate) => keys.includes(candidate.toLowerCase()));
+    return key ? rawVariantAttributes[key] : "";
+  };
   const s = p.specifications || {};
+  const frameColor = variantValue("color", "framecolor") || s.frameColor;
+  const frameSize = variantValue("size") || s.size;
   const category = p.category || "";
   const clean = (...parts) =>
     parts.map((value) => String(value ?? "").trim()).filter(Boolean).join(" ");
@@ -339,8 +346,8 @@ const buildProductOverview = (p) => {
       : "";
     return {
       brand,
-      subtitle: clean(s.frameColor, s.shape, category, gender ? `for ${gender}` : ""),
-      size: clean(s.size),
+      subtitle: clean(frameColor, s.shape, category, gender ? `for ${gender}` : ""),
+      size: clean(frameSize),
     };
   }
 
@@ -351,8 +358,7 @@ const buildProductOverview = (p) => {
   };
 };
 
-const toProduct = (p) => {
-  const overview = buildProductOverview(p);
+const toProduct = (p, websiteImages = {}) => {
   const variants = (Array.isArray(p.variants) ? p.variants : []).map((variant) => ({
     id: Number(variant.id),
     variantName: variant.variantName || "Standard",
@@ -360,6 +366,11 @@ const toProduct = (p) => {
     numericPrice: Number(variant.price ?? p.price ?? 0),
     availableQuantity: Math.max(0, Number(variant.availableQuantity ?? 0)),
   }));
+  const overview = buildProductOverview({ ...p, variants });
+  const categoryImageKey = CATEGORIES.find((category) => category.name === p.category)?.imageKey;
+  const categoryFallback = (categoryImageKey && websiteImages[categoryImageKey]) || FALLBACK_IMAGES.product;
+  const variantSizes = [...new Set(variants.map((variant) => String(variant.attributes?.size || "").trim()).filter(Boolean))];
+  const variantColors = [...new Set(variants.map((variant) => String(variant.attributes?.color || variant.attributes?.frameColor || "").trim()).filter(Boolean))];
   const numericPrice = variants.length
     ? Math.min(...variants.map((variant) => variant.numericPrice))
     : Number(p.price || 0);
@@ -378,11 +389,15 @@ const toProduct = (p) => {
     gender: p.gender || "",
     price: formatINR(numericPrice),
     numericPrice,
-    image: p.imageUrl || FALLBACK_IMAGES.product,
+    image: p.imageUrl || categoryFallback,
     stockQuantity,
     variants,
     description: p.description || "",
-    specifications: p.specifications || {},
+    specifications: {
+      ...(p.specifications || {}),
+      ...(variantSizes.length ? { size: variantSizes } : {}),
+      ...(variantColors.length ? { frameColor: variantColors } : {}),
+    },
     createdAt: p.createdAt || null,
     isNew: Boolean(p.isNew),
     isBestSeller: Boolean(p.bestSeller ?? p.isBestSeller),
@@ -2619,7 +2634,7 @@ export default function CustomerWebsite() {
         const rawProducts = Array.isArray(payload) ? payload : payload?.content;
         if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
 
-        const firstPage = rawProducts.map(toProduct);
+        const firstPage = rawProducts.map((product) => toProduct(product, websiteImages));
         setProducts(firstPage);
         setProductsPage(Array.isArray(payload) ? 0 : Number(payload.number || 0));
         setProductsHasNext(Array.isArray(payload) ? false : Boolean(payload.last === false));
@@ -2637,7 +2652,7 @@ export default function CustomerWebsite() {
             const lookup = await fetch(`${API_URL}/${encodeURIComponent(id)}`, { signal });
             if (lookup.status === 404) return { id, unavailable: true };
             if (!lookup.ok) return { id, unavailable: false };
-            return { id, product: toProduct(await lookup.json()), unavailable: false };
+            return { id, product: toProduct(await lookup.json(), websiteImages), unavailable: false };
           } catch (lookupError) {
             if (lookupError.name === "AbortError") throw lookupError;
             return { id, unavailable: false };
@@ -2659,7 +2674,7 @@ export default function CustomerWebsite() {
 
     loadProducts();
     return () => controller.abort();
-  }, [productReloadKey]);
+  }, [productReloadKey, websiteImages]);
 
   const loadMoreProducts = useCallback(async () => {
     if (!productsHasNext || loadingMoreProducts) return;
@@ -2672,7 +2687,7 @@ export default function CustomerWebsite() {
       const rawProducts = Array.isArray(payload) ? payload : payload?.content;
       if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
 
-      const nextProducts = rawProducts.map(toProduct);
+      const nextProducts = rawProducts.map((product) => toProduct(product, websiteImages));
       setProducts((current) => [
         ...current,
         ...nextProducts.filter((product) => !current.some((existing) => Number(existing.id) === Number(product.id))),
@@ -2686,7 +2701,7 @@ export default function CustomerWebsite() {
     } finally {
       setLoadingMoreProducts(false);
     }
-  }, [productsHasNext, loadingMoreProducts, productsPage, notify]);
+  }, [productsHasNext, loadingMoreProducts, productsPage, notify, websiteImages]);
 
   // KEEP SAVED CART IN STEP WITH LOADED PRODUCTS AND DIRECT CART REFERENCES.
   useEffect(() => {
