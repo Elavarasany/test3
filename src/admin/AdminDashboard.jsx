@@ -1964,6 +1964,15 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     const pendingVariants = variantDrafts.filter((item) =>
       item.size || item.customSize.trim() || item.color.trim() || item.sku.trim() || item.barcode.trim() || item.sellingPriceOverride.trim()
     );
+    if (!isEdit && pendingVariants.length === 0) pendingVariants.push(createEmptyVariant());
+    if (pendingVariants.some((item) => item.size === "Custom" && !item.customSize.trim())) {
+      setFormError("Enter the custom size for every variant marked Custom.");
+      return;
+    }
+    if (pendingVariants.some((item) => item.sellingPriceOverride.trim() && (!Number.isFinite(Number(item.sellingPriceOverride)) || Number(item.sellingPriceOverride) <= 0))) {
+      setFormError("Variant price overrides must be greater than zero.");
+      return;
+    }
     if (pendingVariants.length > 0 && !form.active) {
       setFormError("Activate the product before creating active variants for POS and online sales.");
       return;
