@@ -351,6 +351,121 @@ function StalePaymentCreationReviewPanel() {
   );
 }
 
+const POS_POWER_OPTIONS=Array.from({length:161},(_,i)=>{const n=(i-80)/4;return n>0?"+"+n.toFixed(2):n.toFixed(2);});
+const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
+const POS_ADD_OPTIONS=Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2));
+const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
+const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
+const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens");};
+
+function PosPowerDetailsModal({item,onClose,onSave}) {
+ const contact=String(item.category||"").toLowerCase().includes("contact lens"),old=item.prescription||{};
+ const [powerType,setPowerType]=useState(item.prescriptionType||(contact?"Contact Lens":"Single Vision"));
+ const [mode,setMode]=useState(old.mode==="image"?"image":"manual"),[same,setSame]=useState(Boolean(old.sameForBothEyes));
+ const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
+ const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
+ const [eyes,setEyes]=useState({right:old.mode==="contact"?Boolean(old.right):true,left:old.mode==="contact"?Boolean(old.left):true});
+ const [contactRx,setContactRx]=useState({right:{...POS_EMPTY_CONTACT,...(old.right||{}),boxes:String(old.right?.boxes||1)},left:{...POS_EMPTY_CONTACT,...(old.left||{}),boxes:String(old.left?.boxes||1)}});
+ const [asset,setAsset]=useState(old.mode==="image"?old:null),[fileName,setFileName]=useState(old.imageName||"");
+ const [consent,setConsent]=useState(Boolean(item.prescription)),[uploading,setUploading]=useState(false),[error,setError]=useState("");
+ const addition=powerType==="Progressive"||powerType==="Bifocal";
+ const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
+ const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
+ const updateContact=(eye,field,value)=>setContactRx(cur=>({...cur,[eye]:{...cur[eye],[field]:value}}));
+ const upload=async(event)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;
+  if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Only JPG, PNG, WEBP or PDF files are allowed.");return;}
+  if(file.size>5*1024*1024){setError("The prescription file must be smaller than 5 MB.");return;}
+  setUploading(true);setError("");try{const fd=new FormData();fd.append("file",file);const token=sessionStorage.getItem("adminToken");
+   const res=await fetch(API_BASE+"/prescriptions/upload",{method:"POST",headers:token?{Authorization:"Bearer "+token}:{},body:fd});
+   const raw=await res.text();let data=null;try{data=raw?JSON.parse(raw):null;}catch{}
+   if(!res.ok||!data?.publicId||!data?.signature)throw new Error(data?.message||"Prescription upload failed.");
+   setAsset(data);setFileName(data.imageName||file.name);
+  }catch(e){setError(e.message||"Unable to upload prescription.");}finally{setUploading(false);}};
+ const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
+  for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
+   if(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
+   if(!row.boxes||Number(row.boxes)<1){setError("Select boxes for the "+eye+" eye.");return;}}
+  if(units>Number(item.availableQuantity||0)){setError("Selected boxes exceed available stock.");return;}
+  const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactRx[e].cyl,axis:contactRx[e].axis,boxes:Number(contactRx[e].boxes)}:null;
+  onSave({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
+  if(powerType==="Frame Only"){onSave({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
+  if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
+   onSave({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
+  for(const eye of (same?["right"]:["right","left"])){const row=manual[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
+   if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
+   if(addition&&!row.add){setError("Select ADD for the "+eye+" eye.");return;}}
+  if(!consent){setError("Confirm the prescription details are correct.");return;}
+  const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:addition?row.add:""});
+  onSave({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
+ };
+ return <div className="pos-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
+  <section className="pos-power-modal" role="dialog" aria-modal="true" aria-labelledby="pos-power-title">
+   <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER PRESCRIPTION</span><h2 id="pos-power-title">Power details</h2><p>{item.productName} · {item.variantName||item.sku}</p></div><button type="button" className="pos-icon-button" onClick={onClose} disabled={uploading} aria-label="Close power details"><X/></button></div>
+   {contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
+    <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
+    <div className="pos-power-eye-grid">{["right","left"].filter(e=>eyes[e]).map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
+     <label>SPH<select value={contactRx[e].sph} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>CYL<select value={contactRx[e].cyl} onChange={ev=>updateContact(e,"cyl",ev.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>Axis (0–180)<input type="number" min="0" max="180" value={contactRx[e].axis} onChange={ev=>updateContact(e,"axis",ev.target.value)}/></label>
+     <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
+    </div>)}</div><div className="pos-power-total">Total boxes <strong>{units}</strong><span>Available: {item.availableQuantity}</span></div>
+   </>:<>
+    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}><option>Frame Only</option><option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
+    {powerType!=="Frame Only"&&<>
+     <div className="pos-power-mode"><button type="button" className={mode==="manual"?"active":""} onClick={()=>setMode("manual")}>Enter manually</button><button type="button" className={mode==="image"?"active":""} onClick={()=>setMode("image")}>Upload prescription</button></div>
+     {mode==="manual"?<>
+      <div className="pos-power-options"><label><input type="checkbox" checked={same} onChange={e=>{setSame(e.target.checked);if(e.target.checked)setManual(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label><label><input type="checkbox" checked={cylinder} onChange={e=>setCylinder(e.target.checked)}/> Include CYL and Axis</label></div>
+      <div className="pos-power-eye-grid">{["right","left"].map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
+       <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+       {cylinder&&<><label>CYL<select value={manual[e].cyl} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"cyl",ev.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+       <label>Axis (0–180)<input type="number" min="0" max="180" value={manual[e].axis} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"axis",ev.target.value)}/></label></>}
+       {addition&&<label>ADD<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>}
+      </div>)}</div>
+     </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
+     <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
+    </>}
+   </>}
+   {error&&<p className="pos-return-error" role="alert">{error}</p>}
+   <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={onClose} disabled={uploading}>Cancel</button><button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Save power details"}</button></div>
+  </section>
+ </div>;
+}
+
+function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer}) {
+ const [links,setLinks]=useState({}),[fileLoading,setFileLoading]=useState(""),[fileError,setFileError]=useState("");
+ const posSales=data?.posSales?.content||[],onlineOrders=data?.onlineOrders?.content||[];
+ const records=[...posSales.map(s=>({source:"POS",id:s.id,title:s.invoiceNumber||"POS sale #"+s.id,date:s.createdAt,amount:s.grandTotal,status:s.status,customerName:s.customerName,items:s.items||[]})),
+  ...onlineOrders.map(o=>({source:"Online",id:o.id,title:"Online order #"+o.id,date:o.orderDate,amount:o.totalAmount,status:o.orderStatus,customerName:o.customerName,items:o.items||[]}))].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+ const customerName=records.find(r=>r.customerName)?.customerName||"";
+ const openFile=async(record,item)=>{const key=record.source+"-"+record.id+"-"+item.id;if(links[key])return;setFileLoading(key);setFileError("");
+  try{const path=record.source==="POS"?"/admin/pos/sales/"+record.id+"/items/"+item.id+"/prescription":"/admin/orders/"+record.id+"/items/"+item.id+"/prescription";
+   const result=await apiRequest(path);if(!result?.url)throw new Error("Prescription file unavailable.");setLinks(cur=>({...cur,[key]:result.url}));
+  }catch(e){setFileError(e.message||"Unable to open prescription.");}finally{setFileLoading("");}};
+ const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=["SPH "+(row.sph||"—")];if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);if(row.boxes!=null)values.push(row.boxes+" box(es)");return (eye==="right"?"Right: ":"Left: ")+values.join(" · ");};
+ return <div className="pos-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+  <section className="pos-customer-history-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
+   <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER RECORD</span><h2 id="pos-customer-history-title">Purchase & power history</h2><p>{phone}</p></div>
+    <div className="pos-history-modal-actions">{customerName&&<button type="button" className="pos-button secondary compact" onClick={()=>onUseCustomer(customerName)}>Use customer</button>}<button type="button" className="pos-icon-button" onClick={onClose} aria-label="Close customer history"><X/></button></div>
+   </div>
+   {loading?<div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading purchases and prescriptions…</span></div>:<>
+    {error&&<div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span></div>}
+    <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online</span></div>
+    {!records.length?<div className="pos-empty-state"><History/><strong>No purchase history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:
+     <div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
+      <div className="pos-customer-history-record-head"><div><span className="pos-history-source">{record.source}</span><strong>{record.title}</strong><small>{record.date?new Date(record.date).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—"} · {record.status||"—"}</small></div><strong>{money(record.amount)}</strong></div>
+      {record.items.map(item=>{const rx=item.prescription,key=record.source+"-"+record.id+"-"+item.id;return <div className="pos-customer-history-item" key={item.id}>
+       <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1}</small></div>
+       <div className="pos-customer-history-power">{rx?.mode==="image"?<><span>Uploaded prescription · {rx.imageName||"Image/PDF"}</span>
+        {links[key]?<a href={links[key]} target="_blank" rel="noreferrer">Open prescription file</a>:<button type="button" className="pos-text-button" onClick={()=>openFile(record,item)} disabled={fileLoading===key}>{fileLoading===key?"Preparing file…":"View prescription file"}</button>}
+       </>:rx?<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
+      </div>;})}
+     </article>)}</div>}
+    {fileError&&<p className="pos-return-error" role="alert">{fileError}</p>}
+   </>}
+  </section>
+ </div>;
+}
+
 function ProductImage({ src, name }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <div className="pos-product-placeholder"><Package size={28} /></div>;
@@ -2191,6 +2306,11 @@ export default function PosTerminal() {
   }, [billExpanded]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [powerItem, setPowerItem] = useState(null);
+  const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
+  const [customerHistoryData, setCustomerHistoryData] = useState(null);
+  const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
+  const [customerHistoryError, setCustomerHistoryError] = useState("");
   const [discount, setDiscount] = useState("0.00");
   const [payments, setPayments] = useState([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -2969,6 +3089,10 @@ export default function PosTerminal() {
           productName: product.name, variantName: variant.variantName, sku: variant.sku,
           imageUrl: product.imageUrl, unitPrice: Number(variant.sellingPrice),
           quantity: Number(saved.quantity), availableQuantity: Number(variant.availableQuantity),
+          category: product.category || "", prescriptionType: saved.prescriptionType || null,
+          lensType: saved.lensType || null, photochromic: saved.photochromic ?? null,
+          lensKind: saved.lensKind || null, prescriptionFileName: saved.prescriptionFileName || null,
+          prescription: saved.prescription || null,
         };
       }
       return null;
@@ -3023,6 +3147,7 @@ export default function PosTerminal() {
         unitPrice: Number(variant.sellingPrice),
         quantity: 1,
         availableQuantity: variant.availableQuantity,
+        category: product.category || "",
       }];
     });
     setNotice(`${product.name} added to cart`);
@@ -3064,6 +3189,10 @@ export default function PosTerminal() {
     setCart([]);
     setCustomerName("");
     setCustomerPhone("");
+    setPowerItem(null);
+    setCustomerHistoryOpen(false);
+    setCustomerHistoryData(null);
+    setCustomerHistoryError("");
     setDiscount("0.00");
     setPayments([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
     pendingKey.current = null;
@@ -3076,6 +3205,13 @@ export default function PosTerminal() {
     setError("");
     setNotice("");
     if (!pendingPayload) {
+      const missingPower = cart.find((item) => {
+        const category = String(item.category || "").toLowerCase();
+        if (category.includes("contact lens")) return item.prescription?.mode !== "contact";
+        if (category.includes("eyeglass")) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
+        return false;
+      });
+      if (missingPower) { setPowerItem(missingPower); setError("Add the required power details before completing checkout."); return; }
       if (locationStockCountLocked) { setError("A physical stock count is in progress at this location. Sales are temporarily frozen."); return; }
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
@@ -3099,7 +3235,10 @@ export default function PosTerminal() {
       discountAmount: Number(amount(discountValue)),
       idempotencyKey: pendingKey.current,
       items: cart.map((item) => ({
-        productId: item.productId, variantId: item.variantId, quantity: item.quantity
+        productId: item.productId, variantId: item.variantId, quantity: item.quantity,
+        prescriptionType: item.prescriptionType || null, lensType: item.lensType || null,
+        photochromic: item.photochromic ?? null, lensKind: item.lensKind || null,
+        prescriptionFileName: item.prescriptionFileName || null, prescription: item.prescription || null,
       })),
       payments: payments.map((payment) => ({
         paymentMethod: payment.paymentMethod,
@@ -3137,6 +3276,27 @@ export default function PosTerminal() {
       if (err.status === 409) await loadCatalog();
       setError(`${err.message} Your cart is preserved.${!err.status || err.status >= 500 || err.status === 409 ? " Retry the exact same checkout; the same request key will be reused to prevent a duplicate sale." : " Correct the details and submit again."}`);
     } finally { setCheckoutLoading(false); }
+  };
+
+  const openCustomerHistory = async () => {
+    const digits = customerPhone.replace(/[^0-9]/g, "");
+    if (digits.length < 10 || digits.length > 15) { setError("Enter the customer's mobile number to view their history."); return; }
+    setCustomerHistoryOpen(true); setCustomerHistoryLoading(true); setCustomerHistoryError(""); setCustomerHistoryData(null);
+    const query = encodeURIComponent(customerPhone.trim());
+    const [posResult, onlineResult] = await Promise.allSettled([
+      apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=50"),
+      apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=50"),
+    ]);
+    const posSales = posResult.status === "fulfilled" ? posResult.value : { content: [] };
+    const onlineOrders = onlineResult.status === "fulfilled" ? onlineResult.value : { content: [] };
+    setCustomerHistoryData({ posSales, onlineOrders });
+    const errors = [];
+    if (posResult.status === "rejected") errors.push("POS history could not be loaded: " + (posResult.reason?.message || "request failed"));
+    if (onlineResult.status === "rejected") errors.push("Online order history could not be loaded: " + (onlineResult.reason?.message || "request failed"));
+    setCustomerHistoryError(errors.join(" · "));
+    const latestName = [...(posSales.content || []), ...(onlineOrders.content || [])].find((r) => r.customerName)?.customerName;
+    if (latestName && !customerName.trim()) setCustomerName(latestName);
+    setCustomerHistoryLoading(false);
   };
 
   const beginReturn = async () => {
@@ -3667,12 +3827,14 @@ export default function PosTerminal() {
               {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span></div> :
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
-                  <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
+                  <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
+                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
                 </div>)}</div>}
 
               <div className="pos-cart-form">
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Optional</span></div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone number" maxLength={30} inputMode="tel" /></div>
+                <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={openCustomerHistory} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length < 10}><History size={15}/> View customer purchase & power history</button>
                 <div className="pos-discount-row">
                   <label htmlFor="pos-discount">Discount (₹)</label>
                   <div className="pos-discount-controls">
@@ -4203,6 +4365,13 @@ export default function PosTerminal() {
         </section>
       </div>}
 
+      {powerItem && <PosPowerDetailsModal item={powerItem} onClose={() => setPowerItem(null)} onSave={(details) => {
+        setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
+        setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
+      }} />}
+      {customerHistoryOpen && <PosCustomerHistoryModal phone={customerPhone} data={customerHistoryData}
+        loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
+        onUseCustomer={(name) => { setCustomerName(name); setCustomerHistoryOpen(false); }} />}
       <ReceiptView sale={receipt} onClose={() => setReceipt(null)} />
     </main>
   );
