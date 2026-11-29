@@ -2013,9 +2013,10 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
     setSaving(true);
     setFormError("");
+    let productId = isEdit ? modal.id : null;
+    let createdVariantsCount = 0;
 
     try {
-      let productId = isEdit ? modal.id : null;
       if (isEdit) {
         const saved = await api.saveRecord({
           url: `${ENDPOINTS.products}/${modal.id}`,
@@ -2057,6 +2058,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           null,
           `Unable to create variant ${variantName}`
         );
+        createdVariantsCount += 1;
       }
 
       if (!isEdit && keepDetails) {
@@ -2074,11 +2076,12 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       await onReload();
     } catch (err) {
       setFormError(err.message);
-      if (!isEdit && modal?.mode === "edit") {
+      if (productId) {
         try {
-          const existing = await api.getJson(`${ENDPOINTS.products}/${modal.id}/variants`, "Unable to reload variants");
+          const existing = await api.getJson(`${ENDPOINTS.products}/${productId}/variants`, "Unable to reload variants");
           setVariants(Array.isArray(existing) ? existing : []);
-          setVariantDrafts([createEmptyVariant()]);
+          const remaining = pendingVariants.slice(createdVariantsCount);
+          setVariantDrafts(remaining.length ? remaining : [createEmptyVariant()]);
         } catch { /* keep the original save error visible */ }
         await onReload();
       }
