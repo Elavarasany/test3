@@ -566,6 +566,8 @@ const buildProductPayload = (data) => {
       .filter(
         ([key, value]) =>
           key !== "gender" &&
+          key !== "size" &&
+          key !== "frameColor" &&
           value !== "__custom__" &&
           value !== "" &&
           !(Array.isArray(value) && value.length === 0)
