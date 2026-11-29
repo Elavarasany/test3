@@ -1807,6 +1807,8 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [searchingImages, setSearchingImages] = useState(false);
+  const [imageSuggestions, setImageSuggestions] = useState([]);
   const [keepDetails, setKeepDetails] = useState(false);
   const [rowBusyId, setRowBusyId] = useState(null);
   const [pageError, setPageError] = useState("");
@@ -1874,6 +1876,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     setForm(EMPTY_PRODUCT);
     setVariants([]);
     setVariantDrafts([createEmptyVariant()]);
+    setImageSuggestions([]);
     setFormError("");
     setKeepDetails(false);
     setModal({ mode: "add" });
@@ -1895,6 +1898,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     setFormError("");
     setVariants([]);
     setVariantDrafts([]);
+    setImageSuggestions([]);
     setModal({ mode: "edit", id: product.id });
     try {
       const existing = await api.getJson(`${ENDPOINTS.products}/${product.id}/variants`, "Unable to load product variants");
@@ -1922,6 +1926,31 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
   const handleSpecChange = (key, value) =>
     setForm((prev) => ({ ...prev, specifications: { ...(prev.specifications || {}), [key]: value } }));
+  const searchProductImages = async () => {
+    setSearchingImages(true);
+    setFormError("");
+    try {
+      const firstVariant = variantDrafts.find((item) => item.color.trim());
+      const params = new URLSearchParams({
+        brand: form.specifications?.brand || form.specifications?.productType || "",
+        category: form.category || "",
+        shape: form.specifications?.shape || "",
+        color: firstVariant?.color || "",
+        gender: form.gender || "",
+      });
+      const results = await api.getJson(
+        `${API_BASE_URL}/admin/products/image-suggestions?${params.toString()}`,
+        "Unable to search product images"
+      );
+      setImageSuggestions(Array.isArray(results) ? results : []);
+      if (!Array.isArray(results) || results.length === 0) setFormError("No image suggestions found. Try adding a brand, frame shape or colour.");
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setSearchingImages(false);
+    }
+  };
+
   const handleProductImageUpload = async (e) => {
   const file = e.target.files?.[0];
   e.target.value = "";
@@ -2519,6 +2548,22 @@ const handleProductCsvImport = async (e) => {
               </FormGroup>
 
               <FormGroup id="product-image" label="Product Image URL" full>
+  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
+      {searchingImages ? "Searching images..." : "Find similar images online"}
+    </button>
+    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion, or upload your own exact product photo.</small>
+  </div>
+  {imageSuggestions.length > 0 && (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
+      {imageSuggestions.map((suggestion, index) => (
+        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
+          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
+          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
+        </button>
+      ))}
+    </div>
+  )}
   <input
     id="product-image"
     type="url"
