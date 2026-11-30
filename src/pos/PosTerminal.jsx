@@ -830,7 +830,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const loadSupplierBills = useCallback(async () => {
     if (!selectedSupplierId || staffRole !== "ADMIN") { setSupplierBills([]); return; }
     setSupplierBillsLoading(true);
-    setError("");
+    onError("");
     try {
       const data = await apiRequest(`/admin/procurement/suppliers/${encodeURIComponent(selectedSupplierId)}/bills?page=0&size=50`);
       const rows = Array.isArray(data?.content) ? data.content : [];
@@ -859,7 +859,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           setSupplierPaymentReference(pendingPayment.reference || "");
         }
       }
-    } catch (err) { setError(err.message); }
+    } catch (err) { onError(err.message); }
     finally { setSupplierBillsLoading(false); }
   }, [selectedSupplierId, staffRole]);
 
@@ -893,7 +893,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       savePendingOperation("nmk.pos.pending-supplier-bill.v1", payload);
     }
     setSupplierBillSaving(true);
-    setError("");
+    onError("");
     try {
       const authorizationToken = await authorizePosAction("SUPPLIER_BILL_POST", supplierBillPassword);
       const created = await apiRequest("/admin/procurement/supplier-bills", {
@@ -969,7 +969,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       savePendingOperation("nmk.pos.pending-supplier-credit-note.v1", payload);
     }
     setSupplierCreditNoteSaving(true);
-    setError("");
+    onError("");
     try {
       const authorizationToken = await authorizePosAction("SUPPLIER_CREDIT_NOTE", supplierCreditNotePassword);
       const saved = await apiRequest(`/admin/procurement/supplier-bills/${payload.billId}/credit-notes`, {
@@ -1054,7 +1054,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       savePendingOperation("nmk.pos.pending-supplier-payment.v1", payload);
     }
     setSupplierPaymentSaving(true);
-    setError("");
+    onError("");
     try {
       const authorizationToken = await authorizePosAction("SUPPLIER_PAYMENT", supplierPaymentPassword);
       const saved = await apiRequest(`/admin/procurement/supplier-bills/${payload.billId}/payments`, {
