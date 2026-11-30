@@ -869,6 +869,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     return () => observer.disconnect();
   }, [staffRole]);
   const [products, setProducts] = useState([]);
+  const [productSearch, setProductSearch] = useState("");
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
@@ -1827,6 +1828,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setProductsLoading(false); }
   }, [onError]);
 
+  const filteredProducts = products.filter((product) => {
+    const query = productSearch.trim().toLowerCase();
+    if (!query) return true;
+    return [
+      product.name,
+      product.id,
+      product.category,
+      product.gender,
+      product.specifications?.gender,
+    ].some((value) => String(value ?? "").toLowerCase().includes(query));
+  });
+
   const deleteProduct = async (product) => {
     if (!product?.id || !window.confirm(`Delete "${product.name || "this product"}" from the product catalogue? This may deactivate it while retaining inventory and sales history.`)) return;
     try {
@@ -2683,9 +2696,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
           </div>
         </div>
-        {productsLoading ? <p>Loading products…</p> : products.length === 0 ? <p>No products found.</p> :
+        <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
+          <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
+        </div>
+        {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
           <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-            {products.map((product) => <tr key={product.id}>
+            {filteredProducts.map((product) => <tr key={product.id}>
               <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
