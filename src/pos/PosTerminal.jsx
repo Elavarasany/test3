@@ -2876,6 +2876,17 @@ export default function PosTerminal() {
   const [newRegisterName, setNewRegisterName] = useState("Main Register");
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  // Product and variant editor state belongs to PosTerminal because the editor
+  // is opened from the checkout catalogue, not from InventoryPanel.
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [variantModalProduct, setVariantModalProduct] = useState(null);
+  const [productSaving, setProductSaving] = useState(false);
+  const [variantSaving, setVariantSaving] = useState(false);
+  const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
+  const [variantForm, setVariantForm] = useState({ size: "", color: "", stockQuantity: "0" });
+  const [catalogSelectedProductId, setCatalogSelectedProductId] = useState("");
+  const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
   const [inventoryNavHost, setInventoryNavHost] = useState(null);
@@ -3230,6 +3241,80 @@ export default function PosTerminal() {
     } catch (err) { setError(err.message); }
     finally { setCatalogLoading(false); }
   }, [locationId]);
+
+  const updateCatalogProductSpec = (key, value) => setProductForm((current) => ({
+    ...current, specifications: { ...current.specifications, [key]: value }
+  }));
+
+  const createCatalogProduct = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
+    if (!productForm.category || !productForm.gender) { setError("Choose a category and gender."); return; }
+    if (!initialVariant.size || !initialVariant.color.trim()) { setError("Choose the first variant size and enter its colour."); return; }
+    if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { setError("Opening stock must be a whole number of 0 or more."); return; }
+    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !catalogReceiptPassword.trim())) { setError("Choose a POS location and enter your staff password to receive opening stock."); return; }
+    if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { setError("Enter a valid selling price."); return; }
+    const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
+    const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
+    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
+    setProductSaving(true);
+    try {
+      const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
+      if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
+      const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+      const variantName = initialVariant.size + " / " + initialVariant.color.trim();
+      const sku = ("NMK-" + created.id + "-" + slug(initialVariant.size) + "-" + slug(initialVariant.color) + "-" + Date.now()).slice(0, 100);
+      try {
+        const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }) });
+        if (Number(initialVariant.stockQuantity) > 0) {
+          const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", catalogReceiptPassword);
+          await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during product creation" }) });
+        }
+      } catch (variantError) {
+        await loadCatalog();
+        throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. " + variantError.message);
+      }
+      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
+      setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+      setCatalogReceiptPassword("");
+      await loadCatalog();
+      setProductModalOpen(false);
+      setNotice(Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected POS location." : "Product and first variant created with zero opening stock.");
+    } catch (err) { setError(err.message || "Unable to create product."); }
+    finally { setProductSaving(false); }
+  };
+
+  const createCatalogVariant = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
+    if (!variantModalProduct?.productId) { setError("Choose an existing product before creating a variant."); return; }
+    if (!variantForm.size || !variantForm.color.trim()) { setError("Choose a size and enter a colour."); return; }
+    if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setError("Variant stock must be a whole number of 0 or more."); return; }
+    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !catalogReceiptPassword.trim())) { setError("Choose a POS location and enter your staff password to receive this variant stock."); return; }
+    const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+    const variantName = variantForm.size + " / " + variantForm.color.trim();
+    const body = { sku: "NMK-" + variantModalProduct.productId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now(), variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
+    setVariantSaving(true);
+    try {
+      const created = await apiRequest("/admin/products/" + variantModalProduct.productId + "/variants", { method: "POST", body: JSON.stringify(body) });
+      if (Number(variantForm.stockQuantity) > 0) {
+        try {
+          const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", catalogReceiptPassword);
+          await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during variant creation" }) });
+        } catch (stockError) {
+          throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; use the Stock Receipt section to add stock. ${stockError.message}`);
+        }
+      }
+      setCatalogReceiptPassword("");
+      setVariantForm({ size: "", color: "", stockQuantity: "0" });
+      await loadCatalog();
+      setVariantModalProduct(null);
+      setNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created?.variantName || variantName) + " and its stock were added to the selected POS location." : "Variant " + (created?.variantName || variantName) + " created with zero opening stock.");
+    } catch (err) { setError(err.message || "Unable to create variant."); }
+    finally { setVariantSaving(false); }
+  };
 
   const loadSalesReport = useCallback(async () => {
     if (!locationId || !reportFrom || !reportTo) return;
@@ -4357,7 +4442,7 @@ export default function PosTerminal() {
               <div className="pos-panel-heading">
                 <div><h2>Product catalogue</h2><p>{filteredProducts.length} products available at this store</p></div>
                 <div className="pos-catalog-heading-actions">
-                  {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-button secondary" onClick={() => { setProductModalOpen(true); onError(""); }} disabled={locationStockCountLocked}><Plus size={15} /> Add Product</button>}
+                  {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-button secondary" onClick={() => { setProductModalOpen(true); setError(""); }} disabled={locationStockCountLocked}><Plus size={15} /> Add Product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
                 </div>
               </div>
@@ -4395,7 +4480,7 @@ export default function PosTerminal() {
                         </div>
                         <div className="pos-product-title-row">
                           <h3>{product.name}</h3>
-                          {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-add-variant-button" onClick={() => { setVariantModalProduct(product); setSelectedProductId(String(product.productId)); setVariantForm({ size: "", color: "", stockQuantity: "0" }); onError(""); }} disabled={locationStockCountLocked} title={`Add a variant to ${product.name}`}><Plus size={14} /> Add Variant</button>}
+                          {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-add-variant-button" onClick={() => { setVariantModalProduct(product); setCatalogSelectedProductId(String(product.productId)); setVariantForm({ size: "", color: "", stockQuantity: "0" }); setError(""); }} disabled={locationStockCountLocked} title={`Add a variant to ${product.name}`}><Plus size={14} /> Add Variant</button>}
                         </div>
                         <label className="pos-variant-label">Variant
                           <select value={variant?.variantId || ""} onChange={(e) => setSelectedVariants((current) => ({ ...current, [product.productId]: Number(e.target.value) }))}>
@@ -4939,13 +5024,13 @@ export default function PosTerminal() {
             <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-add-product-title">Add Product</h2></div>
               <button type="button" className="pos-icon-button" onClick={() => setProductModalOpen(false)} disabled={productSaving} aria-label="Close add product"><X /></button></div>
             <p>Use the same product details and first size/colour variant model as the Admin product form.</p>
-            <form onSubmit={createProduct} className="pos-inventory-form">
+            <form onSubmit={createCatalogProduct} className="pos-inventory-form">
               <div className="pos-inventory-fields">
                 <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>
                 <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               </div>
               <div className="pos-inventory-fields">
-                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateCatalogProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
               </div>
               <div className="pos-inventory-fields">
                 <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
@@ -4958,7 +5043,7 @@ export default function PosTerminal() {
               </div>
               <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || locationStockCountLocked} /></label>
               <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product visible in the store</label>
-              <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} /></label>
+              <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
                 <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
@@ -4973,7 +5058,7 @@ export default function PosTerminal() {
             <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT VARIANT</span><h2 id="pos-add-variant-title">Add Variant</h2></div>
               <button type="button" className="pos-icon-button" onClick={() => setVariantModalProduct(null)} disabled={variantSaving} aria-label="Close add variant"><X /></button></div>
             <p>Add a size and colour to <strong>{variantModalProduct.name}</strong>. SKU and variant name are generated automatically.</p>
-            <form onSubmit={createVariant} className="pos-inventory-form">
+            <form onSubmit={createCatalogVariant} className="pos-inventory-form">
               <div className="pos-inventory-fields">
                 <label>Size<select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                 <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving || locationStockCountLocked} /></label>
