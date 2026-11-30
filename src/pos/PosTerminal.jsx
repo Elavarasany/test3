@@ -604,6 +604,9 @@ function ProcurementHistory({ purchaseOrderId }) {
 function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, onOpenProcurementReports }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
+    if (view === "inventory" && !inventoryReport && !inventoryReportLoading) loadInventoryReport();
+  }, [view, inventoryReport, inventoryReportLoading, loadInventoryReport]);
+  useEffect(() => {
     const sectionIds = [
       "inventory-current-stock", "inventory-variants", "inventory-movements",
       "inventory-stock-count", "inventory-low-stock", "inventory-reports",
