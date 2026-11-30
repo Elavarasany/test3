@@ -2039,7 +2039,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                 <option value="GOODS">Goods invoice</option><option value="OTHER">Other supplier expense</option>
               </select></label>
 
-              {supplierBillForm.billType === "GOODS" && <label>Direct GRN ID (optional)<input type="number" min="1" value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>}
+              {supplierBillForm.billType === "GOODS" && <label>Confirmed goods receipt (optional)<select value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)}>
+                <option value="">No GRN link</option>
+                {directGoodsReceipts.filter(row => String(row.supplierId) === String(selectedSupplierId) && row.status === "CONFIRMED").map(row => <option key={row.id} value={row.id}>{row.receiptNumber} · {row.supplierName}</option>)}
+              </select></label>}
               <label>Supplier invoice number<input value={supplierBillForm.invoiceNumber} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceNumber: event.target.value }))} maxLength={100} required disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
                 <label>Invoice date<input type="date" value={supplierBillForm.invoiceDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceDate: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
