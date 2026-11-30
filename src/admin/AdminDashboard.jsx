@@ -2040,14 +2040,16 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
             }
           }
         } catch (variantError) {
+          closeModal();
           await onReload();
-          throw new Error(`Product was created, but its first variant failed: ${variantError.message}. Use Create Variant to add it.`);
+          setPageError(`Product was created, but its first variant or opening-stock receipt did not finish. Check the product before retrying to avoid duplicates. If the variant exists, receive its stock from POS inventory. ${variantError.message}`);
+          return;
         }
       }
       closeModal();
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
       setInventoryPassword("");
-      onNotice(isEdit ? "Product details saved." : "Product, first variant and opening stock created for the selected inventory location.");
+      onNotice(isEdit ? "Product details saved." : Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected inventory location." : "Product and first variant created. Opening stock is zero.");
       await onReload();
     } catch (err) {
       setFormError(err.message);
@@ -2324,7 +2326,7 @@ const handleProductCsvImport = async (e) => {
               }
             }
             setInventoryPassword("");
-            onNotice("Variant " + (created.variantName || variantName) + " and its stock were added to the selected inventory location.");
+            onNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created.variantName || variantName) + " and its stock were added to the selected inventory location." : "Variant " + (created.variantName || variantName) + " created with zero opening stock.");
           } catch (error) { setVariantError(error.message || "Unable to create variant."); }
           finally { setVariantSaving(false); }
         }} className="admin-form-grid">
