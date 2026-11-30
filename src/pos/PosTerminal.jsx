@@ -2782,9 +2782,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </tr>)}
           </tbody></table></div>}
       </section>
-      {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving) setProductEditTarget(null); }}>
+      {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
         <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
-          <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving} aria-label="Close edit product"><X /></button></div>
+          <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
           <p>Product edits do not change existing variants or stock balances.</p>
           <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, price: Number(productEditForm.price), imageUrl: productEditTarget.imageUrl || null, stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
             <div className="pos-inventory-fields">
@@ -2795,7 +2795,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </div>
             <label>Description<textarea rows={3} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} /></label>
             <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
-            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
+            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
           <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
             <h3>Adjust variant stock</h3>
