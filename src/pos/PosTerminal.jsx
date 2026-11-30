@@ -161,26 +161,6 @@ function WebhookReviewPanel() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [providerReview, setProviderReview] = useState(null);
-  const [providerReviewOrderId, setProviderReviewOrderId] = useState(null);
-  const [providerLoadingOrderId, setProviderLoadingOrderId] = useState(null);
-  const [providerError, setProviderError] = useState("");
-
-  const loadProviderStatus = async (localOrderId) => {
-    setProviderLoadingOrderId(localOrderId);
-    setProviderError("");
-    setProviderReview(null);
-    setProviderReviewOrderId(localOrderId);
-    try {
-      const result = await apiRequest("/admin/pos/payments/stale-creation-review/" + localOrderId + "/provider-status");
-      setProviderReview(result);
-    } catch (err) {
-      setProviderError(err.message || "Unable to verify Razorpay status.");
-    } finally {
-      setProviderLoadingOrderId(null);
-    }
-  };
-
   const loadQueue = useCallback(async (nextPage = 0) => {
     setLoading(true);
     setError("");
@@ -247,6 +227,27 @@ function StalePaymentCreationReviewPanel() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [providerReview, setProviderReview] = useState(null);
+  const [providerReviewOrderId, setProviderReviewOrderId] = useState(null);
+  const [providerLoadingOrderId, setProviderLoadingOrderId] = useState(null);
+  const [providerError, setProviderError] = useState("");
+
+  const loadProviderStatus = async (localOrderId) => {
+    setProviderLoadingOrderId(localOrderId);
+    setProviderError("");
+    setProviderReview(null);
+    setProviderReviewOrderId(localOrderId);
+    try {
+      const result = await apiRequest("/admin/pos/payments/stale-creation-review/" + localOrderId + "/provider-status");
+      setProviderReview(result);
+    } catch (err) {
+      setProviderError(err.message || "Unable to verify Razorpay status.");
+    } finally {
+      setProviderLoadingOrderId(null);
+    }
+  };
+
 
   const loadQueue = useCallback(async (nextPage = 0, threshold = olderThanMinutes) => {
     setLoading(true);
@@ -601,7 +602,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries }) {
+function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, shift, loadCurrentShift }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     if (view === "inventory" && !inventoryReport && !inventoryReportLoading) loadInventoryReport();
@@ -634,6 +635,31 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
+
+  // Cancels a DRAFT goods receipt on the server. A draft never posts stock, so
+  // cancelling it only changes its status; it requires the same GOODS_RECEIPT
+  // authorization as confirmation.
+  const cancelDirectGoodsReceiptDraft = async () => {
+    if (!directGrnDraft) return;
+    setDirectGrnSaving(true);
+    try {
+      const token = await authorizePosAction("GOODS_RECEIPT", directGrnPassword);
+      await apiRequest("/admin/procurement/direct-receipts/" + directGrnDraft.id + "/cancel", {
+        method: "POST", headers: { "X-Admin-Action-Authorization": token }
+      });
+      directGrnPendingRef.current = null; setDirectGrnPendingPayload(null);
+      sessionStorage.removeItem("nmk.pos.pending-direct-grn.v1");
+      setDirectGrnDraft(null);
+      setDirectGrnPassword("");
+      setDirectGrnExtraItems([]);
+      await loadDirectGoodsReceipts();
+      onNotice("Goods receipt draft cancelled. No stock was posted.");
+    } catch (err) {
+      onError(err.message || "Unable to cancel the goods receipt draft.");
+    } finally {
+      setDirectGrnSaving(false);
+    }
+  };
   const directGrnPendingRef = useRef(readPendingOperation("nmk.pos.pending-direct-grn.v1", payload =>
     Boolean(payload?.idempotencyKey && payload?.supplierId && payload?.locationId && Array.isArray(payload.items) && payload.items.length)));
   const [directGrnPendingPayload, setDirectGrnPendingPayload] = useState(directGrnPendingRef.current);
@@ -4155,9 +4181,9 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "supplier-management" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">

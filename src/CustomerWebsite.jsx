@@ -2627,7 +2627,7 @@ export default function CustomerWebsite() {
       setVisibleCount(PAGE_SIZE);
 
       try {
-        const response = await fetch(`${API_URL}?page=0&size=24`, { signal });
+        const response = await fetch(`${API_URL}?page=0&size=${PAGE_SIZE}`, { signal });
         if (!response.ok) throw new Error("Failed to fetch products");
 
         const payload = await response.json();
@@ -2681,7 +2681,7 @@ export default function CustomerWebsite() {
     const nextPage = productsPage + 1;
     setLoadingMoreProducts(true);
     try {
-      const response = await fetch(`${API_URL}?page=${nextPage}&size=24`);
+      const response = await fetch(`${API_URL}?page=${nextPage}&size=${PAGE_SIZE}`);
       if (!response.ok) throw new Error("Unable to load more products");
       const payload = await response.json();
       const rawProducts = Array.isArray(payload) ? payload : payload?.content;
