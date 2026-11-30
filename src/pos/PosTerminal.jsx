@@ -869,6 +869,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     return () => observer.disconnect();
   }, [staffRole]);
   const [products, setProducts] = useState([]);
+  const [productEditTarget, setProductEditTarget] = useState(null);
+  const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", imageUrl: "", active: true });
+  const [productEditSaving, setProductEditSaving] = useState(false);
   const [productsLoading, setProductsLoading] = useState(true);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [productSaving, setProductSaving] = useState(false);
@@ -1815,10 +1818,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         }
         page += 1;
       } while (page < totalPages);
-      const list = rows.filter((product) => product.active !== false);
+      const list = rows;
       setProducts(list);
-      setSelectedProductId((current) => current && list.some((p) => String(p.id) === String(current))
-        ? current : (list[0]?.id ? String(list[0].id) : ""));
+      const activeList = list.filter((product) => product.active !== false);
+      setSelectedProductId((current) => current && activeList.some((p) => String(p.id) === String(current))
+        ? current : (activeList[0]?.id ? String(activeList[0].id) : ""));
     } catch (err) { onError(err.message); }
     finally { setProductsLoading(false); }
   }, [onError]);
@@ -1836,6 +1840,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setVariantsLoading(false); }
   }, [onError]);
 
+  useEffect(() => {
+    const refresh = () => loadProducts();
+    window.addEventListener("nmk:pos-products-updated", refresh);
+    return () => window.removeEventListener("nmk:pos-products-updated", refresh);
+  }, [loadProducts]);
   useEffect(() => {
     if (staffRole === "ADMIN" || staffRole === "MANAGER") loadProducts();
     else { setProducts([]); setSelectedProductId(""); setVariants([]); setSelectedVariantId(""); }
@@ -2242,8 +2251,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <nav className="pos-inventory-subnav" aria-label="Inventory sections">
                 <div className="pos-inventory-subnav-inner">
                   {[
+                    { id: "inventory-products", label: "Products", icon: Package },
                     { id: "inventory-current-stock", label: "Stock Overview", icon: Package },
-                    { id: "inventory-variants", label: "Products & Stock", icon: Boxes },
+                    { id: "inventory-variants", label: "Stock Adjustment", icon: Boxes },
                     { id: "inventory-movements", label: "Stock Movements", icon: History },
                     { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
@@ -2654,6 +2664,43 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </section>
       </section>
 
+      <section id="inventory-products" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+        <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
+          <div className="pos-procurement-form-actions">
+            <button type="button" className="pos-button secondary compact" onClick={loadProducts} disabled={productsLoading}><RefreshCw size={14} /> Refresh</button>
+            <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
+          </div>
+        </div>
+        {productsLoading ? <p>Loading products…</p> : products.length === 0 ? <p>No products found.</p> :
+          <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            {products.map((product) => <tr key={product.id}>
+              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
+              <td><div className="pos-procurement-form-actions">
+                <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
+                <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), imageUrl: product.imageUrl || "", active: product.active !== false }); }}>Edit</button>
+                <button type="button" className="pos-button secondary compact" onClick={async () => { const deactivate = product.active !== false; if (!window.confirm(`${deactivate ? "Deactivate" : "Activate"} ${product.name}? Inventory and sales history will be retained.`)) return; try { await apiRequest(`/admin/products/${product.id}`, { method: "DELETE" }); await loadProducts(); await onRefreshCatalog(); onNotice(deactivate ? "Product deactivated." : "Product activated."); } catch (error) { onError(error.message); } }}>{product.active === false ? "Activate" : "Deactivate"}</button>
+              </div></td>
+            </tr>)}
+          </tbody></table></div>}
+      </section>
+      {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving) setProductEditTarget(null); }}>
+        <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
+          <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving} aria-label="Close edit product"><X /></button></div>
+          <p>Product edits do not change existing variants or stock balances.</p>
+          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, price: Number(productEditForm.price), stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
+            <div className="pos-inventory-fields">
+              <label>Product name<input value={productEditForm.name} onChange={(e) => setProductEditForm(v => ({ ...v, name: e.target.value }))} required maxLength={200} /></label>
+              <label>Category<select value={productEditForm.category} onChange={(e) => setProductEditForm(v => ({ ...v, category: e.target.value }))} required><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label>Gender<select value={productEditForm.gender} onChange={(e) => setProductEditForm(v => ({ ...v, gender: e.target.value }))} required><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label>Selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required /></label>
+              <label>Image URL<input type="url" value={productEditForm.imageUrl} onChange={(e) => setProductEditForm(v => ({ ...v, imageUrl: e.target.value }))} /></label>
+            </div>
+            <label>Description<textarea rows={3} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} /></label>
+            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
+            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
+          </form>
+        </section>
+      </div>}
       <div id="inventory-variants" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-grid">
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
@@ -4576,7 +4623,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={onOpenProductEditor} onOpenVariantEditor={onOpenVariantEditor} />
         ) : activeTab === "supplier-management" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
