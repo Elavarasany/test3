@@ -601,7 +601,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost }) {
+function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     const sectionIds = [
@@ -2229,8 +2229,27 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         </div>
       </section>
       <section id="inventory-reports" className="pos-inventory-card pos-stock-card">
-        <div className="pos-inventory-card-heading"><BarChart3 size={18} /><div><h3>Inventory Reports</h3><p>On-hand, reserved, available stock and reorder status by product variant.</p></div></div>
-        <button type="button" className="pos-button secondary compact" onClick={() => setActiveTab("inventory-report")}>Open inventory report</button>
+        <div className="pos-inventory-card-heading"><BarChart3 size={18} /><div><h3>Inventory Reports</h3><p>On-hand, reserved, available stock and reorder status by product variant.</p></div>
+          <button type="button" className="pos-button secondary compact" onClick={loadInventoryReport} disabled={inventoryReportLoading}><RefreshCw size={14} /> Refresh</button>
+        </div>
+        {inventoryReportLoading ? <p>Loading inventory balances…</p> : !inventoryReport ? <p>No report loaded. Refresh to load this store.</p> : <>
+          <div className="pos-report-summary pos-inventory-report-summary">
+            <article><span>Variants tracked</span><strong>{inventoryReport.variantCount}</strong></article>
+            <article><span>On hand</span><strong>{inventoryReport.onHandQuantity}</strong></article>
+            <article><span>Reserved</span><strong>{inventoryReport.reservedQuantity}</strong></article>
+            <article><span>Available</span><strong>{inventoryReport.availableQuantity}</strong></article>
+            <article><span>Low stock</span><strong>{inventoryReport.lowStockCount}</strong></article>
+          </div>
+          <div className="pos-history-table-wrap"><table className="pos-history-table">
+            <thead><tr><th>Product</th><th>Variant / SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder level</th><th>Status</th></tr></thead>
+            <tbody>{(inventoryReport.items || []).map(row => <tr key={row.variantId}>
+              <td>{row.productName}</td><td>{row.variantName || "—"}<small>{row.sku}</small></td>
+              <td>{row.onHandQuantity}</td><td>{row.reservedQuantity}</td><td>{row.availableQuantity}</td>
+              <td>{row.reorderLevel}</td><td>{row.lowStock ? "Low stock" : "In range"}</td>
+            </tr>)}</tbody>
+          </table></div>
+          {inventoryReport.itemsHasNext && <button type="button" className="pos-button secondary compact" onClick={loadMoreInventoryReportEntries} disabled={inventoryReportMoreLoading}>{inventoryReportMoreLoading ? "Loading…" : "Load more variants"}</button>}
+        </>}
       </section>
       <section id="inventory-current-stock" className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
@@ -3921,7 +3940,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} />
         ) : activeTab === "shift-history" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
