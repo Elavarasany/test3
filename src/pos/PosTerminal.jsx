@@ -601,7 +601,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, onOpenProcurementReports }) {
+function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     if (view === "inventory" && !inventoryReport && !inventoryReportLoading) loadInventoryReport();
@@ -1957,7 +1957,6 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
         <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage suppliers, direct goods receipts, supplier invoices, payments and procurement reporting. No purchase orders are used.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
-          <button type="button" className="pos-button secondary compact" onClick={onOpenProcurementReports}>Procurement Reports</button>
         </div>
         <div className="pos-procurement-grid">
           <form className="pos-procurement-form" onSubmit={createSupplier}>
@@ -4074,7 +4073,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} />
         ) : activeTab === "supplier-management" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
         ) : activeTab === "shift-history" ? (
