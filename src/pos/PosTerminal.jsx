@@ -1711,6 +1711,25 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     } finally { setReceiptSaving(false); }
   };
 
+  const loadDirectGoodsReceipts = useCallback(async () => {
+    if (!locationId) { setDirectGoodsReceipts([]); return; }
+    setDirectGoodsReceiptsLoading(true);
+    try {
+      const rows = await apiRequest("/admin/procurement/direct-receipts?locationId=" + encodeURIComponent(locationId));
+      setDirectGoodsReceipts(Array.isArray(rows) ? rows : []);
+    } catch (err) { onError(err.message); }
+    finally { setDirectGoodsReceiptsLoading(false); }
+  }, [locationId]);
+
+  const openDirectGoodsReceipt = async (receiptId) => {
+    try {
+      const detail = await apiRequest("/admin/procurement/direct-receipts/" + receiptId);
+      setSelectedDirectReceipt(detail);
+    } catch (err) { onError(err.message); }
+  };
+
+  useEffect(() => { loadDirectGoodsReceipts(); }, [loadDirectGoodsReceipts]);
+
   const submitDirectGoodsReceipt = async (event) => {
     event.preventDefault();
     onError("");
