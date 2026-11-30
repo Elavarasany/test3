@@ -1948,3 +1948,18 @@
 .pos-customer-terminal-note{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;color:#778496;font-size:11px;line-height:1.5}
 .pos-customer-terminal-note svg{flex:0 0 auto;color:#56836b}
 @media(max-width:560px){.pos-customer-terminal{padding:15px}.pos-customer-terminal-search>div{flex-direction:column}.pos-customer-terminal-search .pos-button{justify-content:center}}
+
+
+/* Inline catalogue actions for product and variant creation */
+.pos-catalog-heading-actions{display:flex;align-items:center;gap:8px}
+.pos-catalog-heading-actions .pos-button{min-height:36px;padding:0 12px;white-space:nowrap}
+.pos-product-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pos-product-title-row h3{min-width:0;overflow-wrap:anywhere}
+.pos-add-variant-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:6px 9px;border:1px solid #d9e1eb;border-radius:7px;background:#fff;color:#43536a;font-size:10px;font-weight:700;cursor:pointer}
+.pos-add-variant-button:hover:not(:disabled){border-color:#a88a55;color:#80643a;background:#fcfaf6}
+.pos-add-variant-button:disabled{opacity:.5;cursor:not-allowed}
+.pos-product-editor-modal{max-width:760px;max-height:min(88vh,900px);overflow-y:auto}
+.pos-product-editor-modal .pos-inventory-form{gap:14px}
+.pos-product-editor-modal .pos-checkbox-label{display:flex;align-items:center;gap:8px;color:#536176;font-size:12px}
+.pos-product-editor-modal .pos-checkbox-label input{width:16px;height:16px}
+@media(max-width:620px){.pos-catalog-heading-actions .pos-button{font-size:10px;padding:0 8px}.pos-add-variant-button{font-size:9px;padding:5px 6px}}
