@@ -635,6 +635,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directGoodsReceipts, setDirectGoodsReceipts] = useState([]);
   const [directGoodsReceiptsLoading, setDirectGoodsReceiptsLoading] = useState(false);
   const [selectedDirectReceipt, setSelectedDirectReceipt] = useState(null);
+  const [directReturnQuantities, setDirectReturnQuantities] = useState({});
+  const [directReturnReason, setDirectReturnReason] = useState("Supplier return");
+  const [directReturnPassword, setDirectReturnPassword] = useState("");
+  const [directReturnSaving, setDirectReturnSaving] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [reason, setReason] = useState("Supplier stock receipt");
   const [receiptSaving, setReceiptSaving] = useState(false);
@@ -1730,6 +1734,31 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
 
   useEffect(() => { loadDirectGoodsReceipts(); }, [loadDirectGoodsReceipts]);
 
+  const submitDirectSupplierReturn = async (event) => {
+    event.preventDefault();
+    if (!selectedDirectReceipt?.id) return;
+    const items = (selectedDirectReceipt.items || [])
+      .filter(item => Number(directReturnQuantities[item.variantId] || 0) > 0)
+      .map(item => ({ variantId: Number(item.variantId), quantity: Number(directReturnQuantities[item.variantId]) }));
+    if (!items.length || items.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)) {
+      onError("Enter at least one positive whole-number return quantity."); return;
+    }
+    setDirectReturnSaving(true);
+    try {
+      const token = await authorizePosAction("SUPPLIER_RETURN", directReturnPassword);
+      const result = await apiRequest("/admin/procurement/direct-returns", {
+        method: "POST",
+        headers: { "X-Admin-Action-Authorization": token },
+        body: JSON.stringify({ directGoodsReceiptId: selectedDirectReceipt.id, reason: directReturnReason.trim(),
+          idempotencyKey: newIdempotencyKey(), items })
+      });
+      setSelectedDirectReceipt(null); setDirectReturnQuantities({}); setDirectReturnPassword("");
+      await loadDirectGoodsReceipts(); await onRefreshCatalog();
+      onNotice("Supplier return " + result.returnNumber + " recorded. Returned quantities were removed from available stock.");
+    } catch (err) { onError(err.message); }
+    finally { setDirectReturnSaving(false); }
+  };
+
   const submitDirectGoodsReceipt = async (event) => {
     event.preventDefault();
     onError("");
@@ -2024,6 +2053,19 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                   <td>{item.missingQuantity}</td><td>{money(item.unitCost)}</td>
                 </tr>)}</tbody>
               </table></div>
+              {selectedDirectReceipt.status === "CONFIRMED" && <form className="pos-supplier-payment-form" onSubmit={submitDirectSupplierReturn}>
+                <h5>Return accepted goods to supplier</h5>
+                {(selectedDirectReceipt.items || []).map(item => <label key={item.id} className="pos-procurement-quantity-row">
+                  <span><strong>{item.productName}</strong><small>{item.variantName} · {item.sku} · Returnable {item.returnableQuantity}</small></span>
+                  <input type="number" min="0" max={item.returnableQuantity} step="1"
+                    value={directReturnQuantities[item.variantId] || ""}
+                    onChange={e=>setDirectReturnQuantities(v=>({...v,[item.variantId]:Math.min(Number(item.returnableQuantity || 0),Math.max(0,Number(e.target.value)||0))}))}
+                    disabled={directReturnSaving || Number(item.returnableQuantity || 0) <= 0} />
+                </label>)}
+                <label>Return reason<input value={directReturnReason} onChange={e=>setDirectReturnReason(e.target.value)} maxLength={500} disabled={directReturnSaving} required /></label>
+                <label>Confirm staff password<input type="password" autoComplete="current-password" value={directReturnPassword} onChange={e=>setDirectReturnPassword(e.target.value)} disabled={directReturnSaving} required /></label>
+                <button type="submit" className="pos-button primary" disabled={directReturnSaving || !directReturnPassword.trim() || !Object.values(directReturnQuantities).some(v=>Number(v)>0)}>{directReturnSaving ? "Recording…" : "Confirm supplier return"}</button>
+              </form>}
             </div>}
           </section>
         </section>
