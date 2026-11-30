@@ -1996,15 +1996,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       await onReload();
     } catch (err) {
       setFormError(err.message);
-      if (productId) {
-        try {
-          const existing = await api.getJson(`${ENDPOINTS.products}/${productId}/variants`, "Unable to reload variants");
-          setVariants(Array.isArray(existing) ? existing : []);
-          const remaining = pendingVariants.slice(createdVariantsCount);
-          setVariantDrafts(remaining.length ? remaining : [createEmptyVariant()]);
-        } catch { /* keep the original save error visible */ }
-        await onReload();
-      }
+      await onReload();
     } finally {
       setSaving(false);
     }
