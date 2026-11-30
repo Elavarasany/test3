@@ -632,6 +632,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   });
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+  const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
   const directGrnPendingRef = useRef(readPendingOperation("nmk.pos.pending-direct-grn.v1", payload =>
     Boolean(payload?.idempotencyKey && payload?.supplierId && payload?.locationId && Array.isArray(payload.items) && payload.items.length)));
@@ -1745,6 +1746,12 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
       missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
       reason: payload.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
+    setDirectGrnExtraItems((payload.items || []).slice(1).map(item => ({
+      variantId: String(item.variantId), expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
+      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
+      missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+      batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || ""
+    })));
   }, [directGrnPendingPayload]);
 
   const submitDirectSupplierReturn = async (event) => {
@@ -1788,16 +1795,26 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       let payload = directGrnPendingRef.current;
       if (!payload) {
         const f = directGrnForm;
-        const expected = Number(f.expectedQuantity), received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Math.max(0, expected - received);
-        if (!locationId || !f.supplierId || !f.variantId) { onError("Choose a store, supplier and Admin catalogue variant."); return; }
-        if (![expected, received, accepted, damaged].every(Number.isInteger) || expected < 1 || received < 0 || received > expected || accepted < 0 || damaged < 0 || received !== accepted + damaged) {
-          onError("Expected quantity must be at least received quantity; received must equal accepted + damaged."); return;
-        }
+        const lines = [f, ...directGrnExtraItems];
+        if (!locationId || !f.supplierId || lines.some(line => !line.variantId)) { onError("Choose a store, supplier and an Admin catalogue variant for every GRN line."); return; }
         if (!f.reason.trim()) { onError("A receipt reason is required."); return; }
+        const items = [];
+        for (const line of lines) {
+          const expected = Number(line.expectedQuantity), received = Number(line.receivedQuantity);
+          const accepted = Number(line.acceptedQuantity), damaged = Number(line.damagedQuantity);
+          const missing = Math.max(0, expected - received);
+          if (![expected, received, accepted, damaged].every(Number.isInteger) || expected < 1 || received < 0 || received > expected
+              || accepted < 0 || damaged < 0 || received !== accepted + damaged) {
+            onError("Every GRN line must have expected ≥ received, and received = accepted + damaged."); return;
+          }
+          items.push({ variantId: Number(line.variantId), expectedQuantity: expected, receivedQuantity: received,
+            acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing,
+            unitCost: Number(line.unitCost || 0), batchNumber: (line.batchNumber || "").trim() || null,
+            serialNumber: (line.serialNumber || "").trim() || null });
+        }
+        if (new Set(items.map(item => item.variantId)).size !== items.length) { onError("Each variant can appear only once in a goods receipt."); return; }
         payload = { supplierId: Number(f.supplierId), locationId: Number(locationId), reason: f.reason.trim(),
-          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), expectedQuantity: expected,
-            receivedQuantity: received, acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing,
-            unitCost: Number(f.unitCost || 0), batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }] };
+          idempotencyKey: newIdempotencyKey(), items };
         directGrnPendingRef.current = payload;
         setDirectGrnPendingPayload(payload);
         savePendingOperation("nmk.pos.pending-direct-grn.v1", payload);
@@ -1828,7 +1845,8 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       });
       setDirectGrnDraft(null);
       setDirectGrnPassword("");
-      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: directGrnForm.variantId, expectedQuantity: "1", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: "", expectedQuantity: "1", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+      setDirectGrnExtraItems([]);
       await onRefreshCatalog();
       await loadDirectGoodsReceipts();
       onNotice("Goods receipt " + confirmed.receiptNumber + " confirmed. Accepted stock has been posted to inventory.");
