@@ -1717,6 +1717,21 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     finally { setDirectReturnSaving(false); }
   };
 
+  const cancelDirectGoodsReceiptDraft = async () => {
+    if (!directGrnDraft?.id) return;
+    setDirectGrnSaving(true);
+    try {
+      const token = await authorizePosAction("GOODS_RECEIPT", directGrnPassword);
+      await apiRequest("/admin/procurement/direct-receipts/" + directGrnDraft.id + "/cancel", {
+        method: "POST", headers: { "X-Admin-Action-Authorization": token }
+      });
+      setDirectGrnDraft(null); setDirectGrnPassword("");
+      await loadDirectGoodsReceipts();
+      onNotice("Goods receipt draft cancelled. No stock was changed.");
+    } catch (err) { onError(err.message); }
+    finally { setDirectGrnSaving(false); }
+  };
+
   const submitDirectGoodsReceipt = async (event) => {
     event.preventDefault();
     onError("");
@@ -1979,7 +1994,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             {directGrnDraft && <p className="pos-retry-note">Draft {directGrnDraft.receiptNumber} saved. Only confirmation posts accepted stock. Damaged and missing quantities are not added to available inventory.</p>}
             <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
             <div className="pos-procurement-form-actions">
-              {directGrnDraft && <button type="button" className="pos-button secondary" onClick={() => { setDirectGrnDraft(null); setDirectGrnPassword(""); }} disabled={directGrnSaving}>Discard draft</button>}
+              {directGrnDraft && <button type="button" className="pos-button secondary" onClick={cancelDirectGoodsReceiptDraft} disabled={directGrnSaving || !directGrnPassword.trim()}>Cancel draft</button>}
               <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
                 {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create GRN draft"}
               </button>
