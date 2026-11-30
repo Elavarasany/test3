@@ -2324,7 +2324,7 @@ const handleProductCsvImport = async (e) => {
               {loading && <EmptyRow colSpan={7}>Loading products...</EmptyRow>}
 
               {!loading && visibleProducts.length === 0 && (
-                <EmptyRow colSpan={6}>
+                <EmptyRow colSpan={7}>
                   {products.length === 0
                     ? "No products found. Add your first product."
                     : "No products match your search or filters."}
