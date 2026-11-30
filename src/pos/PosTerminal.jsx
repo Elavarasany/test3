@@ -870,7 +870,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   }, [staffRole]);
   const [products, setProducts] = useState([]);
   const [productEditTarget, setProductEditTarget] = useState(null);
-  const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", imageUrl: "", active: true });
+  const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
   const [productsLoading, setProductsLoading] = useState(true);
   const [selectedProductId, setSelectedProductId] = useState("");
@@ -2677,8 +2677,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
-                <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), imageUrl: product.imageUrl || "", active: product.active !== false }); }}>Edit</button>
-                <button type="button" className="pos-button secondary compact" onClick={async () => { const deactivate = product.active !== false; if (!window.confirm(`${deactivate ? "Deactivate" : "Activate"} ${product.name}? Inventory and sales history will be retained.`)) return; try { await apiRequest(`/admin/products/${product.id}`, { method: "PUT", body: JSON.stringify({ ...product, active: !deactivate }) }); await loadProducts(); await onRefreshCatalog(); onNotice(deactivate ? "Product deactivated." : "Product activated."); } catch (error) { onError(error.message); } }}>{product.active === false ? "Activate" : "Deactivate"}</button>
+                <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), active: product.active !== false }); }}>Edit</button>
               </div></td>
             </tr>)}
           </tbody></table></div>}
@@ -2687,13 +2686,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving} aria-label="Close edit product"><X /></button></div>
           <p>Product edits do not change existing variants or stock balances.</p>
-          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, price: Number(productEditForm.price), stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
+          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, price: Number(productEditForm.price), imageUrl: productEditTarget.imageUrl || null, stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
             <div className="pos-inventory-fields">
               <label>Product name<input value={productEditForm.name} onChange={(e) => setProductEditForm(v => ({ ...v, name: e.target.value }))} required maxLength={200} /></label>
               <label>Category<select value={productEditForm.category} onChange={(e) => setProductEditForm(v => ({ ...v, category: e.target.value }))} required><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
               <label>Gender<select value={productEditForm.gender} onChange={(e) => setProductEditForm(v => ({ ...v, gender: e.target.value }))} required><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
               <label>Selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required /></label>
-              <label>Image URL<input type="url" value={productEditForm.imageUrl} onChange={(e) => setProductEditForm(v => ({ ...v, imageUrl: e.target.value }))} /></label>
             </div>
             <label>Description<textarea rows={3} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} /></label>
             <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
@@ -5087,7 +5085,6 @@ export default function PosTerminal() {
               </div>
               <div className="pos-inventory-fields">
                 <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
-                <label>Product image URL (optional)<input type="url" value={productForm.imageUrl} onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))} maxLength={1000} placeholder="https://…" disabled={productSaving || locationStockCountLocked} /></label>
               </div>
               <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || locationStockCountLocked} /></label>
               <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product visible in the store</label>
