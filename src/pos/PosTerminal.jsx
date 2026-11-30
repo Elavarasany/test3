@@ -3326,6 +3326,7 @@ export default function PosTerminal() {
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
       setCatalogReceiptPassword("");
       await loadCatalog();
+      window.dispatchEvent(new Event("nmk:pos-products-updated"));
       setProductModalOpen(false);
       setNotice(Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected POS location." : "Product and first variant created with zero opening stock.");
     } catch (err) { setError(err.message || "Unable to create product."); }
