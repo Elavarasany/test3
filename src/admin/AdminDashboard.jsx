@@ -2407,42 +2407,89 @@ const handleProductCsvImport = async (e) => {
           closable={!saving}
         >
           <form onSubmit={handleSubmit}>
-            <div className="admin-form-grid">
-              <FormGroup id="product-gender" label="Gender" required>
-                <select id="product-gender" name="gender" value={form.gender} onChange={handleChange} required>
-                  <option value="">Select gender</option>
-                  {PRODUCT_GENDERS.map((gender) => (
-                    <option key={gender} value={gender}>
-                      {gender}
-                    </option>
-                  ))}
-                </select>
-              </FormGroup>
+            {modal.mode === "edit" ? (
+              <div className="admin-form-grid">
+                <section className="admin-form-group admin-form-full" aria-labelledby="product-details-title">
+                  <strong id="product-details-title">Product details (view only)</strong>
+                  <p className="admin-help-text" style={{ margin: "4px 0 12px" }}>
+                    Product information is managed in POS. These details cannot be changed from the admin dashboard.
+                  </p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                    {[
+                      ["Product", getProductTitle(form)],
+                      ["Category", form.category],
+                      ["Gender", form.gender],
+                      ["Price", formatINR(form.price, true)],
+                      ["Stock", form.stockQuantity ?? 0],
+                      ["Catalogue status", form.active ? "Visible / Active" : "Hidden / Inactive"],
+                    ].map(([label, value]) => (
+                      <div key={label} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
+                        <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>{label}</small>
+                        <strong>{value || "—"}</strong>
+                      </div>
+                    ))}
+                    {Object.entries(form.specifications || {}).map(([key, value]) => (
+                      <div key={key} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
+                        <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>
+                          {key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}
+                        </small>
+                        <strong>{Array.isArray(value) ? value.join(", ") : String(value ?? "—")}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
 
-              <FormGroup id="product-category" label="Category" required>
-                <select id="product-category" name="category" value={form.category} onChange={handleChange} required>
-                  <option value="">Select category</option>
-                  {form.category && !PRODUCT_CATEGORIES.includes(form.category) && (
-                    <option value={form.category}>{form.category}</option>
+                <FormGroup id="product-image" label="Customer website product image" full>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
+                      {searchingImages ? "Searching images..." : "Find similar images online"}
+                    </button>
+                    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion or upload the product photo customers should see.</small>
+                  </div>
+                  {imageSuggestions.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
+                      {imageSuggestions.map((suggestion, index) => (
+                        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
+                          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
+                          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
+                        </button>
+                      ))}
+                    </div>
                   )}
-                  {PRODUCT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </FormGroup>
+                  <input id="product-image" type="url" name="imageUrl" value={form.imageUrl} onChange={handleChange} placeholder="Paste image URL" disabled={uploadingImage} />
+                  <label htmlFor="product-image-file">Or choose image file</label>
+                  <input id="product-image-file" type="file" accept={IMAGE_ACCEPT} onChange={handleProductImageUpload} disabled={saving || uploadingImage} />
+                  <small>{uploadingImage ? "Uploading image..." : "JPG, PNG or WEBP. Maximum 5 MB."}</small>
+                  {form.imageUrl && isValidHttpUrl(form.imageUrl) && (
+                    <img src={form.imageUrl} alt="Customer website product preview" style={{ width: 120, height: 120, objectFit: "contain", marginTop: 10 }} />
+                  )}
+                </FormGroup>
 
-              {specFields.map((field) => (
-                <SpecField
-                  key={field.key}
-                  field={field}
-                  value={form.specifications?.[field.key]}
-                  onChange={(value) => handleSpecChange(field.key, value)}
-                />
-              ))}
+                <FormGroup id="product-description" label="Customer website description" full>
+                  <textarea id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Enter product description" rows={4} />
+                </FormGroup>
+              </div>
+            ) : (
+              <div className="admin-form-grid">
+                <FormGroup id="product-gender" label="Gender" required>
+                  <select id="product-gender" name="gender" value={form.gender} onChange={handleChange} required>
+                    <option value="">Select gender</option>
+                    {PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
+                  </select>
+                </FormGroup>
 
-              {modal.mode === "add" && (
+                <FormGroup id="product-category" label="Category" required>
+                  <select id="product-category" name="category" value={form.category} onChange={handleChange} required>
+                    <option value="">Select category</option>
+                    {form.category && !PRODUCT_CATEGORIES.includes(form.category) && <option value={form.category}>{form.category}</option>}
+                    {PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                  </select>
+                </FormGroup>
+
+                {specFields.map((field) => (
+                  <SpecField key={field.key} field={field} value={form.specifications?.[field.key]} onChange={(value) => handleSpecChange(field.key, value)} />
+                ))}
+
                 <section className="admin-form-group admin-form-full" aria-labelledby="initial-variant-title">
                   <strong id="initial-variant-title">First variant (required)</strong>
                   <small style={{ display: "block", color: "#64748b", margin: "4px 0 12px" }}>Every new product needs one size and colour variant before it can be stocked or sold.</small>
@@ -2464,101 +2511,47 @@ const handleProductCsvImport = async (e) => {
                     </FormGroup>
                   </div>
                 </section>
-              )}
 
-              <FormGroup id="product-price" label="Price (₹)" required>
-                <input
-                  id="product-price"
-                  type="number"
-                  name="price"
-                  min="0"
-                  step="0.01"
-                  value={form.price}
-                  onChange={handleChange}
-                  placeholder="Enter price"
-                  required
-                />
-              </FormGroup>
+                <FormGroup id="product-price" label="Price (₹)" required>
+                  <input id="product-price" type="number" name="price" min="0" step="0.01" value={form.price} onChange={handleChange} placeholder="Enter price" required />
+                </FormGroup>
 
-              <FormGroup id="product-image" label="Product Image URL" full>
-  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
-      {searchingImages ? "Searching images..." : "Find similar images online"}
-    </button>
-    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion, or upload your own exact product photo.</small>
-  </div>
-  {imageSuggestions.length > 0 && (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
-      {imageSuggestions.map((suggestion, index) => (
-        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
-          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
-          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
-        </button>
-      ))}
-    </div>
-  )}
-  <input
-    id="product-image"
-    type="url"
-    name="imageUrl"
-    value={form.imageUrl}
-    onChange={handleChange}
-    placeholder="Paste image URL or choose a file"
-    disabled={uploadingImage}
-  />
+                <FormGroup id="product-image" label="Product Image URL" full>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
+                      {searchingImages ? "Searching images..." : "Find similar images online"}
+                    </button>
+                    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion, or upload your own exact product photo.</small>
+                  </div>
+                  {imageSuggestions.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
+                      {imageSuggestions.map((suggestion, index) => (
+                        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
+                          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
+                          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <input id="product-image" type="url" name="imageUrl" value={form.imageUrl} onChange={handleChange} placeholder="Paste image URL or choose a file" disabled={uploadingImage} />
+                  <label htmlFor="product-image-file">Or Choose Image File</label>
+                  <input id="product-image-file" type="file" accept={IMAGE_ACCEPT} onChange={handleProductImageUpload} disabled={saving || uploadingImage} />
+                  <small>{uploadingImage ? "Uploading image..." : "JPG, PNG or WEBP. Maximum 5 MB."}</small>
+                  {form.imageUrl && isValidHttpUrl(form.imageUrl) && <img src={form.imageUrl} alt="Product preview" style={{ width: 120, height: 120, objectFit: "contain", marginTop: 10 }} />}
+                </FormGroup>
 
-  <label htmlFor="product-image-file">
-    Or Choose Image File
-  </label>
+                <FormGroup id="product-description" label="Description" full>
+                  <textarea id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Enter product description" rows={3} />
+                </FormGroup>
 
-  <input
-    id="product-image-file"
-    type="file"
-    accept={IMAGE_ACCEPT}
-    onChange={handleProductImageUpload}
-    disabled={saving || uploadingImage}
-  />
-
-  <small>
-    {uploadingImage
-      ? "Uploading image..."
-      : "JPG, PNG or WEBP. Maximum 5 MB."}
-  </small>
-
-  {form.imageUrl && isValidHttpUrl(form.imageUrl) && (
-    <img
-      src={form.imageUrl}
-      alt="Product preview"
-      style={{
-        width: "120px",
-        height: "120px",
-        objectFit: "contain",
-        marginTop: "10px",
-      }}
-    />
-  )}
-</FormGroup>
-
-              <FormGroup id="product-description" label="Description" full>
-                <textarea
-                  id="product-description"
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  placeholder="Enter product description"
-                  rows={3}
-                />
-              </FormGroup>
-
-              <div className="admin-form-group admin-form-full">
-                <label className="admin-checkbox-label">
-                  <input type="checkbox" name="active" checked={form.active} onChange={handleChange} />
-                  Make this product visible in the store
-                </label>
+                <div className="admin-form-group admin-form-full">
+                  <label className="admin-checkbox-label">
+                    <input type="checkbox" name="active" checked={form.active} onChange={handleChange} />
+                    Make this product visible in the store
+                  </label>
+                </div>
               </div>
-
-
-            </div>
+            )}
 
             <ErrorMessage>{formError}</ErrorMessage>
 
