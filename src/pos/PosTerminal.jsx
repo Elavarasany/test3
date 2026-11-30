@@ -11,6 +11,223 @@ import "./PosTerminal.css";
 import "./PosTerminal.visual.css";
 import { API_BASE_URL } from "../config/api";
 
+const POS_PRODUCT_CATEGORIES = [
+  "Eyeglasses",
+  "Sunglasses",
+  "Power Sunglasses",
+  "Computer Glasses",
+  "Contact Lenses",
+  "Accessories",
+];
+const POS_PRODUCT_GENDERS = ["Men", "Women", "Unisex", "Kids"];
+const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large"];
+const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "" };
+
+const POS_PRODUCT_SPECIFICATIONS = {
+  Eyeglasses: [
+    {
+      key: "brand",
+      label: "Brand",
+      type: "select-custom",
+      options: [
+        "Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma",
+        "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo",
+      ],
+    },
+    {
+      key: "shape",
+      label: "Frame Shape",
+      type: "select-custom",
+      options: [
+        "Rectangle", "Square", "Oval", "Aviator",
+        "Cat Eye", "Geometric", "Round",
+      ],
+    },
+    {
+      key: "frameStyle",
+      label: "Frame Style",
+      type: "select-custom",
+      options: ["Full Rim", "Semi-Rimmed", "Rimless"],
+    },
+    {
+      key: "material",
+      label: "Frame Material",
+      type: "text",
+    },
+  ],
+
+  Sunglasses: [
+    {
+      key: "brand",
+      label: "Brand",
+      type: "select-custom",
+      options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"],
+    },
+    {
+      key: "shape",
+      label: "Frame Shape",
+      type: "select-custom",
+      options: [
+        "Aviator", "Butterfly", "Phantos", "Pillow", "Sporty",
+        "Teardrop", "Bugeye", "CatEye", "Clubmaster",
+        "Geometric", "Navigator", "Oval", "Rectangle",
+        "Round", "Square", "Wayfarer", "Wraparound",
+        "Hexagon", "Irregular",
+      ],
+    },
+    {
+      key: "lensTechnology",
+      label: "Lens Technology",
+      type: "select-custom",
+      options: [
+        "Mirrored", "Polarized", "Gradient",
+        "Transition", "UV-Protected",
+      ],
+    },
+    {
+      key: "frameStyle",
+      label: "Frame Style",
+      type: "select-custom",
+      options: ["Full Rim", "Semi-Rimmed", "Rimless"],
+    },
+    {
+      key: "material",
+      label: "Frame Material",
+      type: "text",
+    },
+    {
+      key: "lensColor",
+      label: "Lens Color",
+      type: "text",
+    },
+  ],
+
+  "Power Sunglasses": [
+    {
+      key: "brand",
+      label: "Brand",
+      type: "select-custom",
+      options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"],
+    },
+    {
+      key: "shape",
+      label: "Frame Shape",
+      type: "select-custom",
+      options: [
+        "Aviator", "Butterfly", "Phantos", "Pillow", "Sporty",
+        "Teardrop", "Bugeye", "CatEye", "Clubmaster",
+        "Geometric", "Navigator", "Oval", "Rectangle",
+        "Round", "Square", "Wayfarer", "Wraparound",
+        "Hexagon", "Irregular",
+      ],
+    },
+    {
+      key: "lensTechnology",
+      label: "Lens Technology",
+      type: "select-custom",
+      options: [
+        "Mirrored", "Polarized", "Gradient",
+        "Transition", "UV-Protected",
+      ],
+    },
+    {
+      key: "frameStyle",
+      label: "Frame Style",
+      type: "select-custom",
+      options: ["Full Rim", "Semi-Rimmed", "Rimless"],
+    },
+    {
+      key: "material",
+      label: "Frame Material",
+      type: "text",
+    },
+    {
+      key: "lensColor",
+      label: "Lens Color",
+      type: "text",
+    },
+  ],
+
+  "Computer Glasses": [
+    {
+      key: "brand",
+      label: "Brand",
+      type: "select-custom",
+      options: [
+        "Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma",
+        "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo",
+      ],
+    },
+    {
+      key: "shape",
+      label: "Frame Shape",
+      type: "select-custom",
+      options: [
+        "Rectangle", "Square", "Oval", "Aviator",
+        "Cat Eye", "Geometric", "Round",
+      ],
+    },
+    {
+      key: "frameStyle",
+      label: "Frame Style",
+      type: "select-custom",
+      options: ["Full Rim", "Semi-Rimmed", "Rimless"],
+    },
+    {
+      key: "material",
+      label: "Frame Material",
+      type: "text",
+    },
+  ],
+
+  "Contact Lenses": [
+    {
+      key: "brand",
+      label: "Brand",
+      type: "select-custom",
+      options: ["Bausch + Lomb", "CooperVision", "Johnson & Johnson"],
+    },
+    {
+      key: "disposability",
+      label: "Disposability",
+      type: "select-custom",
+      options: ["Daily", "Fortnightly", "Monthly", "Yearly", "Quarterly"],
+    },
+    {
+      key: "lensType",
+      label: "Lens Type",
+      type: "select-custom",
+      options: ["Non Toric", "Toric", "Multifocal", "Colour"],
+    },
+    {
+      key: "lensColor",
+      label: "Lens Color",
+      type: "text",
+    },
+  ],
+
+  Accessories: [
+    {
+      key: "productType",
+      label: "Product Type",
+      type: "select-custom",
+      options: [
+        "Lens cleaner",
+        "Contact lens solution",
+        "Contact lens cases",
+        "Spectacle box",
+        "Spectacle cleaning cloth",
+      ],
+    },
+    {
+      key: "brand",
+      label: "Brand",
+      type: "text",
+    },
+  ],
+};
+const POS_VARIANT_SIZES = ["Extra Small", "Small", "Medium", "Large"];
+
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
   style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2
@@ -627,14 +844,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [selectedProductId, setSelectedProductId] = useState("");
   const [productSaving, setProductSaving] = useState(false);
   const [productForm, setProductForm] = useState({
-    name: "", category: "", gender: "", description: "", price: "", imageUrl: ""
+    category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {}
   });
   const [variants, setVariants] = useState([]);
   const [variantsLoading, setVariantsLoading] = useState(false);
   const [variantSaving, setVariantSaving] = useState(false);
-  const [variantForm, setVariantForm] = useState({
-    sku: "", barcode: "", variantName: "", attributes: '{"color":"Black","size":"Medium"}', sellingPriceOverride: ""
-  });
+  const [variantForm, setVariantForm] = useState({ size: "", color: "" });
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
