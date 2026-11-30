@@ -633,6 +633,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
+  const directGrnPendingRef = useRef(readPendingOperation("nmk.pos.pending-direct-grn.v1", payload =>
+    Boolean(payload?.idempotencyKey && payload?.supplierId && payload?.locationId && Array.isArray(payload.items) && payload.items.length)));
+  const [directGrnPendingPayload, setDirectGrnPendingPayload] = useState(directGrnPendingRef.current);
   const [directGrnPassword, setDirectGrnPassword] = useState("");
   const [directGrnSaving, setDirectGrnSaving] = useState(false);
   const [directGoodsReceipts, setDirectGoodsReceipts] = useState([]);
@@ -1764,28 +1767,42 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const submitDirectGoodsReceipt = async (event) => {
     event.preventDefault();
     onError("");
-    if (stockCountActive) { onError("Inventory is frozen while a physical stock count is active."); return; }
+    if (stockCountActive && !directGrnDraft && !directGrnPendingRef.current) { onError("Inventory is frozen while a physical stock count is active."); return; }
     if (!directGrnDraft) {
-      const f = directGrnForm;
-      const expected = Number(f.expectedQuantity), received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Math.max(0, expected - received);
-      if (!locationId || !f.supplierId || !f.variantId) { onError("Choose a store, supplier and Admin catalogue variant."); return; }
-      if (![expected, received, accepted, damaged].every(Number.isInteger) || expected < 1 || received < 0 || received > expected || accepted < 0 || damaged < 0 || received !== accepted + damaged) {
-        onError("Expected quantity must be at least received quantity; received must equal accepted + damaged."); return;
+      let payload = directGrnPendingRef.current;
+      if (!payload) {
+        const f = directGrnForm;
+        const expected = Number(f.expectedQuantity), received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Math.max(0, expected - received);
+        if (!locationId || !f.supplierId || !f.variantId) { onError("Choose a store, supplier and Admin catalogue variant."); return; }
+        if (![expected, received, accepted, damaged].every(Number.isInteger) || expected < 1 || received < 0 || received > expected || accepted < 0 || damaged < 0 || received !== accepted + damaged) {
+          onError("Expected quantity must be at least received quantity; received must equal accepted + damaged."); return;
+        }
+        if (!f.reason.trim()) { onError("A receipt reason is required."); return; }
+        payload = { supplierId: Number(f.supplierId), locationId: Number(locationId), reason: f.reason.trim(),
+          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), expectedQuantity: expected,
+            receivedQuantity: received, acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing,
+            unitCost: Number(f.unitCost || 0), batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }] };
+        directGrnPendingRef.current = payload;
+        setDirectGrnPendingPayload(payload);
+        savePendingOperation("nmk.pos.pending-direct-grn.v1", payload);
       }
-      if (!f.reason.trim()) { onError("A receipt reason is required."); return; }
       setDirectGrnSaving(true);
       try {
-        const draft = await apiRequest("/admin/procurement/direct-receipts", { method: "POST", body: JSON.stringify({
-          supplierId: Number(f.supplierId), locationId: Number(locationId), reason: f.reason.trim(),
-          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), expectedQuantity: expected, receivedQuantity: received,
-            acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing, unitCost: Number(f.unitCost || 0),
-            batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }]
-        })});
+        const draft = await apiRequest("/admin/procurement/direct-receipts", { method: "POST", body: JSON.stringify(payload) });
+        directGrnPendingRef.current = null; setDirectGrnPendingPayload(null);
+        sessionStorage.removeItem("nmk.pos.pending-direct-grn.v1");
         setDirectGrnDraft(draft);
         onNotice("Goods receipt draft created. Review the quantities, then confirm it to post accepted stock.");
         setDirectGrnSaving(false);
         return;
-      } catch (err) { onError(err.message); setDirectGrnSaving(false); return; }
+      } catch (err) {
+        if (err.status && err.status < 500 && err.status !== 409) {
+          directGrnPendingRef.current = null; setDirectGrnPendingPayload(null);
+          sessionStorage.removeItem("nmk.pos.pending-direct-grn.v1");
+          onError(err.message);
+        } else onError(err.message + " Retry the exact same GRN draft; its idempotency key is retained.");
+        setDirectGrnSaving(false); return;
+      }
     }
     setDirectGrnSaving(true);
     try {
@@ -1795,7 +1812,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       });
       setDirectGrnDraft(null);
       setDirectGrnPassword("");
-      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: directGrnForm.variantId, receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: directGrnForm.variantId, expectedQuantity: "1", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
       await onRefreshCatalog();
       await loadDirectGoodsReceipts();
       onNotice("Goods receipt " + confirmed.receiptNumber + " confirmed. Accepted stock has been posted to inventory.");
