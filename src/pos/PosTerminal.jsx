@@ -2277,8 +2277,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <div className="pos-inventory-subnav-inner">
                   {[
                     { id: "inventory-products", label: "Products", icon: Package },
-                    { id: "inventory-current-stock", label: "Stock Overview", icon: Package },
-                    { id: "inventory-variants", label: "Stock Adjustment", icon: Boxes },
                     { id: "inventory-movements", label: "Stock Movements", icon: History },
                     { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
@@ -2728,37 +2726,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </form>
         </section>
       </div>}
-      <div id="inventory-variants" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-grid">
-        <section id="inventory-adjustment" className="pos-inventory-card">
-          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
-          <form onSubmit={adjustStock} className="pos-inventory-form">
-            <label>Product
-              <select value={selectedProductId} onChange={(e) => setSelectedProductId(e.target.value)} disabled={productsLoading || adjustmentRetry} required>
-                {products.length ? products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>) : <option value="">No active products</option>}
-              </select>
-            </label>
-            <label>Active variant / SKU
-              <select value={selectedVariantId} onChange={(e) => setSelectedVariantId(e.target.value)} disabled={variantsLoading || adjustmentRetry || !variants.some((v) => v.active)} required>
-                {variants.filter((v) => v.active).length
-                  ? variants.filter((v) => v.active).map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName} · {variant.sku}</option>)
-                  : <option value="">Create an active variant first</option>}
-              </select>
-            </label>
-            <div className="pos-inventory-fields">
-              <label>Quantity change (+ / −)<input type="number" min="-1000000" max="1000000" step="1" value={adjustmentDelta} onChange={(e) => setAdjustmentDelta(e.target.value)} disabled={adjustmentRetry} required /></label>
-              <label>Reason<input value={adjustmentReason} onChange={(e) => setAdjustmentReason(e.target.value)} disabled={adjustmentRetry} maxLength={500} required /></label>
-            </div>
-            <label>Confirm staff password<input type="password" autoComplete="current-password" value={adjustmentPassword}
-              onChange={(e) => setAdjustmentPassword(e.target.value)} disabled={adjustmentSaving} required placeholder="Required to adjust stock" /></label>
-            <small>Use a positive number to add stock and a negative number to remove stock. Adjustments cannot reduce on-hand below stock already reserved for online orders.</small>
-            {adjustmentRetry && <p className="pos-retry-note">A previous adjustment response was uncertain. Retry without changing the product, quantity or reason.</p>}
-            <button type="submit" className="pos-button primary" disabled={adjustmentSaving || (!adjustmentPayload.current && (!locationId || !selectedVariantId || stockCountActive)) || !adjustmentPassword.trim()}>
-              {adjustmentSaving ? <><RefreshCw className="pos-spin" size={15} /> Adjusting…</> : adjustmentRetry ? <><RefreshCw size={15} /> Retry same adjustment</> : <><Plus size={16} /> Apply adjustment</>}
-            </button>
-          </form>
-        </section>
-      </div>
-
       {purchaseOrderSubmitTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
         if (event.target === event.currentTarget) closePurchaseOrderSubmit();
       }}>
@@ -2866,12 +2833,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </table></div>
           {inventoryReport.itemsHasNext && <button type="button" className="pos-button secondary compact" onClick={loadMoreInventoryReportEntries} disabled={inventoryReportMoreLoading}>{inventoryReportMoreLoading ? "Loading…" : "Load more variants"}</button>}
         </>}
-      </section>
-      <section id="inventory-current-stock" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
-        <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
-        {variantsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading variants…</span></div>
-          : stockRows.length === 0 ? <div className="pos-empty-state"><Package /><strong>No stockable variants yet</strong><span>Create a variant and receive stock to make this product available in POS.</span></div>
-          : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Variant</th><th>SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder level</th><th>Price</th></tr></thead><tbody>{stockRows.map((variant) => <tr key={variant.variantId}><td><strong>{variant.variantName}</strong></td><td>{variant.sku}</td><td>{variant.onHandQuantity}</td><td>{variant.reservedQuantity}</td><td><strong>{variant.availableQuantity}</strong></td><td><div className="pos-reorder-control"><input type="number" min="0" max="1000000" step="1" value={reorderDrafts[variant.variantId] ?? variant.reorderLevel ?? 0} onChange={(event) => setReorderDrafts((current) => ({ ...current, [variant.variantId]: event.target.value }))} aria-label={`Reorder level for ${variant.sku}`} /><button type="button" className="pos-button secondary compact" onClick={() => updateReorderLevel(variant.variantId, variant.reorderLevel ?? 0)} disabled={reorderDrafts[variant.variantId] == null}>Save</button></div></td><td>{money(variant.sellingPrice)}</td></tr>)}</tbody></table></div>}
       </section>
       <section id="inventory-movements" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading">
