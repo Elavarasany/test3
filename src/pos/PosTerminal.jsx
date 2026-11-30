@@ -1856,8 +1856,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   }, [purchaseOrderPayload]);
 
 
-  const updateVariantForm = (field, value) => setVariantForm((current) => ({ ...current, [field]: value }));
-
   const updateProductSpec = (key, value) => setProductForm((current) => ({ ...current, specifications: { ...current.specifications, [key]: value } }));
 
   const createProduct = async (event) => {
