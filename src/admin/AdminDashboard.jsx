@@ -1809,6 +1809,8 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [inventoryLocations, setInventoryLocations] = useState([]);
   const [inventoryLocationId, setInventoryLocationId] = useState("");
+  const [inventoryBalances, setInventoryBalances] = useState([]);
+  const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
   const [inventoryPassword, setInventoryPassword] = useState("");
   const [variantSaving, setVariantSaving] = useState(false);
   const [variantError, setVariantError] = useState("");
@@ -1833,6 +1835,40 @@ const [importingCsv, setImportingCsv] = useState(false);
     return () => { active = false; };
   }, [api]);
 
+  useEffect(() => {
+    if (!inventoryLocationId) {
+      setInventoryBalances([]);
+      return undefined;
+    }
+    let active = true;
+    setInventoryBalancesLoading(true);
+    api.getJson(
+      `${API_BASE_URL}/admin/inventory/balances?locationId=${encodeURIComponent(inventoryLocationId)}`,
+      "Unable to load inventory stock"
+    )
+      .then((rows) => {
+        if (active) setInventoryBalances(Array.isArray(rows) ? rows : []);
+      })
+      .catch((error) => {
+        if (active) setPageError(error.message || "Unable to load inventory stock");
+      })
+      .finally(() => {
+        if (active) setInventoryBalancesLoading(false);
+      });
+    return () => { active = false; };
+  }, [api, inventoryLocationId]);
+
+  const stockByProductId = useMemo(() => {
+    const totals = new Map();
+    inventoryBalances.forEach((balance) => {
+      const productId = Number(balance.productId);
+      totals.set(productId, (totals.get(productId) || 0) + Number(balance.onHandQuantity || 0));
+    });
+    return totals;
+  }, [inventoryBalances]);
+
+  const getAdminProductStock = (productId) => stockByProductId.get(Number(productId)) ?? 0;
+
   const categories = useMemo(
     () => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(),
     [products]
@@ -1849,7 +1885,7 @@ const [importingCsv, setImportingCsv] = useState(false);
 matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           (categoryFilter === "ALL" || p.category === categoryFilter) &&
           String(p.price ?? "").includes(priceFilter.trim()) &&
-          String(p.stockQuantity ?? "").includes(stockFilter.trim()) &&
+          String(getAdminProductStock(p.id)).includes(stockFilter.trim()) &&
           (statusFilter === "ALL" || (statusFilter === "ACTIVE") === Boolean(p.active))
       )
       .sort((a, b) => {
@@ -1869,8 +1905,8 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           return idResult * direction;
         }
 
-        const x = sortValue(a, sort.key);
-        const y = sortValue(b, sort.key);
+        const x = sort.key === "stock" ? getAdminProductStock(a.id) : sortValue(a, sort.key);
+        const y = sort.key === "stock" ? getAdminProductStock(b.id) : sortValue(b, sort.key);
         const result =
           typeof x === "number" && typeof y === "number"
             ? x - y
@@ -1878,7 +1914,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
         return result * direction;
       });
-    }, [products, search, productNameFilter, categoryFilter, priceFilter, stockFilter, statusFilter, sort]);
+    }, [products, search, productNameFilter, categoryFilter, priceFilter, stockFilter, statusFilter, sort, stockByProductId]);
 
   const handleSort = (key) =>
     setSort((current) => ({
@@ -2293,7 +2329,7 @@ const handleProductCsvImport = async (e) => {
           value={search}
           onChange={setSearch}
         />
-        <RefreshButton onClick={onReload} loading={loading} />
+        <RefreshButton onClick={() => { onReload(); if (inventoryLocationId) { setInventoryBalancesLoading(true); api.getJson(`${API_BASE_URL}/admin/inventory/balances?locationId=${encodeURIComponent(inventoryLocationId)}`, "Unable to load inventory stock").then((rows) => setInventoryBalances(Array.isArray(rows) ? rows : [])).catch((error) => setPageError(error.message)).finally(() => setInventoryBalancesLoading(false)); } }} loading={loading || inventoryBalancesLoading} />
       </div>
 
       
@@ -2349,8 +2385,8 @@ const handleProductCsvImport = async (e) => {
                     {formatINR(product.price, true)}
                   </td>
 
-                  <td data-label="Legacy stock">
-                    {product.stockQuantity ?? 0}
+                  <td data-label="Stock">
+                    {inventoryBalancesLoading ? "…" : getAdminProductStock(product.id)}
                   </td>
 
                   <td data-label="Status">
@@ -2420,7 +2456,7 @@ const handleProductCsvImport = async (e) => {
                       ["Category", form.category],
                       ["Gender", form.gender],
                       ["Price", formatINR(form.price, true)],
-                      ["Stock", form.stockQuantity ?? 0],
+                      ["Stock", inventoryBalancesLoading ? "Loading…" : getAdminProductStock(modal?.id)],
                       ["Catalogue status", form.active ? "Visible / Active" : "Hidden / Inactive"],
                     ].map(([label, value]) => (
                       <div key={label} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
