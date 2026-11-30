@@ -642,6 +642,12 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directReturnReason, setDirectReturnReason] = useState("Supplier return");
   const [directReturnPassword, setDirectReturnPassword] = useState("");
   const [directReturnSaving, setDirectReturnSaving] = useState(false);
+  const [procurementReportFrom, setProcurementReportFrom] = useState(() => {
+    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10);
+  });
+  const [procurementReportTo, setProcurementReportTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [directProcurementReport, setDirectProcurementReport] = useState(null);
+  const [directProcurementReportLoading, setDirectProcurementReportLoading] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [reason, setReason] = useState("Supplier stock receipt");
   const [receiptSaving, setReceiptSaving] = useState(false);
@@ -1673,6 +1679,17 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     } finally { setReceiptSaving(false); }
   };
 
+  const loadDirectProcurementReport = useCallback(async () => {
+    if (!locationId || !procurementReportFrom || !procurementReportTo) return;
+    setDirectProcurementReportLoading(true);
+    try {
+      const report = await apiRequest("/admin/procurement/direct-receipts/report?locationId=" + encodeURIComponent(locationId)
+        + "&from=" + encodeURIComponent(procurementReportFrom) + "&to=" + encodeURIComponent(procurementReportTo));
+      setDirectProcurementReport(report);
+    } catch (err) { onError(err.message); }
+    finally { setDirectProcurementReportLoading(false); }
+  }, [locationId, procurementReportFrom, procurementReportTo]);
+
   const loadDirectGoodsReceipts = useCallback(async () => {
     if (!locationId) { setDirectGoodsReceipts([]); return; }
     setDirectGoodsReceiptsLoading(true);
@@ -2185,7 +2202,33 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           </section>}
           <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Supplier credit notes can be recorded against unpaid bill balances; unallocated supplier credits on fully paid bills and bank-statement reconciliation are not yet supported.</p>
         </section>}
-
+        <section className="pos-inventory-card pos-procurement-card">
+          <div className="pos-panel-heading"><div><h4>Procurement Reports</h4><p>Direct GRN receipts, damaged/missing quantities, supplier returns and recorded accepted-stock cost.</p></div></div>
+          <div className="pos-report-filters">
+            <label>From<input type="date" value={procurementReportFrom} onChange={e=>setProcurementReportFrom(e.target.value)} /></label>
+            <label>To<input type="date" value={procurementReportTo} onChange={e=>setProcurementReportTo(e.target.value)} /></label>
+            <button type="button" className="pos-button secondary compact" onClick={loadDirectProcurementReport} disabled={directProcurementReportLoading}>{directProcurementReportLoading ? "Loading…" : "Run report"}</button>
+          </div>
+          {directProcurementReport && <>
+            <div className="pos-report-summary">
+              <article><span>Accepted quantity</span><strong>{directProcurementReport.acceptedQuantity}</strong></article>
+              <article><span>Returned quantity</span><strong>{directProcurementReport.returnedQuantity}</strong></article>
+              <article><span>Damaged</span><strong>{directProcurementReport.damagedQuantity}</strong></article>
+              <article><span>Missing</span><strong>{directProcurementReport.missingQuantity}</strong></article>
+              <article><span>Accepted goods cost</span><strong>{money(directProcurementReport.receivedCost)}</strong></article>
+              <article><span>Returned cost</span><strong>{money(directProcurementReport.returnedCost)}</strong></article>
+              <article><span>Net procurement cost</span><strong>{money(directProcurementReport.netProcurementCost)}</strong></article>
+            </div>
+            <div className="pos-history-table-wrap"><table className="pos-history-table">
+              <thead><tr><th>Type</th><th>Reference</th><th>Supplier</th><th>Product / SKU</th><th>Accepted / returned</th><th>Damaged</th><th>Missing</th><th>Unit cost</th><th>Recorded</th></tr></thead>
+              <tbody>{(directProcurementReport.entries || []).map((row,index)=><tr key={row.reference + "-" + row.sku + "-" + index}>
+                <td>{row.type}</td><td>{row.reference}</td><td>{row.supplierName}</td><td>{row.productName}<small>{row.variantName} · {row.sku}</small></td>
+                <td>{row.acceptedQuantity}</td><td>{row.damagedQuantity}</td><td>{row.missingQuantity}</td><td>{money(row.unitCost)}</td>
+                <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "—"}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </>}
+        </section>
       </section>
 
       <div id="inventory-variants" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-grid">
