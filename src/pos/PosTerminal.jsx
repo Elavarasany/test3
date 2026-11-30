@@ -5064,7 +5064,7 @@ export default function PosTerminal() {
                 <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving || locationStockCountLocked} /></label>
                 <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving || locationStockCountLocked} /></label>
               </div>
-              <label>Staff password (required when stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={variantSaving || locationStockCountLocked} /></label>
+              <label>Staff password (required when stock is greater than zero)<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={variantSaving || locationStockCountLocked} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setVariantModalProduct(null)} disabled={variantSaving}>Cancel</button>
                 <button type="submit" className="pos-button primary" disabled={variantSaving || locationStockCountLocked || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : <><Plus size={16} /> Create variant</>}</button>
