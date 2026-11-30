@@ -1723,6 +1723,15 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   };
 
   useEffect(() => { loadDirectGoodsReceipts(); loadDirectSupplierReturns(); }, [loadDirectGoodsReceipts, loadDirectSupplierReturns]);
+  useEffect(() => {
+    const payload = directGrnPendingPayload;
+    const item = payload?.items?.[0];
+    if (payload && item) setDirectGrnForm(v => ({ ...v, supplierId: String(payload.supplierId), variantId: String(item.variantId),
+      expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
+      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
+      missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+      reason: payload.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
+  }, [directGrnPendingPayload]);
 
   const submitDirectSupplierReturn = async (event) => {
     event.preventDefault();
@@ -2019,7 +2028,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         <section className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock Receiving (GRN)</h3><p>Product classification and variant creation are managed only in Admin → Products. Select an existing active variant here.</p></div></div>
           <form onSubmit={submitDirectGoodsReceipt} className="pos-inventory-form">
-            <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft) || procurementLoading} required>
+            <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload) || procurementLoading} required>
               <option value="">Choose supplier</option>{suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
             <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft)} required>
@@ -2040,8 +2049,8 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
             <div className="pos-procurement-form-actions">
               {directGrnDraft && <button type="button" className="pos-button secondary" onClick={cancelDirectGoodsReceiptDraft} disabled={directGrnSaving || !directGrnPassword.trim()}>Cancel draft</button>}
-              <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
-                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create GRN draft"}
+              <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && !directGrnPendingPayload && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
+                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : directGrnPendingPayload ? "Retry same GRN draft" : "Create GRN draft"}
               </button>
             </div>
           </form>
