@@ -2216,8 +2216,8 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         </section>
       </div>}
 
-      <section id="inventory-current-stock" className="pos-inventory-card pos-stock-card">
-        <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
+      <section id="inventory-low-stock" className="pos-inventory-card pos-stock-card">
+        <div className="pos-inventory-card-heading"><AlertTriangle size={18} /><div><h3>Low stock alerts</h3><p>Variants at or below their configured reorder level.</p></div></div>
         <div className="pos-low-stock-alerts">
           <div className="pos-low-stock-heading"><strong>Low stock alerts</strong><span>{lowStockLoading ? "Refreshing…" : `${lowStockAlerts.length} variants at or below reorder level`}</span></div>
           {lowStockLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading alerts…</span></div>
@@ -2227,6 +2227,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                 <span><strong>{item.availableQuantity} available</strong><small>Reorder at {item.reorderLevel}</small></span>
               </div>)}</div>}
         </div>
+      </section>
+      <section id="inventory-current-stock" className="pos-inventory-card pos-stock-card">
+        <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
         {variantsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading variants…</span></div>
           : stockRows.length === 0 ? <div className="pos-empty-state"><Package /><strong>No stockable variants yet</strong><span>Create a variant and receive stock to make this product available in POS.</span></div>
           : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Variant</th><th>SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder level</th><th>Price</th></tr></thead><tbody>{stockRows.map((variant) => <tr key={variant.variantId}><td><strong>{variant.variantName}</strong></td><td>{variant.sku}</td><td>{variant.onHandQuantity}</td><td>{variant.reservedQuantity}</td><td><strong>{variant.availableQuantity}</strong></td><td><div className="pos-reorder-control"><input type="number" min="0" max="1000000" step="1" value={reorderDrafts[variant.variantId] ?? variant.reorderLevel ?? 0} onChange={(event) => setReorderDrafts((current) => ({ ...current, [variant.variantId]: event.target.value }))} aria-label={`Reorder level for ${variant.sku}`} /><button type="button" className="pos-button secondary compact" onClick={() => updateReorderLevel(variant.variantId, variant.reorderLevel ?? 0)} disabled={reorderDrafts[variant.variantId] == null}>Save</button></div></td><td>{money(variant.sellingPrice)}</td></tr>)}</tbody></table></div>}
