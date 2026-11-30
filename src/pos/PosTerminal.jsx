@@ -1893,7 +1893,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setVariants([]);
       setSelectedVariantId("");
       await onRefreshCatalog();
-      onNotice("Product, first variant and opening stock created for the selected POS location.");
+      onNotice(Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected POS location." : "Product and first variant created with zero opening stock.");
     } catch (err) { onError(err.message || "Unable to create product."); }
     finally { setProductSaving(false); }
   };
@@ -1928,7 +1928,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       await loadVariants(selectedProductId);
       if (created?.id) setSelectedVariantId(String(created.id));
       await onRefreshCatalog();
-      onNotice("Variant " + (created?.variantName || variantName) + " and its stock were added to the selected POS location.");
+      onNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created?.variantName || variantName) + " and its stock were added to the selected POS location." : "Variant " + (created?.variantName || variantName) + " created with zero opening stock.");
     } catch (err) { onError(err.message || "Unable to create variant."); }
     finally { setVariantSaving(false); }
   };
