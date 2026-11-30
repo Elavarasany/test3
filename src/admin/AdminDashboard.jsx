@@ -1805,6 +1805,7 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [modal, setModal] = useState(null); // null | { mode: "add" } | { mode: "edit", id }
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
+  const [variantTarget, setVariantTarget] = useState(null);
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [inventoryLocations, setInventoryLocations] = useState([]);
   const [inventoryLocationId, setInventoryLocationId] = useState("");
@@ -2297,67 +2298,6 @@ const handleProductCsvImport = async (e) => {
 
       
       <CsvColumnsGuide />
-      <section className="admin-table-card" style={{ padding: 18, marginBottom: 18 }}>
-        <h3 style={{ margin: "0 0 6px" }}>Create variant</h3>
-        <p style={{ margin: "0 0 14px", color: "#64748b" }}>Choose an existing product, select its size and enter a colour. SKU is generated automatically.</p>
-        <form onSubmit={async (event) => {
-          event.preventDefault();
-          setVariantError("");
-          const product = products.find((item) => String(item.id) === String(variantForm.productId) && item.active);
-          if (!product || !variantForm.size || !variantForm.color.trim()) { setVariantError("Choose a product, size and colour."); return; }
-          if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setVariantError("Variant stock must be a whole number of 0 or more."); return; }
-          if (Number(variantForm.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) { setVariantError("Choose an inventory location and enter your admin password to receive this variant stock."); return; }
-          const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-          const sku = "NMK-" + product.id + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
-          const variantName = variantForm.size + " / " + variantForm.color.trim();
-          setVariantSaving(true);
-          try {
-            const created = await api.postJson(API_BASE_URL + "/admin/products/" + product.id + "/variants", { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } }, null, "Unable to create variant");
-            if (!created) return;
-            setVariantForm((current) => ({ ...EMPTY_VARIANT_FORM, productId: current.productId }));
-            if (Number(variantForm.stockQuantity) > 0) {
-              try {
-                const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
-                const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-                await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey, reason: "Opening stock during variant creation" }, authorizationToken, "Unable to receive variant stock");
-              } catch (stockError) {
-                await onReload();
-                throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; receive stock from the POS inventory receipt section. ${stockError.message}`);
-              }
-            }
-            setInventoryPassword("");
-            onNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created.variantName || variantName) + " and its stock were added to the selected inventory location." : "Variant " + (created.variantName || variantName) + " created with zero opening stock.");
-          } catch (error) { setVariantError(error.message || "Unable to create variant."); }
-          finally { setVariantSaving(false); }
-        }} className="admin-form-grid">
-          <FormGroup id="admin-variant-product" label="Existing product" required>
-            <select value={variantForm.productId} onChange={(event) => setVariantForm((current) => ({ ...current, productId: event.target.value }))} required disabled={variantSaving}>
-              <option value="">Select product</option>
-              {products.filter((product) => product.active).map((product) => <option key={product.id} value={product.id}>{getProductTitle(product)}</option>)}
-            </select>
-          </FormGroup>
-          <FormGroup id="admin-variant-size" label="Size" required>
-            <select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving}>
-              <option value="">Select size</option>
-              {VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
-            </select>
-          </FormGroup>
-          <FormGroup id="admin-variant-color" label="Colour" required>
-            <input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving} />
-          </FormGroup>
-          <FormGroup id="admin-variant-stock" label="Stock quantity" required>
-            <input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving} />
-          </FormGroup>
-          <FormGroup id="admin-variant-location" label="Inventory location" required>
-            <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required={Number(variantForm.stockQuantity) > 0} disabled={variantSaving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-          </FormGroup>
-          <FormGroup id="admin-variant-password" label="Admin password (required when stock is greater than zero)" required={Number(variantForm.stockQuantity) > 0}>
-            <input type="password" autoComplete="current-password" value={inventoryPassword} onChange={(event) => setInventoryPassword(event.target.value)} disabled={variantSaving} />
-          </FormGroup>
-          <div style={{ display: "flex", alignItems: "end" }}><button type="submit" className="admin-secondary-button" disabled={variantSaving || !variantForm.productId || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : "Create variant"}</button></div>
-          {variantError && <div className="admin-form-full"><ErrorMessage>{variantError}</ErrorMessage></div>}
-        </form>
-      </section>
 
       <div className="admin-product-toolbar">
         <span aria-live="polite">
@@ -2432,6 +2372,16 @@ const handleProductCsvImport = async (e) => {
                       <button
   type="button"
   className="admin-secondary-button"
+  onClick={() => { setVariantError(""); setVariantForm({ ...EMPTY_VARIANT_FORM, productId: String(product.id) }); setVariantTarget(product); }}
+  disabled={!product.active || variantSaving}
+  title="Add variant to this product"
+  aria-label={`Add variant to ${getProductTitle(product)}`}
+>
+  <Plus size={16} aria-hidden="true" /> Add Variant
+</button>
+                      <button
+  type="button"
+  className="admin-secondary-button"
   onClick={() => openEdit(product)}
   title="Edit product"
   aria-label="Edit product"
@@ -2466,6 +2416,74 @@ const handleProductCsvImport = async (e) => {
         </div>
       )}
 
+
+      {variantTarget && (
+        <Modal
+          title="Add Variant"
+          subtitle={`Add a size and colour variant to ${getProductTitle(variantTarget)}.`}
+          onClose={() => { if (!variantSaving) setVariantTarget(null); }}
+          closable={!variantSaving}
+        >
+          <form onSubmit={async (event) => {
+            event.preventDefault();
+            setVariantError("");
+            if (!variantForm.size || !variantForm.color.trim()) { setVariantError("Choose a size and enter a colour."); return; }
+            if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setVariantError("Variant stock must be a whole number of 0 or more."); return; }
+            if (Number(variantForm.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) { setVariantError("Choose an inventory location and enter your admin password to receive this variant stock."); return; }
+            const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+            const sku = `NMK-${variantTarget.id}-${slug(variantForm.size)}-${slug(variantForm.color)}-${Date.now()}`;
+            const variantName = `${variantForm.size} / ${variantForm.color.trim()}`;
+            setVariantSaving(true);
+            try {
+              const created = await api.postJson(`${API_BASE_URL}/admin/products/${variantTarget.id}/variants`, { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } }, null, "Unable to create variant");
+              if (!created) return;
+              if (Number(variantForm.stockQuantity) > 0) {
+                try {
+                  const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
+                  const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                  await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey, reason: "Opening stock during variant creation" }, authorizationToken, "Unable to receive variant stock");
+                } catch (stockError) {
+                  await onReload();
+                  throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; receive stock from POS inventory. ${stockError.message}`);
+                }
+              }
+              setInventoryPassword("");
+              setVariantTarget(null);
+              setVariantForm(EMPTY_VARIANT_FORM);
+              onNotice(Number(variantForm.stockQuantity) > 0 ? "Variant and opening stock added to the selected inventory location." : "Variant created with zero opening stock.");
+              await onReload();
+            } catch (error) { setVariantError(error.message || "Unable to create variant."); }
+            finally { setVariantSaving(false); }
+          }} className="admin-form-grid">
+            <FormGroup id="admin-variant-product-name" label="Product">
+              <input value={getProductTitle(variantTarget)} readOnly />
+            </FormGroup>
+            <FormGroup id="admin-variant-size" label="Size" required>
+              <select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving}>
+                <option value="">Select size</option>
+                {VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            </FormGroup>
+            <FormGroup id="admin-variant-color" label="Colour" required>
+              <input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving} />
+            </FormGroup>
+            <FormGroup id="admin-variant-stock" label="Stock quantity" required>
+              <input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving} />
+            </FormGroup>
+            <FormGroup id="admin-variant-location" label="Inventory location" required={Number(variantForm.stockQuantity) > 0}>
+              <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required={Number(variantForm.stockQuantity) > 0} disabled={variantSaving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+            </FormGroup>
+            <FormGroup id="admin-variant-password" label="Admin password (required when stock is greater than zero)" required={Number(variantForm.stockQuantity) > 0}>
+              <input type="password" autoComplete="current-password" value={inventoryPassword} onChange={(event) => setInventoryPassword(event.target.value)} disabled={variantSaving} />
+            </FormGroup>
+            {variantError && <div className="admin-form-full"><ErrorMessage>{variantError}</ErrorMessage></div>}
+            <div className="admin-modal-actions admin-form-full">
+              <button type="button" className="admin-secondary-button" onClick={() => setVariantTarget(null)} disabled={variantSaving}>Cancel</button>
+              <button type="submit" className="admin-primary-button" disabled={variantSaving || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : "Create Variant"}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {modal && (
 
         <Modal
