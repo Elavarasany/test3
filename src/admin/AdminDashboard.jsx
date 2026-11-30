@@ -2248,6 +2248,45 @@ const handleProductCsvImport = async (e) => {
 
       
       <CsvColumnsGuide />
+      <section className="admin-table-card" style={{ padding: 18, marginBottom: 18 }}>
+        <h3 style={{ margin: "0 0 6px" }}>Create variant</h3>
+        <p style={{ margin: "0 0 14px", color: "#64748b" }}>Choose an existing product, select its size and enter a colour. SKU is generated automatically.</p>
+        <form onSubmit={async (event) => {
+          event.preventDefault();
+          setVariantError("");
+          const product = products.find((item) => String(item.id) === String(variantForm.productId) && item.active);
+          if (!product || !variantForm.size || !variantForm.color.trim()) { setVariantError("Choose a product, size and colour."); return; }
+          const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+          const sku = "NMK-" + product.id + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
+          const variantName = variantForm.size + " / " + variantForm.color.trim();
+          setVariantSaving(true);
+          try {
+            const created = await api.postJson(API_BASE_URL + "/admin/products/" + product.id + "/variants", { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } }, null, "Unable to create variant");
+            if (!created) return;
+            setVariantForm((current) => ({ ...EMPTY_VARIANT_FORM, productId: current.productId }));
+            onNotice("Variant " + (created.variantName || variantName) + " created. Receive stock separately for the required location.");
+          } catch (error) { setVariantError(error.message || "Unable to create variant."); }
+          finally { setVariantSaving(false); }
+        }} className="admin-form-grid">
+          <FormGroup id="admin-variant-product" label="Existing product" required>
+            <select value={variantForm.productId} onChange={(event) => setVariantForm((current) => ({ ...current, productId: event.target.value }))} required disabled={variantSaving}>
+              <option value="">Select product</option>
+              {products.filter((product) => product.active).map((product) => <option key={product.id} value={product.id}>{getProductTitle(product)}</option>)}
+            </select>
+          </FormGroup>
+          <FormGroup id="admin-variant-size" label="Size" required>
+            <select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving}>
+              <option value="">Select size</option>
+              {VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </FormGroup>
+          <FormGroup id="admin-variant-color" label="Colour" required>
+            <input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving} />
+          </FormGroup>
+          <div style={{ display: "flex", alignItems: "end" }}><button type="submit" className="admin-secondary-button" disabled={variantSaving || !variantForm.productId || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : "Create variant"}</button></div>
+          {variantError && <div className="admin-form-full"><ErrorMessage>{variantError}</ErrorMessage></div>}
+        </form>
+      </section>
 
       <div className="admin-product-toolbar">
         <span aria-live="polite">
