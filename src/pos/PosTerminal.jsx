@@ -855,7 +855,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   }, [view, inventoryReport, inventoryReportLoading, loadInventoryReport]);
   useEffect(() => {
     const sectionIds = [
-      "inventory-current-stock", "inventory-variants", "inventory-movements",
+      "inventory-products", "inventory-current-stock", "inventory-variants", "inventory-movements",
       "inventory-stock-count", "inventory-low-stock", "inventory-reports",
     ];
     const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
@@ -2664,7 +2664,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </section>
       </section>
 
-      <section id="inventory-products" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+      <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
             <button type="button" className="pos-button secondary compact" onClick={loadProducts} disabled={productsLoading}><RefreshCw size={14} /> Refresh</button>
@@ -2678,7 +2678,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), imageUrl: product.imageUrl || "", active: product.active !== false }); }}>Edit</button>
-                <button type="button" className="pos-button secondary compact" onClick={async () => { const deactivate = product.active !== false; if (!window.confirm(`${deactivate ? "Deactivate" : "Activate"} ${product.name}? Inventory and sales history will be retained.`)) return; try { await apiRequest(`/admin/products/${product.id}`, { method: "DELETE" }); await loadProducts(); await onRefreshCatalog(); onNotice(deactivate ? "Product deactivated." : "Product activated."); } catch (error) { onError(error.message); } }}>{product.active === false ? "Activate" : "Deactivate"}</button>
+                <button type="button" className="pos-button secondary compact" onClick={async () => { const deactivate = product.active !== false; if (!window.confirm(`${deactivate ? "Deactivate" : "Activate"} ${product.name}? Inventory and sales history will be retained.`)) return; try { await apiRequest(`/admin/products/${product.id}`, { method: "PUT", body: JSON.stringify({ ...product, active: !deactivate }) }); await loadProducts(); await onRefreshCatalog(); onNotice(deactivate ? "Product deactivated." : "Product activated."); } catch (error) { onError(error.message); } }}>{product.active === false ? "Activate" : "Deactivate"}</button>
               </div></td>
             </tr>)}
           </tbody></table></div>}
