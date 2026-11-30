@@ -687,6 +687,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [supplierPhone, setSupplierPhone] = useState("");
   const [supplierEmail, setSupplierEmail] = useState("");
   const [supplierAddress, setSupplierAddress] = useState("");
+  const [supplierGstin, setSupplierGstin] = useState("");
+  const [supplierPaymentTerms, setSupplierPaymentTerms] = useState("");
+  const [supplierBankName, setSupplierBankName] = useState("");
+  const [supplierBankAccountName, setSupplierBankAccountName] = useState("");
+  const [supplierBankAccountNumber, setSupplierBankAccountNumber] = useState("");
+  const [supplierBankIfsc, setSupplierBankIfsc] = useState("");
+  const [supplierNotes, setSupplierNotes] = useState("");
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [supplierBills, setSupplierBills] = useState([]);
   const [supplierBillsLoading, setSupplierBillsLoading] = useState(false);
@@ -891,6 +898,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       payload = {
         supplierId: Number(selectedSupplierId),
         purchaseOrderId: supplierBillForm.purchaseOrderId ? Number(supplierBillForm.purchaseOrderId) : null,
+        locationId: locationId ? Number(locationId) : null,
+        directGoodsReceiptId: supplierBillForm.directGoodsReceiptId ? Number(supplierBillForm.directGoodsReceiptId) : null,
+        cgst: Number(supplierBillForm.cgst || 0), sgst: Number(supplierBillForm.sgst || 0), igst: Number(supplierBillForm.igst || 0),
+        discount: Number(supplierBillForm.discount || 0), charges: Number(supplierBillForm.charges || 0), attachmentUrl: supplierBillForm.attachmentUrl.trim() || null,
         invoiceNumber: supplierBillForm.invoiceNumber.trim(),
         invoiceDate: supplierBillForm.invoiceDate,
         dueDate: supplierBillForm.dueDate || null,
@@ -1119,9 +1130,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           phone: supplierPhone.trim() || null,
           email: supplierEmail.trim() || null,
           address: supplierAddress.trim() || null,
+          gstin: supplierGstin.trim() || null, paymentTerms: supplierPaymentTerms.trim() || null,
+          bankName: supplierBankName.trim() || null, bankAccountName: supplierBankAccountName.trim() || null,
+          bankAccountNumber: supplierBankAccountNumber.trim() || null, bankIfsc: supplierBankIfsc.trim() || null,
+          notes: supplierNotes.trim() || null,
         }),
       });
-      setSupplierName(""); setSupplierContact(""); setSupplierPhone(""); setSupplierEmail(""); setSupplierAddress("");
+      setSupplierName(""); setSupplierContact(""); setSupplierPhone(""); setSupplierEmail(""); setSupplierAddress(""); setSupplierGstin(""); setSupplierPaymentTerms(""); setSupplierBankName(""); setSupplierBankAccountName(""); setSupplierBankAccountNumber(""); setSupplierBankIfsc(""); setSupplierNotes("");
       await loadProcurement();
       setSelectedSupplierId(String(created.id));
       onNotice(`Supplier ${created.name} created.`);
@@ -1894,6 +1909,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <label>Phone<input value={supplierPhone} onChange={(event) => setSupplierPhone(event.target.value)} maxLength={30} placeholder="Optional" /></label>
               <label>Email<input type="email" value={supplierEmail} onChange={(event) => setSupplierEmail(event.target.value)} maxLength={160} placeholder="Optional" /></label>
               <label>Address<input value={supplierAddress} onChange={(event) => setSupplierAddress(event.target.value)} maxLength={500} placeholder="Optional" /></label>
+              <label>GSTIN<input value={supplierGstin} onChange={e=>setSupplierGstin(e.target.value.toUpperCase())} maxLength={20} /></label>
+              <label>Payment terms<input value={supplierPaymentTerms} onChange={e=>setSupplierPaymentTerms(e.target.value)} maxLength={120} placeholder="e.g. Net 30" /></label>
+              <label>Bank name<input value={supplierBankName} onChange={e=>setSupplierBankName(e.target.value)} maxLength={120} /></label>
+              <label>Account holder<input value={supplierBankAccountName} onChange={e=>setSupplierBankAccountName(e.target.value)} maxLength={160} /></label>
+              <label>Account number<input value={supplierBankAccountNumber} onChange={e=>setSupplierBankAccountNumber(e.target.value)} maxLength={40} /></label>
+              <label>IFSC<input value={supplierBankIfsc} onChange={e=>setSupplierBankIfsc(e.target.value.toUpperCase())} maxLength={20} /></label>
+              <label>Notes<input value={supplierNotes} onChange={e=>setSupplierNotes(e.target.value)} maxLength={1000} /></label>
             </div>
             <button type="submit" className="pos-button secondary" disabled={procurementSaving}>{procurementSaving ? "Saving…" : "Save supplier"}</button>
           </form>
@@ -1915,16 +1937,23 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <label>Bill type<select value={supplierBillForm.billType} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billType: event.target.value, purchaseOrderId: "" }))} disabled={Boolean(supplierBillPayload)}>
                 <option value="GOODS">Goods invoice</option><option value="LANDED_COST">Direct landed cost</option><option value="OTHER">Other supplier expense</option>
               </select></label>
-              {supplierBillForm.billType !== "OTHER" && <label>Purchase order<select value={supplierBillForm.purchaseOrderId} onChange={(event) => setSupplierBillForm((current) => ({ ...current, purchaseOrderId: event.target.value }))} disabled={Boolean(supplierBillPayload)} required>
-                <option value="">Choose received purchase order</option>
+              {supplierBillForm.billType === "LANDED_COST" && <label>Legacy purchase order for landed-cost allocation<select value={supplierBillForm.purchaseOrderId} onChange={(event) => setSupplierBillForm((current) => ({ ...current, purchaseOrderId: event.target.value }))} disabled={Boolean(supplierBillPayload)} required>
+                <option value="">Choose legacy received purchase order</option>
                 {purchaseOrders.filter((order) => String(order.supplierId) === String(selectedSupplierId) && ["PARTIALLY_RECEIVED", "RECEIVED"].includes(order.status)).map((order) => <option key={order.id} value={order.id}>{order.orderNumber} · {order.status}</option>)}
               </select></label>}
+              {supplierBillForm.billType === "GOODS" && <label>Direct GRN ID (optional)<input type="number" min="1" value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>}
               <label>Supplier invoice number<input value={supplierBillForm.invoiceNumber} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceNumber: event.target.value }))} maxLength={100} required disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
                 <label>Invoice date<input type="date" value={supplierBillForm.invoiceDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceDate: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
                 <label>Due date<input type="date" value={supplierBillForm.dueDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, dueDate: event.target.value }))} disabled={Boolean(supplierBillPayload)} /></label>
                 <label>Bill amount (₹)<input type="number" min="0.01" step="0.01" value={supplierBillForm.amount} onChange={(event) => setSupplierBillForm((current) => ({ ...current, amount: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
+                <label>CGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.cgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,cgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
+                <label>SGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.sgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,sgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
+                <label>IGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.igst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,igst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
+                <label>Discount (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.discount || "0"} onChange={e=>setSupplierBillForm(v=>({...v,discount:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
+                <label>Other charges (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.charges || "0"} onChange={e=>setSupplierBillForm(v=>({...v,charges:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
               </div>
+              <label>Invoice attachment reference (optional)<input value={supplierBillForm.attachmentUrl || ""} onChange={e=>setSupplierBillForm(v=>({...v,attachmentUrl:e.target.value}))} maxLength={1000} disabled={Boolean(supplierBillPayload)} /></label>
               <label className="pos-action-password">Administrator password
                 <input type="password" autoComplete="current-password" value={supplierBillPassword} onChange={(event) => setSupplierBillPassword(event.target.value)} disabled={supplierBillSaving} />
               </label>
