@@ -1928,7 +1928,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       });
       setProductEditStockDelta("");
       setProductEditStockPassword("");
-      await onRefreshCatalog();
+      await Promise.all([onRefreshCatalog(), loadInventoryBalances()]);
       onNotice(`Stock adjusted. On hand: ${result.onHandQuantity}; available: ${result.availableQuantity}.`);
     } catch (err) {
       onError(err.message || "Unable to adjust product stock.");
@@ -1963,10 +1963,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   }, [onError]);
 
   useEffect(() => {
-    const refresh = () => loadProducts();
+    const refresh = () => { loadProducts(); loadInventoryBalances(); };
     window.addEventListener("nmk:pos-products-updated", refresh);
     return () => window.removeEventListener("nmk:pos-products-updated", refresh);
-  }, [loadProducts]);
+  }, [loadProducts, loadInventoryBalances]);
   useEffect(() => {
     if (staffRole === "ADMIN" || staffRole === "MANAGER") loadInventoryBalances();
     else setInventoryBalances([]);
