@@ -2228,6 +2228,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               </div>)}</div>}
         </div>
       </section>
+      <section id="inventory-reports" className="pos-inventory-card pos-stock-card">
+        <div className="pos-inventory-card-heading"><BarChart3 size={18} /><div><h3>Inventory Reports</h3><p>On-hand, reserved, available stock and reorder status by product variant.</p></div></div>
+        <button type="button" className="pos-button secondary compact" onClick={() => setActiveTab("inventory-report")}>Open inventory report</button>
+      </section>
       <section id="inventory-current-stock" className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
         {variantsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading variants…</span></div>
@@ -3677,9 +3681,13 @@ export default function PosTerminal() {
           <div className="pos-sticky-nav-inner">
             <button type="button" className={`pos-tab-button ${activeTab === "checkout" ? "active" : ""}`} onClick={() => setActiveTab("checkout")}><ShoppingCart size={17} /> New sale</button>
             {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "active" : ""}`} onClick={() => setActiveTab("inventory")}><Package size={17} /> Inventory</button>}
+            {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "" : ""}`} onClick={() => {
+              setActiveTab("inventory");
+              window.setTimeout(() => document.getElementById("inventory-procurement")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+            }}><Truck size={17} /> Supplier Management</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "history" ? "active" : ""}`} onClick={() => setActiveTab("history")}><History size={17} /> Sales history</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "reports" ? "active" : ""}`} onClick={() => setActiveTab("reports")}><BarChart3 size={17} /> Reports</button>}
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "inventory-report" ? "active" : ""}`} onClick={() => setActiveTab("inventory-report")}><ClipboardCheck size={17} /> Stock report</button>}
+
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "shift-history" ? "active" : ""}`} onClick={() => setActiveTab("shift-history")}><Clock3 size={17} /> Shift history</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "payment-review" ? "active" : ""}`} onClick={() => setActiveTab("payment-review")}><AlertCircle size={17} /> Payment exceptions</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "stale-payment-review" ? "active" : ""}`} onClick={() => setActiveTab("stale-payment-review")}><Clock3 size={17} /> Payment review</button>}
