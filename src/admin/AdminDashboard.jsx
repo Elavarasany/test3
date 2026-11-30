@@ -876,10 +876,9 @@ function useAdminApi(token, onSessionEnded) {
         throw new Error(NETWORK_ERROR);
       }
 
-      if (
-        endSessionOnAuthError &&
-        (response.status === 401 || response.status === 403)
-      ) {
+      // 401 means the JWT is invalid/expired. A 403 is an authorization
+      // decision for this request and must not destroy an otherwise valid session.
+      if (endSessionOnAuthError && response.status === 401) {
         onSessionEnded();
         return null;
       }
