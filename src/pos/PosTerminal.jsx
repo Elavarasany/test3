@@ -601,7 +601,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, onOpenProcurementReports }) {
+function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, onOpenProcurementReports }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     const sectionIds = [
@@ -1845,7 +1845,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); onRefreshCatalog(); }} disabled={productsLoading || variantsLoading}><RefreshCw size={15} /> Refresh inventory</button>
       </div>
 
-      <section id="inventory-stock-count" className="pos-inventory-card pos-stock-count-card">
+      <section id="inventory-stock-count" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-count-card">
         <div className="pos-inventory-card-heading"><ClipboardCheck size={18} /><div><h3>Physical stock count</h3><p>Freeze stock movements, count every sellable variant and post verified variances to the stock ledger.</p></div></div>
         {stockCountLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Checking active stock count…</span></div>
           : !stockCount ? (
@@ -1907,7 +1907,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           )}
       </section>
 
-      <section id="inventory-procurement" className="pos-inventory-card pos-procurement-card">
+      <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
         <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage suppliers, direct goods receipts, supplier invoices, payments and procurement reporting. No purchase orders are used.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           <button type="button" className="pos-button secondary compact" onClick={onOpenProcurementReports}>Procurement Reports</button>
@@ -2159,7 +2159,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
 
       </section>
 
-      <div id="inventory-variants" className="pos-inventory-grid">
+      <div id="inventory-variants" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-grid">
         <section className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Products & Stock</h3><p>Create and classify products and variants only in Admin → Products. Use stock adjustment here for verified corrections.</p></div></div>
         </section>
@@ -2266,7 +2266,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         </section>
       </div>}
 
-      <section id="inventory-low-stock" className="pos-inventory-card pos-stock-card">
+      <section id="inventory-low-stock" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><AlertTriangle size={18} /><div><h3>Low stock alerts</h3><p>Variants at or below their configured reorder level.</p></div></div>
         <div className="pos-low-stock-alerts">
           <div className="pos-low-stock-heading"><strong>Low stock alerts</strong><span>{lowStockLoading ? "Refreshing…" : `${lowStockAlerts.length} variants at or below reorder level`}</span></div>
@@ -2278,7 +2278,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               </div>)}</div>}
         </div>
       </section>
-      <section id="inventory-reports" className="pos-inventory-card pos-stock-card">
+      <section id="inventory-reports" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><BarChart3 size={18} /><div><h3>Inventory Reports</h3><p>On-hand, reserved, available stock and reorder status by product variant.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadInventoryReport} disabled={inventoryReportLoading}><RefreshCw size={14} /> Refresh</button>
         </div>
@@ -2301,13 +2301,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           {inventoryReport.itemsHasNext && <button type="button" className="pos-button secondary compact" onClick={loadMoreInventoryReportEntries} disabled={inventoryReportMoreLoading}>{inventoryReportMoreLoading ? "Loading…" : "Load more variants"}</button>}
         </>}
       </section>
-      <section id="inventory-current-stock" className="pos-inventory-card pos-stock-card">
+      <section id="inventory-current-stock" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Current stock by variant</h3><p>{selectedProduct?.name || "Select a product"} · {stockRows.length} active variants at this location</p></div></div>
         {variantsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading variants…</span></div>
           : stockRows.length === 0 ? <div className="pos-empty-state"><Package /><strong>No stockable variants yet</strong><span>Create a variant and receive stock to make this product available in POS.</span></div>
           : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Variant</th><th>SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder level</th><th>Price</th></tr></thead><tbody>{stockRows.map((variant) => <tr key={variant.variantId}><td><strong>{variant.variantName}</strong></td><td>{variant.sku}</td><td>{variant.onHandQuantity}</td><td>{variant.reservedQuantity}</td><td><strong>{variant.availableQuantity}</strong></td><td><div className="pos-reorder-control"><input type="number" min="0" max="1000000" step="1" value={reorderDrafts[variant.variantId] ?? variant.reorderLevel ?? 0} onChange={(event) => setReorderDrafts((current) => ({ ...current, [variant.variantId]: event.target.value }))} aria-label={`Reorder level for ${variant.sku}`} /><button type="button" className="pos-button secondary compact" onClick={() => updateReorderLevel(variant.variantId, variant.reorderLevel ?? 0)} disabled={reorderDrafts[variant.variantId] == null}>Save</button></div></td><td>{money(variant.sellingPrice)}</td></tr>)}</tbody></table></div>}
       </section>
-      <section id="inventory-movements" className="pos-inventory-card pos-stock-card">
+      <section id="inventory-movements" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading">
           <ClipboardCheck size={18} />
           <div><h3>Stock movement history</h3><p>Append-only audit ledger for receipts, sales, reservations, returns and adjustments.</p></div>
@@ -3750,10 +3750,7 @@ export default function PosTerminal() {
           <div className="pos-sticky-nav-inner">
             <button type="button" className={`pos-tab-button ${activeTab === "checkout" ? "active" : ""}`} onClick={() => setActiveTab("checkout")}><ShoppingCart size={17} /> New sale</button>
             {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "active" : ""}`} onClick={() => setActiveTab("inventory")}><Package size={17} /> Inventory</button>}
-            {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "" : ""}`} onClick={() => {
-              setActiveTab("inventory");
-              window.setTimeout(() => document.getElementById("inventory-procurement")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-            }}><Truck size={17} /> Supplier Management</button>}
+            {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "supplier-management" ? "active" : ""}`} onClick={() => setActiveTab("supplier-management")}><Truck size={17} /> Supplier Management</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "history" ? "active" : ""}`} onClick={() => setActiveTab("history")}><History size={17} /> Sales history</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "reports" ? "active" : ""}`} onClick={() => setActiveTab("reports")}><BarChart3 size={17} /> Reports</button>}
 
@@ -3991,6 +3988,8 @@ export default function PosTerminal() {
           </div>
         ) : activeTab === "inventory" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
+        ) : activeTab === "supplier-management" ? (
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
         ) : activeTab === "shift-history" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
