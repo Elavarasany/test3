@@ -605,10 +605,8 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     const sectionIds = [
-      "inventory-stock-count", "inventory-procurement",
-      ...(staffRole === "ADMIN" ? ["inventory-payables"] : []),
-      "inventory-variants", "inventory-adjustment",
-      "inventory-current-stock", "inventory-movements",
+      "inventory-current-stock", "inventory-variants", "inventory-movements",
+      "inventory-stock-count", "inventory-low-stock", "inventory-reports",
     ];
     const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!sections.length || typeof IntersectionObserver === "undefined") return undefined;
@@ -1811,13 +1809,12 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <nav className="pos-inventory-subnav" aria-label="Inventory sections">
                 <div className="pos-inventory-subnav-inner">
                   {[
-                    { id: "inventory-stock-count", label: "Physical stock count", icon: ClipboardCheck },
-                    { id: "inventory-procurement", label: "Supplier Management", icon: Truck },
-                    ...(staffRole === "ADMIN" ? [{ id: "inventory-payables", label: "Accounts payable", icon: CreditCard }] : []),
-                    { id: "inventory-variants", label: "Products & Stock", icon: Package },
-                    { id: "inventory-adjustment", label: "Stock adjustment", icon: FileText },
-                    { id: "inventory-current-stock", label: "Current stock by variant", icon: Package },
-                    { id: "inventory-movements", label: "Stock movement history", icon: History },
+                    { id: "inventory-current-stock", label: "Stock Overview", icon: Package },
+                    { id: "inventory-variants", label: "Products & Stock", icon: Boxes },
+                    { id: "inventory-movements", label: "Stock Movements", icon: History },
+                    { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
+                    { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
+                    { id: "inventory-reports", label: "Inventory Reports", icon: BarChart3 },
                   ].map((item, index, items) => {
                     const Icon = item.icon;
                     return <span key={item.id} className="pos-inventory-subnav-item"><button type="button"
