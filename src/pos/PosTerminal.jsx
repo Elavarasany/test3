@@ -2133,6 +2133,34 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               </button>
             </div>
           </form>
+          <section className="pos-supplier-bills">
+            <div className="pos-panel-heading">
+              <h4>Goods receipt history</h4>
+              <button type="button" className="pos-button secondary compact" onClick={loadDirectGoodsReceipts} disabled={directGoodsReceiptsLoading}>Refresh</button>
+            </div>
+            {directGoodsReceiptsLoading ? <p>Loading GRN history…</p> : directGoodsReceipts.length === 0 ? <p>No direct goods receipts recorded at this location.</p> :
+              <div className="pos-history-table-wrap"><table className="pos-history-table">
+                <thead><tr><th>GRN</th><th>Supplier</th><th>Status</th><th>Created</th><th></th></tr></thead>
+                <tbody>{directGoodsReceipts.map(row => <tr key={row.id}>
+                  <td>{row.receiptNumber}</td><td>{row.supplierName}</td><td>{row.status}</td>
+                  <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "—"}</td>
+                  <td><button type="button" className="pos-button secondary compact" onClick={() => openDirectGoodsReceipt(row.id)}>Details</button></td>
+                </tr>)}</tbody>
+              </table></div>}
+            {selectedDirectReceipt && <div className="pos-supplier-payment-history">
+              <div className="pos-panel-heading"><h5>{selectedDirectReceipt.receiptNumber} · {selectedDirectReceipt.status}</h5>
+                <button type="button" className="pos-button secondary compact" onClick={() => setSelectedDirectReceipt(null)}>Close</button></div>
+              <p>{selectedDirectReceipt.supplierName} · {selectedDirectReceipt.reason}</p>
+              <div className="pos-history-table-wrap"><table className="pos-history-table">
+                <thead><tr><th>Product / variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Unit cost</th></tr></thead>
+                <tbody>{(selectedDirectReceipt.items || []).map(item => <tr key={item.id}>
+                  <td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td>
+                  <td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td>
+                  <td>{item.missingQuantity}</td><td>{money(item.unitCost)}</td>
+                </tr>)}</tbody>
+              </table></div>
+            </div>}
+          </section>
         </section>
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
