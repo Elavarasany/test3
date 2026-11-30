@@ -1142,25 +1142,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         body: JSON.stringify(supplierPayload),
       });
       setSupplierEditId(null);
-      /* legacy create request removed */
-      if (false) await apiRequest("/admin/procurement/suppliers", {
-        method: "POST",
-        body: JSON.stringify({
-          name: supplierName.trim(),
-          contactName: supplierContact.trim() || null,
-          phone: supplierPhone.trim() || null,
-          email: supplierEmail.trim() || null,
-          address: supplierAddress.trim() || null,
-          gstin: supplierGstin.trim() || null, paymentTerms: supplierPaymentTerms.trim() || null,
-          bankName: supplierBankName.trim() || null, bankAccountName: supplierBankAccountName.trim() || null,
-          bankAccountNumber: supplierBankAccountNumber.trim() || null, bankIfsc: supplierBankIfsc.trim() || null,
-          notes: supplierNotes.trim() || null,
-        }),
-      });
       setSupplierName(""); setSupplierContact(""); setSupplierPhone(""); setSupplierEmail(""); setSupplierAddress(""); setSupplierGstin(""); setSupplierPaymentTerms(""); setSupplierBankName(""); setSupplierBankAccountName(""); setSupplierBankAccountNumber(""); setSupplierBankIfsc(""); setSupplierNotes("");
       await loadProcurement();
       setSelectedSupplierId(String(created.id));
-      onNotice(`Supplier ${created.name} created.`);
+      onNotice(`Supplier ${created.name} ${supplierEditId ? "updated" : "created"}.`);
     } catch (err) { onError(err.message); }
     finally { setProcurementSaving(false); }
   };
