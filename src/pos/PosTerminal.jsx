@@ -875,7 +875,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [variantModalProduct, setVariantModalProduct] = useState(null);
   const [productForm, setProductForm] = useState({
-    category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {}
+    category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {}
   });
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [variants, setVariants] = useState([]);
@@ -1901,11 +1901,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
-    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: true };
+    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
-      if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Create its first variant from the separate variant form.");
+      if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
       const variantName = initialVariant.size + " / " + initialVariant.color.trim();
       const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
       const sku = ("NMK-" + created.id + "-" + slug(initialVariant.size) + "-" + slug(initialVariant.color) + "-" + Date.now()).slice(0, 100);
@@ -1919,7 +1919,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         await loadProducts();
         throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. If the variant exists, use the POS Stock Receipt section to add its stock. " + variantError.message);
       }
-      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {} });
+      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
       setReceiptPassword("");
       await loadProducts();
@@ -4957,7 +4957,7 @@ export default function PosTerminal() {
                 <label>Product image URL (optional)<input type="url" value={productForm.imageUrl} onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))} maxLength={1000} placeholder="https://…" disabled={productSaving || stockCountActive} /></label>
               </div>
               <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || stockCountActive} /></label>
-              <label className="pos-checkbox-label"><input type="checkbox" checked readOnly /> Make this product visible in the store</label>
+              <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || stockCountActive} /> Make this product visible in the store</label>
               <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={productSaving || stockCountActive} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
