@@ -681,6 +681,38 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
  </div>;
 }
 
+function PosCustomerTerminal({ onSearch }) {
+  const [phone, setPhone] = useState("");
+  const submit = (event) => {
+    event.preventDefault();
+    onSearch(phone);
+  };
+  const digits = phone.replace(/[^0-9]/g, "");
+  return (
+    <section className="pos-customer-terminal">
+      <div className="pos-panel-heading">
+        <div>
+          <span className="pos-eyebrow">CUSTOMER MANAGEMENT</span>
+          <h2>Customer Details Terminal</h2>
+          <p>Search by mobile number to view verified customer details, completed purchases and the power recorded against each item.</p>
+        </div>
+      </div>
+      <form className="pos-customer-terminal-search" onSubmit={submit}>
+        <label htmlFor="pos-customer-terminal-phone">Customer mobile number</label>
+        <div>
+          <input id="pos-customer-terminal-phone" type="tel" inputMode="tel" autoComplete="tel"
+            maxLength={30} placeholder="Enter 10-digit mobile number" value={phone}
+            onChange={(event) => setPhone(event.target.value)} />
+          <button type="submit" className="pos-button primary" disabled={digits.length < 10 || digits.length > 15}>
+            <Search size={16} /> Search customer
+          </button>
+        </div>
+      </form>
+      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> Only successfully completed bills and orders are treated as customer purchase records. Draft, failed or cancelled bills do not create purchase history.</p>
+    </section>
+  );
+}
+
 function ProductImage({ src, name }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <div className="pos-product-placeholder"><Package size={28} /></div>;
@@ -2898,6 +2930,7 @@ export default function PosTerminal() {
   const [customerHistoryData, setCustomerHistoryData] = useState(null);
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
   const [customerHistoryError, setCustomerHistoryError] = useState("");
+  const [customerHistoryPhone, setCustomerHistoryPhone] = useState("");
   const [discount, setDiscount] = useState("0.00");
   const [payments, setPayments] = useState([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -3865,11 +3898,13 @@ export default function PosTerminal() {
     } finally { setCheckoutLoading(false); }
   };
 
-  const openCustomerHistory = async () => {
-    const digits = customerPhone.replace(/[^0-9]/g, "");
+  const openCustomerHistory = async (phoneValue = customerPhone) => {
+    const digits = phoneValue.replace(/[^0-9]/g, "");
     if (digits.length < 10 || digits.length > 15) { setError("Enter the customer's mobile number to view their history."); return; }
+    setError("");
+    setCustomerHistoryPhone(phoneValue.trim());
     setCustomerHistoryOpen(true); setCustomerHistoryLoading(true); setCustomerHistoryError(""); setCustomerHistoryData(null);
-    const query = encodeURIComponent(customerPhone.trim());
+    const query = encodeURIComponent(phoneValue.trim());
     const [posResult, onlineResult] = await Promise.allSettled([
       apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=50"),
       apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=50"),
@@ -4242,6 +4277,7 @@ export default function PosTerminal() {
         <nav className="pos-sticky-nav" aria-label="POS sections">
           <div className="pos-sticky-nav-inner">
             <button type="button" className={`pos-tab-button ${activeTab === "checkout" ? "active" : ""}`} onClick={() => setActiveTab("checkout")}><ShoppingCart size={17} /> New sale</button>
+            <button type="button" className={`pos-tab-button ${activeTab === "customers" ? "active" : ""}`} onClick={() => setActiveTab("customers")}><UserRound size={17} /> Customer details</button>
             {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "active" : ""}`} onClick={() => setActiveTab("inventory")}><Package size={17} /> Inventory</button>}
             {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "supplier-management" ? "active" : ""}`} onClick={() => setActiveTab("supplier-management")}><Truck size={17} /> Supplier Management</button>}
             {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "history" ? "active" : ""}`} onClick={() => setActiveTab("history")}><History size={17} /> Sales history</button>}
@@ -4262,6 +4298,8 @@ export default function PosTerminal() {
         {notice && <div className="pos-alert success" role="status"><CheckCircle2 size={18} /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={16} /></button></div>}
 
         {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
+
+        {activeTab === "customers" && <PosCustomerTerminal onSearch={openCustomerHistory} />}
 
         {activeTab === "checkout" && (
           <section className="pos-shift-panel">
@@ -4919,9 +4957,9 @@ export default function PosTerminal() {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
-      {customerHistoryOpen && <PosCustomerHistoryModal phone={customerPhone} data={customerHistoryData}
+      {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
-        onUseCustomer={(name) => { setCustomerName(name); setCustomerHistoryOpen(false); }} />}
+        onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
       <ReceiptView sale={receipt} onClose={() => setReceipt(null)} />
     </main>
   );
