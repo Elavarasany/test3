@@ -1728,9 +1728,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   useEffect(() => { loadDirectGoodsReceipts(); loadDirectSupplierReturns(); }, [loadDirectGoodsReceipts, loadDirectSupplierReturns]);
   useEffect(() => {
     const pending = directReturnPendingPayload;
-    if (pending?.directGoodsReceiptId && !selectedDirectReceipt) {
-      apiRequest("/admin/procurement/direct-receipts/" + pending.directGoodsReceiptId)
-        .then(setSelectedDirectReceipt).catch(err => onError(err.message));
+    if (pending?.directGoodsReceiptId) {
+      setDirectReturnQuantities(Object.fromEntries((pending.items || []).map(item => [item.variantId, String(item.quantity)])));
+      setDirectReturnReason(pending.reason || "Supplier return");
+      if (!selectedDirectReceipt) {
+        apiRequest("/admin/procurement/direct-receipts/" + pending.directGoodsReceiptId)
+          .then(setSelectedDirectReceipt).catch(err => onError(err.message));
+      }
     }
   }, [directReturnPendingPayload, selectedDirectReceipt, onError]);
   useEffect(() => {
@@ -2098,11 +2102,11 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                   <input type="number" min="0" max={item.returnableQuantity} step="1"
                     value={directReturnQuantities[item.variantId] || ""}
                     onChange={e=>setDirectReturnQuantities(v=>({...v,[item.variantId]:Math.min(Number(item.returnableQuantity || 0),Math.max(0,Number(e.target.value)||0))}))}
-                    disabled={directReturnSaving || Number(item.returnableQuantity || 0) <= 0} />
+                    disabled={directReturnSaving || Boolean(directReturnPendingPayload) || Number(item.returnableQuantity || 0) <= 0} />
                 </label>)}
-                <label>Return reason<input value={directReturnReason} onChange={e=>setDirectReturnReason(e.target.value)} maxLength={500} disabled={directReturnSaving} required /></label>
+                <label>Return reason<input value={directReturnReason} onChange={e=>setDirectReturnReason(e.target.value)} maxLength={500} disabled={directReturnSaving || Boolean(directReturnPendingPayload)} required /></label>
                 <label>Confirm staff password<input type="password" autoComplete="current-password" value={directReturnPassword} onChange={e=>setDirectReturnPassword(e.target.value)} disabled={directReturnSaving} required /></label>
-                <button type="submit" className="pos-button primary" disabled={directReturnSaving || !directReturnPassword.trim() || !Object.values(directReturnQuantities).some(v=>Number(v)>0)}>{directReturnSaving ? "Recording…" : "Confirm supplier return"}</button>
+                <button type="submit" className="pos-button primary" disabled={directReturnSaving || !directReturnPassword.trim() || (!directReturnPendingPayload && !Object.values(directReturnQuantities).some(v=>Number(v)>0))}>{directReturnSaving ? "Recording…" : directReturnPendingPayload ? "Retry same supplier return" : "Confirm supplier return"}</button>
               </form>}
             </div>}
           </section>
