@@ -708,7 +708,7 @@ function PosCustomerTerminal({ onSearch }) {
           </button>
         </div>
       </form>
-      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> Only successfully completed bills and orders are treated as customer purchase records. Draft, failed or cancelled bills do not create purchase history.</p>
+      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> POS purchase history is recorded only after a bill is successfully completed. Online orders are listed separately with their current order status.</p>
     </section>
   );
 }
