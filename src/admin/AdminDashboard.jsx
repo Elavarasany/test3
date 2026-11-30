@@ -151,7 +151,7 @@ const PRODUCT_CATEGORIES = [
 ];
 const PRODUCT_GENDERS = ["Men", "Women", "Unisex", "Kids"];
 const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large"];
-const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "" };
+const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "", stockQuantity: "0" };
 
 const PRODUCT_SPECIFICATIONS = {
   Eyeglasses: [
@@ -1805,7 +1805,10 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [modal, setModal] = useState(null); // null | { mode: "add" } | { mode: "edit", id }
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
-  const [initialVariant, setInitialVariant] = useState({ size: "", color: "" });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
+  const [inventoryLocations, setInventoryLocations] = useState([]);
+  const [inventoryLocationId, setInventoryLocationId] = useState("");
+  const [inventoryPassword, setInventoryPassword] = useState("");
   const [variantSaving, setVariantSaving] = useState(false);
   const [variantError, setVariantError] = useState("");
   const [formError, setFormError] = useState("");
@@ -1815,6 +1818,19 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [imageSuggestions, setImageSuggestions] = useState([]);
   const [rowBusyId, setRowBusyId] = useState(null);
   const [pageError, setPageError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.getJson(`${API_BASE_URL}/admin/pos/locations`, "Unable to load inventory locations")
+      .then((rows) => {
+        if (!active) return;
+        const list = Array.isArray(rows) ? rows : [];
+        setInventoryLocations(list);
+        setInventoryLocationId((current) => current && list.some((item) => String(item.id) === String(current)) ? current : String(list[0]?.id || ""));
+      })
+      .catch((error) => { if (active) setPageError(error.message); });
+    return () => { active = false; };
+  }, [api]);
 
   const categories = useMemo(
     () => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(),
@@ -1980,6 +1996,12 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       setFormError("Enter the first variant size and colour before creating the product.");
       return;
     }
+    if (!isEdit && (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0)) {
+      setFormError("Opening stock must be a whole number of 0 or more."); return;
+    }
+    if (!isEdit && Number(initialVariant.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) {
+      setFormError("Choose an inventory location and enter your admin password to receive opening stock."); return;
+    }
     setSaving(true);
     setFormError("");
     try {
@@ -2001,14 +2023,24 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         try {
           const createdVariant = await api.postJson(`${API_BASE_URL}/admin/products/${savedProduct.id}/variants`, { sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }, null, "Unable to create the first variant");
           if (!createdVariant) return;
+          if (Number(initialVariant.stockQuantity) > 0) {
+            try {
+              const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
+              const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+              await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), idempotencyKey, reason: "Opening stock during product creation" }, authorizationToken, "Unable to receive opening stock");
+            } catch (stockError) {
+              throw new Error(`Product and first variant were created, but opening stock was not recorded: ${stockError.message}`);
+            }
+          }
         } catch (variantError) {
           await onReload();
           throw new Error(`Product was created, but its first variant failed: ${variantError.message}. Use Create Variant to add it.`);
         }
       }
       closeModal();
-      setInitialVariant({ size: "", color: "" });
-      onNotice(isEdit ? "Product details saved." : "Product and its first size/colour variant created. Receive stock separately for the required location.");
+      setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+      setInventoryPassword("");
+      onNotice(isEdit ? "Product details saved." : "Product, first variant and opening stock created for the selected inventory location.");
       await onReload();
     } catch (err) {
       setFormError(err.message);
@@ -2264,6 +2296,8 @@ const handleProductCsvImport = async (e) => {
           setVariantError("");
           const product = products.find((item) => String(item.id) === String(variantForm.productId) && item.active);
           if (!product || !variantForm.size || !variantForm.color.trim()) { setVariantError("Choose a product, size and colour."); return; }
+          if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setVariantError("Variant stock must be a whole number of 0 or more."); return; }
+          if (Number(variantForm.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) { setVariantError("Choose an inventory location and enter your admin password to receive this variant stock."); return; }
           const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
           const sku = "NMK-" + product.id + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
           const variantName = variantForm.size + " / " + variantForm.color.trim();
@@ -2271,8 +2305,14 @@ const handleProductCsvImport = async (e) => {
           try {
             const created = await api.postJson(API_BASE_URL + "/admin/products/" + product.id + "/variants", { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } }, null, "Unable to create variant");
             if (!created) return;
+            if (Number(variantForm.stockQuantity) > 0) {
+              const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
+              const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+              await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey, reason: "Opening stock during variant creation" }, authorizationToken, "Unable to receive variant stock");
+            }
             setVariantForm((current) => ({ ...EMPTY_VARIANT_FORM, productId: current.productId }));
-            onNotice("Variant " + (created.variantName || variantName) + " created. Receive stock separately for the required location.");
+            setInventoryPassword("");
+            onNotice("Variant " + (created.variantName || variantName) + " and its stock were added to the selected inventory location.");
           } catch (error) { setVariantError(error.message || "Unable to create variant."); }
           finally { setVariantSaving(false); }
         }} className="admin-form-grid">
@@ -2290,6 +2330,15 @@ const handleProductCsvImport = async (e) => {
           </FormGroup>
           <FormGroup id="admin-variant-color" label="Colour" required>
             <input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving} />
+          </FormGroup>
+          <FormGroup id="admin-variant-stock" label="Stock quantity" required>
+            <input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving} />
+          </FormGroup>
+          <FormGroup id="admin-variant-location" label="Inventory location" required>
+            <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required disabled={variantSaving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+          </FormGroup>
+          <FormGroup id="admin-variant-password" label="Admin password (required when stock is greater than zero)" required={Number(variantForm.stockQuantity) > 0}>
+            <input type="password" autoComplete="current-password" value={inventoryPassword} onChange={(event) => setInventoryPassword(event.target.value)} disabled={variantSaving} />
           </FormGroup>
           <div style={{ display: "flex", alignItems: "end" }}><button type="submit" className="admin-secondary-button" disabled={variantSaving || !variantForm.productId || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : "Create variant"}</button></div>
           {variantError && <div className="admin-form-full"><ErrorMessage>{variantError}</ErrorMessage></div>}
@@ -2457,6 +2506,15 @@ const handleProductCsvImport = async (e) => {
                     </FormGroup>
                     <FormGroup id="initial-variant-color" label="Colour" required>
                       <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
+                    </FormGroup>
+                    <FormGroup id="initial-variant-stock" label="Opening stock" required>
+                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
+                    </FormGroup>
+                    <FormGroup id="initial-variant-location" label="Inventory location" required>
+                      <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required disabled={saving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+                    </FormGroup>
+                    <FormGroup id="initial-variant-password" label="Admin password (required when stock is greater than zero)" required={Number(initialVariant.stockQuantity) > 0}>
+                      <input type="password" autoComplete="current-password" value={inventoryPassword} onChange={(event) => setInventoryPassword(event.target.value)} disabled={saving} />
                     </FormGroup>
                   </div>
                 </section>
