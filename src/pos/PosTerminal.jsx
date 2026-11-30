@@ -2273,10 +2273,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <article><span>Outstanding payables</span><strong>{money(directProcurementReport.outstandingAmount)}</strong></article>
             </div>
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Type</th><th>Reference</th><th>Supplier</th><th>Product / SKU</th><th>Accepted / returned</th><th>Damaged</th><th>Missing</th><th>Unit cost</th><th>Recorded</th></tr></thead>
+              <thead><tr><th>Type</th><th>Reference</th><th>Supplier</th><th>Product / SKU</th><th>Expected</th><th>Received</th><th>Accepted / returned</th><th>Damaged</th><th>Missing</th><th>Unit cost</th><th>Recorded</th></tr></thead>
               <tbody>{(directProcurementReport.entries || []).map((row,index)=><tr key={row.reference + "-" + row.sku + "-" + index}>
                 <td>{row.type}</td><td>{row.reference}</td><td>{row.supplierName}</td><td>{row.productName}<small>{row.variantName} · {row.sku}</small></td>
-                <td>{row.acceptedQuantity}</td><td>{row.damagedQuantity}</td><td>{row.missingQuantity}</td><td>{money(row.unitCost)}</td>
+                <td>{row.expectedQuantity}</td><td>{row.receivedQuantity}</td><td>{row.acceptedQuantity}</td><td>{row.damagedQuantity}</td><td>{row.missingQuantity}</td><td>{money(row.unitCost)}</td>
                 <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "—"}</td>
               </tr>)}</tbody>
             </table></div>
