@@ -887,7 +887,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setSupplierBillPayload(null);
       sessionStorage.removeItem("nmk.pos.pending-supplier-bill.v1");
       setSupplierBillPassword("");
-      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", purchaseOrderId: "" }));
+      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
       await loadSupplierBills();
       onNotice(`Supplier bill ${created.invoiceNumber} posted. Outstanding: ${money(created.outstandingAmount)}.`);
     } catch (err) {
