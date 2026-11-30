@@ -2120,6 +2120,12 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                     expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity), acceptedQuantity: String(item.acceptedQuantity),
                     damagedQuantity: String(item.damagedQuantity), missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
                     reason: selectedDirectReceipt.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
+                  setDirectGrnExtraItems((selectedDirectReceipt.items || []).slice(1).map(item => ({
+                    variantId: String(item.variantId), expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
+                    acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
+                    missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+                    batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || ""
+                  })));
                   setDirectGrnDraft(selectedDirectReceipt); setSelectedDirectReceipt(null);
                 }}>Resume draft</button>}
                 <button type="button" className="pos-button secondary compact" onClick={() => setSelectedDirectReceipt(null)}>Close</button></div>
