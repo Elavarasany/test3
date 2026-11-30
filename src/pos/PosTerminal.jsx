@@ -642,6 +642,8 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directReturnReason, setDirectReturnReason] = useState("Supplier return");
   const [directReturnPassword, setDirectReturnPassword] = useState("");
   const [directReturnSaving, setDirectReturnSaving] = useState(false);
+  const [directSupplierReturns, setDirectSupplierReturns] = useState([]);
+  const [directSupplierReturnsLoading, setDirectSupplierReturnsLoading] = useState(false);
   const [procurementReportFrom, setProcurementReportFrom] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10);
   });
@@ -1690,6 +1692,16 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     finally { setDirectProcurementReportLoading(false); }
   }, [locationId, procurementReportFrom, procurementReportTo]);
 
+  const loadDirectSupplierReturns = useCallback(async () => {
+    if (!locationId) { setDirectSupplierReturns([]); return; }
+    setDirectSupplierReturnsLoading(true);
+    try {
+      const rows = await apiRequest("/admin/procurement/direct-returns?locationId=" + encodeURIComponent(locationId));
+      setDirectSupplierReturns(Array.isArray(rows) ? rows : []);
+    } catch (err) { onError(err.message); }
+    finally { setDirectSupplierReturnsLoading(false); }
+  }, [locationId]);
+
   const loadDirectGoodsReceipts = useCallback(async () => {
     if (!locationId) { setDirectGoodsReceipts([]); return; }
     setDirectGoodsReceiptsLoading(true);
@@ -1707,7 +1719,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     } catch (err) { onError(err.message); }
   };
 
-  useEffect(() => { loadDirectGoodsReceipts(); }, [loadDirectGoodsReceipts]);
+  useEffect(() => { loadDirectGoodsReceipts(); loadDirectSupplierReturns(); }, [loadDirectGoodsReceipts, loadDirectSupplierReturns]);
 
   const submitDirectSupplierReturn = async (event) => {
     event.preventDefault();
@@ -1728,7 +1740,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           idempotencyKey: newIdempotencyKey(), items })
       });
       setSelectedDirectReceipt(null); setDirectReturnQuantities({}); setDirectReturnPassword("");
-      await loadDirectGoodsReceipts(); await onRefreshCatalog();
+      await loadDirectGoodsReceipts(); await loadDirectSupplierReturns(); await onRefreshCatalog();
       onNotice("Supplier return " + result.returnNumber + " recorded. Returned quantities were removed from available stock.");
     } catch (err) { onError(err.message); }
     finally { setDirectReturnSaving(false); }
@@ -2162,7 +2174,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <label>Credit note number<input value={supplierCreditNoteForm.creditNoteNumber} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, creditNoteNumber: event.target.value }))} maxLength={100} disabled={Boolean(supplierCreditNotePayload)} required /></label>
               <label>Issue date<input type="date" value={supplierCreditNoteForm.issueDate} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, issueDate: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} required /></label>
               <label>Credit amount (₹)<input type="number" min="0.01" max={supplierCreditNoteTarget.outstandingAmount} step="0.01" value={supplierCreditNoteForm.amount} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, amount: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} required /></label>
-              <label>Supplier return ID (optional)<input type="number" min="1" value={supplierCreditNoteForm.supplierReturnId} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, supplierReturnId: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} /></label>
+              <label>Direct supplier return (optional)<select value={supplierCreditNoteForm.supplierReturnId} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, supplierReturnId: event.target.value }))} disabled={Boolean(supplierCreditNotePayload) || directSupplierReturnsLoading}>
+                <option value="">No return linked</option>
+                {directSupplierReturns.filter(row => String(row.supplierId) === String(suppliers.find(s => String(s.id) === String(selectedSupplierId))?.id)).map(row => <option key={row.id} value={row.id}>{row.returnNumber} · {row.receiptNumber}</option>)}
+              </select></label>
             </div>
             <label>Reason<input value={supplierCreditNoteForm.reason} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, reason: event.target.value }))} maxLength={500} disabled={Boolean(supplierCreditNotePayload)} required /></label>
             <label className="pos-action-password">Administrator password
