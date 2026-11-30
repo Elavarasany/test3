@@ -1812,7 +1812,6 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [searchingImages, setSearchingImages] = useState(false);
   const [imageSuggestions, setImageSuggestions] = useState([]);
-  const [keepDetails, setKeepDetails] = useState(false);
   const [rowBusyId, setRowBusyId] = useState(null);
   const [pageError, setPageError] = useState("");
 
@@ -1872,7 +1871,6 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
   const closeModal = useCallback(() => {
     setModal(null);
     setFormError("");
-    setKeepDetails(false);
   }, []);
 
   const openAdd = () => {
@@ -2522,14 +2520,7 @@ const handleProductCsvImport = async (e) => {
                 </label>
               </div>
 
-              {modal.mode === "add" && (
-                <div className="admin-form-group admin-form-full">
-                  <label className="admin-checkbox-label">
-                    <input type="checkbox" checked={keepDetails} onChange={(e) => setKeepDetails(e.target.checked)} />
-                    Keep same details for the next product (only name, image, price and stock are cleared)
-                  </label>
-                </div>
-              )}
+
             </div>
 
             <ErrorMessage>{formError}</ErrorMessage>
