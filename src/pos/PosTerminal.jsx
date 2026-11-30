@@ -843,6 +843,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productForm, setProductForm] = useState({
     category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {}
   });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "" });
   const [variants, setVariants] = useState([]);
   const [variantsLoading, setVariantsLoading] = useState(false);
   const [variantSaving, setVariantSaving] = useState(false);
@@ -1860,6 +1861,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     onError("");
     if (stockCountActive) { onError("Cancel or post the active stock count before changing the catalogue."); return; }
     if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
+    if (!initialVariant.size || !initialVariant.color.trim()) { onError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
@@ -1867,11 +1869,24 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
+      if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Create its first variant from the separate variant form.");
+      const variantName = initialVariant.size + " / " + initialVariant.color.trim();
+      const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+      const sku = ("NMK-" + created.id + "-" + slug(initialVariant.size) + "-" + slug(initialVariant.color) + "-" + Date.now()).slice(0, 100);
+      try {
+        await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }) });
+      } catch (variantError) {
+        await loadProducts();
+        throw new Error("Product was created, but its first variant failed: " + variantError.message + ". Use Create Product Variant to add it.");
+      }
       setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {} });
+      setInitialVariant({ size: "", color: "" });
       await loadProducts();
-      if (created?.id) { setSelectedProductId(String(created.id)); setVariants([]); setSelectedVariantId(""); }
+      setSelectedProductId(String(created.id));
+      setVariants([]);
+      setSelectedVariantId("");
       await onRefreshCatalog();
-      onNotice("Product created. Create its size and colour variant separately, then receive stock for this POS location.");
+      onNotice("Product and its first size/colour variant created. Receive stock separately for this POS location.");
     } catch (err) { onError(err.message || "Unable to create product."); }
     finally { setProductSaving(false); }
   };
@@ -2595,10 +2610,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <div className="pos-inventory-fields">
               {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={"pos-spec-" + field.key} value={productForm.specifications[field.key] || ""} onChange={(event) => updateProductSpec(field.key, event.target.value)} disabled={productSaving || stockCountActive} placeholder={"Enter " + field.label.toLowerCase()} /><datalist id={"pos-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
             </div>
+            <div className="pos-inventory-fields">
+              <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={productSaving || stockCountActive}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+              <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productSaving || stockCountActive} /></label>
+            </div>
             <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || stockCountActive} /></label>
             <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || stockCountActive} /></label>
             <label>Image URL (optional)<input type="url" value={productForm.imageUrl} onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))} maxLength={1000} placeholder="https://…" disabled={productSaving || stockCountActive} /></label>
-            <button type="submit" className="pos-button primary" disabled={productSaving || stockCountActive || !productForm.category || !productForm.gender || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
+            <button type="submit" className="pos-button primary" disabled={productSaving || stockCountActive || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
           </form>
         </section>
         <section className="pos-inventory-card">
