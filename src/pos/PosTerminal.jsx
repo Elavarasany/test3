@@ -4357,7 +4357,7 @@ export default function PosTerminal() {
               <div className="pos-panel-heading">
                 <div><h2>Product catalogue</h2><p>{filteredProducts.length} products available at this store</p></div>
                 <div className="pos-catalog-heading-actions">
-                  {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-button secondary" onClick={() => { setProductModalOpen(true); onError(""); }} disabled={stockCountActive}><Plus size={15} /> Add Product</button>}
+                  {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-button secondary" onClick={() => { setProductModalOpen(true); onError(""); }} disabled={locationStockCountLocked}><Plus size={15} /> Add Product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
                 </div>
               </div>
@@ -4395,7 +4395,7 @@ export default function PosTerminal() {
                         </div>
                         <div className="pos-product-title-row">
                           <h3>{product.name}</h3>
-                          {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-add-variant-button" onClick={() => { setVariantModalProduct(product); setSelectedProductId(String(product.productId)); setVariantForm({ size: "", color: "", stockQuantity: "0" }); onError(""); }} disabled={stockCountActive} title={`Add a variant to ${product.name}`}><Plus size={14} /> Add Variant</button>}
+                          {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-add-variant-button" onClick={() => { setVariantModalProduct(product); setSelectedProductId(String(product.productId)); setVariantForm({ size: "", color: "", stockQuantity: "0" }); onError(""); }} disabled={locationStockCountLocked} title={`Add a variant to ${product.name}`}><Plus size={14} /> Add Variant</button>}
                         </div>
                         <label className="pos-variant-label">Variant
                           <select value={variant?.variantId || ""} onChange={(e) => setSelectedVariants((current) => ({ ...current, [product.productId]: Number(e.target.value) }))}>
@@ -4941,27 +4941,27 @@ export default function PosTerminal() {
             <p>Use the same product details and first size/colour variant model as the Admin product form.</p>
             <form onSubmit={createProduct} className="pos-inventory-form">
               <div className="pos-inventory-fields">
-                <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || stockCountActive}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>
-                <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || stockCountActive}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+                <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>
+                <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               </div>
               <div className="pos-inventory-fields">
-                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateProductSpec(field.key, event.target.value)} disabled={productSaving || stockCountActive} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
               </div>
               <div className="pos-inventory-fields">
-                <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={productSaving || stockCountActive}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-                <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productSaving || stockCountActive} /></label>
-                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || stockCountActive} /></label>
+                <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productSaving || locationStockCountLocked} /></label>
+                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
               </div>
               <div className="pos-inventory-fields">
-                <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || stockCountActive} /></label>
-                <label>Product image URL (optional)<input type="url" value={productForm.imageUrl} onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))} maxLength={1000} placeholder="https://…" disabled={productSaving || stockCountActive} /></label>
+                <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
+                <label>Product image URL (optional)<input type="url" value={productForm.imageUrl} onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))} maxLength={1000} placeholder="https://…" disabled={productSaving || locationStockCountLocked} /></label>
               </div>
-              <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || stockCountActive} /></label>
-              <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || stockCountActive} /> Make this product visible in the store</label>
-              <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={productSaving || stockCountActive} /></label>
+              <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || locationStockCountLocked} /></label>
+              <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product visible in the store</label>
+              <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={productSaving || stockCountActive || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
+                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
               </div>
             </form>
           </section>
@@ -4975,14 +4975,14 @@ export default function PosTerminal() {
             <p>Add a size and colour to <strong>{variantModalProduct.name}</strong>. SKU and variant name are generated automatically.</p>
             <form onSubmit={createVariant} className="pos-inventory-form">
               <div className="pos-inventory-fields">
-                <label>Size<select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving || stockCountActive}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-                <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving || stockCountActive} /></label>
-                <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving || stockCountActive} /></label>
+                <label>Size<select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving || locationStockCountLocked} /></label>
+                <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving || locationStockCountLocked} /></label>
               </div>
-              <label>Staff password (required when stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={variantSaving || stockCountActive} /></label>
+              <label>Staff password (required when stock is greater than zero)<input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={variantSaving || locationStockCountLocked} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setVariantModalProduct(null)} disabled={variantSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={variantSaving || stockCountActive || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : <><Plus size={16} /> Create variant</>}</button>
+                <button type="submit" className="pos-button primary" disabled={variantSaving || locationStockCountLocked || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : <><Plus size={16} /> Create variant</>}</button>
               </div>
             </form>
           </section>
