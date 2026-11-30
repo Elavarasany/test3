@@ -896,7 +896,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     if (!payload) {
       payload = {
         supplierId: Number(selectedSupplierId),
-        purchaseOrderId: supplierBillForm.purchaseOrderId ? Number(supplierBillForm.purchaseOrderId) : null,
+        purchaseOrderId: null,
         locationId: locationId ? Number(locationId) : null,
         directGoodsReceiptId: supplierBillForm.directGoodsReceiptId ? Number(supplierBillForm.directGoodsReceiptId) : null,
         cgst: Number(supplierBillForm.cgst || 0), sgst: Number(supplierBillForm.sgst || 0), igst: Number(supplierBillForm.igst || 0),
@@ -1956,12 +1956,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                 {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
               </select></label>
               <label>Bill type<select value={supplierBillForm.billType} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billType: event.target.value, purchaseOrderId: "" }))} disabled={Boolean(supplierBillPayload)}>
-                <option value="GOODS">Goods invoice</option><option value="LANDED_COST">Direct landed cost</option><option value="OTHER">Other supplier expense</option>
+                <option value="GOODS">Goods invoice</option><option value="OTHER">Other supplier expense</option>
               </select></label>
-              {supplierBillForm.billType === "LANDED_COST" && <label>Legacy purchase order for landed-cost allocation<select value={supplierBillForm.purchaseOrderId} onChange={(event) => setSupplierBillForm((current) => ({ ...current, purchaseOrderId: event.target.value }))} disabled={Boolean(supplierBillPayload)} required>
-                <option value="">Choose legacy received purchase order</option>
-                {purchaseOrders.filter((order) => String(order.supplierId) === String(selectedSupplierId) && ["PARTIALLY_RECEIVED", "RECEIVED"].includes(order.status)).map((order) => <option key={order.id} value={order.id}>{order.orderNumber} · {order.status}</option>)}
-              </select></label>}
+
               {supplierBillForm.billType === "GOODS" && <label>Direct GRN ID (optional)<input type="number" min="1" value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>}
               <label>Supplier invoice number<input value={supplierBillForm.invoiceNumber} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceNumber: event.target.value }))} maxLength={100} required disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
