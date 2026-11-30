@@ -1827,6 +1827,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setProductsLoading(false); }
   }, [onError]);
 
+  const deleteProduct = async (product) => {
+    if (!product?.id || !window.confirm(`Delete "${product.name || "this product"}" from the product catalogue? This may deactivate it while retaining inventory and sales history.`)) return;
+    try {
+      await apiRequest(`/admin/products/${product.id}`, { method: "DELETE" });
+      onNotice("Product deleted from the POS product list.");
+      await loadProducts();
+      await onRefreshCatalog();
+    } catch (err) {
+      onError(err.message || "Unable to delete product.");
+    }
+  };
+
   const loadVariants = useCallback(async (productId) => {
     if (!productId) { setVariants([]); return; }
     setVariantsLoading(true);
@@ -2678,6 +2690,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), active: product.active !== false }); }}>Edit</button>
+                <button type="button" className="pos-button danger compact" onClick={() => deleteProduct(product)} disabled={stockCountActive}>Delete</button>
               </div></td>
             </tr>)}
           </tbody></table></div>}
