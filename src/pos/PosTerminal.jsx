@@ -20,9 +20,6 @@ const POS_PRODUCT_CATEGORIES = [
   "Accessories",
 ];
 const POS_PRODUCT_GENDERS = ["Men", "Women", "Unisex", "Kids"];
-const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large"];
-const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "" };
-
 const POS_PRODUCT_SPECIFICATIONS = {
   Eyeglasses: [
     {
