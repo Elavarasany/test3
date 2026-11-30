@@ -2056,18 +2056,18 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload) || procurementLoading} required>
               <option value="">Choose supplier</option>{suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
-            <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft)} required>
+            <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required>
               <option value="">Choose existing catalogue variant</option>{procurementVariants.filter(v => v.active !== false).map(v => <option key={v.variantId} value={v.variantId}>{v.productName} — {v.variantName || v.sku} · {v.sku}</option>)}
             </select></label>
             <div className="pos-inventory-fields">
-              <label>Expected quantity<input type="number" min="1" step="1" value={directGrnForm.expectedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, expectedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Quantity received<input type="number" min="0" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Expected quantity<input type="number" min="1" step="1" value={directGrnForm.expectedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, expectedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required /></label>
+              <label>Quantity received<input type="number" min="0" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required /></label>
+              <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required /></label>
+              <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required /></label>
               <label>Missing quantity (calculated)<input type="number" value={Math.max(0, Number(directGrnForm.expectedQuantity || 0) - Number(directGrnForm.receivedQuantity || 0))} readOnly disabled /></label>
-              <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft)} /></label>
-              <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft)} /></label>
-              <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft)} /></label>
+              <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} /></label>
+              <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} /></label>
+              <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} /></label>
             </div>
             {directGrnExtraItems.map((item, index) => <section className="pos-inventory-card pos-grn-extra-line" key={index}>
               <div className="pos-panel-heading"><h5>Additional GRN item {index + 2}</h5>
@@ -2088,7 +2088,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               </div>
             </section>)}
             <button type="button" className="pos-button secondary compact" onClick={() => setDirectGrnExtraItems(rows => [...rows, {variantId:"",expectedQuantity:"1",receivedQuantity:"1",acceptedQuantity:"1",damagedQuantity:"0",missingQuantity:"0",unitCost:"0",batchNumber:"",serialNumber:""}])} disabled={Boolean(directGrnDraft || directGrnPendingPayload)}>Add another product</button>
-            <label>Receipt reason<input value={directGrnForm.reason} onChange={e => setDirectGrnForm(v => ({ ...v, reason: e.target.value }))} maxLength={500} disabled={Boolean(directGrnDraft)} required /></label>
+            <label>Receipt reason<input value={directGrnForm.reason} onChange={e => setDirectGrnForm(v => ({ ...v, reason: e.target.value }))} maxLength={500} disabled={Boolean(directGrnDraft || directGrnPendingPayload)} required /></label>
             {directGrnDraft && <p className="pos-retry-note">Draft {directGrnDraft.receiptNumber} saved. Only confirmation posts accepted stock. Damaged and missing quantities are not added to available inventory.</p>}
             <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
             <div className="pos-procurement-form-actions">
