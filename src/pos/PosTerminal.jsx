@@ -1709,8 +1709,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }]
         })});
         setDirectGrnDraft(draft);
-        onNotice("Goods receipt draft created. Confirm it to post accepted stock.");
+        onNotice("Goods receipt draft created. Review the quantities, then confirm it to post accepted stock.");
         setDirectGrnSaving(false);
+        return;
       } catch (err) { onError(err.message); setDirectGrnSaving(false); return; }
     }
     setDirectGrnSaving(true);
@@ -2056,7 +2057,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             <div className="pos-procurement-form-actions">
               {directGrnDraft && <button type="button" className="pos-button secondary" onClick={() => { setDirectGrnDraft(null); setDirectGrnPassword(""); }} disabled={directGrnSaving}>Discard draft</button>}
               <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
-                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create and confirm GRN"}
+                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create GRN draft"}
               </button>
             </div>
           </form>
