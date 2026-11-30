@@ -2016,6 +2016,14 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               </table></div>}
             {selectedDirectReceipt && <div className="pos-supplier-payment-history">
               <div className="pos-panel-heading"><h5>{selectedDirectReceipt.receiptNumber} · {selectedDirectReceipt.status}</h5>
+                {selectedDirectReceipt.status === "DRAFT" && <button type="button" className="pos-button secondary compact" onClick={() => {
+                  const item = (selectedDirectReceipt.items || [])[0];
+                  if (item) setDirectGrnForm(v => ({ ...v, supplierId: String(selectedDirectReceipt.supplierId), variantId: String(item.variantId),
+                    expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity), acceptedQuantity: String(item.acceptedQuantity),
+                    damagedQuantity: String(item.damagedQuantity), missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+                    reason: selectedDirectReceipt.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
+                  setDirectGrnDraft(selectedDirectReceipt); setSelectedDirectReceipt(null);
+                }}>Resume draft</button>}
                 <button type="button" className="pos-button secondary compact" onClick={() => setSelectedDirectReceipt(null)}>Close</button></div>
               <p>{selectedDirectReceipt.supplierName} · {selectedDirectReceipt.reason}</p>
               <div className="pos-history-table-wrap"><table className="pos-history-table">
