@@ -2136,7 +2136,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             <div className="pos-inventory-fields">
               <label>Payment amount (₹)<input type="number" min="0.01" max={supplierPaymentTarget.outstandingAmount} step="0.01" value={supplierPaymentAmount} onChange={(event) => setSupplierPaymentAmount(event.target.value)} disabled={Boolean(supplierPaymentPayload)} required /></label>
               <label>Method<select value={supplierPaymentMethod} onChange={(event) => setSupplierPaymentMethod(event.target.value)} disabled={Boolean(supplierPaymentPayload)}>
-                <option value="BANK">Bank transfer</option><option value="UPI">UPI</option><option value="CASH">Cash from open drawer</option><option value="OTHER">Other</option>
+                <option value="BANK">Bank transfer</option><option value="UPI">UPI</option><option value="CHEQUE">Cheque</option><option value="CASH">Cash from open drawer</option><option value="OTHER">Other</option>
               </select></label>
               {supplierPaymentMethod !== "CASH" && <label>Payment reference<input value={supplierPaymentReference} onChange={(event) => setSupplierPaymentReference(event.target.value)} maxLength={160} disabled={Boolean(supplierPaymentPayload)} required /></label>}
             </div>
