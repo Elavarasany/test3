@@ -1968,6 +1968,64 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           </section>
         </div>
 
+        <section className="pos-inventory-card">
+          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock Receiving (GRN)</h3><p>Product classification and variant creation are managed only in Admin → Products. Select an existing active variant here.</p></div></div>
+          <form onSubmit={submitDirectGoodsReceipt} className="pos-inventory-form">
+            <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft) || procurementLoading} required>
+              <option value="">Choose supplier</option>{suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select></label>
+            <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft)} required>
+              <option value="">Choose existing catalogue variant</option>{procurementVariants.filter(v => v.active !== false).map(v => <option key={v.variantId} value={v.variantId}>{v.productName} — {v.variantName || v.sku} · {v.sku}</option>)}
+            </select></label>
+            <div className="pos-inventory-fields">
+              <label>Expected quantity<input type="number" min="1" step="1" value={directGrnForm.expectedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, expectedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Quantity received<input type="number" min="0" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Missing quantity (calculated)<input type="number" value={Math.max(0, Number(directGrnForm.expectedQuantity || 0) - Number(directGrnForm.receivedQuantity || 0))} readOnly disabled /></label>
+              <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft)} /></label>
+              <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft)} /></label>
+              <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft)} /></label>
+            </div>
+            <label>Receipt reason<input value={directGrnForm.reason} onChange={e => setDirectGrnForm(v => ({ ...v, reason: e.target.value }))} maxLength={500} disabled={Boolean(directGrnDraft)} required /></label>
+            {directGrnDraft && <p className="pos-retry-note">Draft {directGrnDraft.receiptNumber} saved. Only confirmation posts accepted stock. Damaged and missing quantities are not added to available inventory.</p>}
+            <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
+            <div className="pos-procurement-form-actions">
+              {directGrnDraft && <button type="button" className="pos-button secondary" onClick={() => { setDirectGrnDraft(null); setDirectGrnPassword(""); }} disabled={directGrnSaving}>Discard draft</button>}
+              <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
+                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create GRN draft"}
+              </button>
+            </div>
+          </form>
+          <section className="pos-supplier-bills">
+            <div className="pos-panel-heading">
+              <h4>Goods receipt history</h4>
+              <button type="button" className="pos-button secondary compact" onClick={loadDirectGoodsReceipts} disabled={directGoodsReceiptsLoading}>Refresh</button>
+            </div>
+            {directGoodsReceiptsLoading ? <p>Loading GRN history…</p> : directGoodsReceipts.length === 0 ? <p>No direct goods receipts recorded at this location.</p> :
+              <div className="pos-history-table-wrap"><table className="pos-history-table">
+                <thead><tr><th>GRN</th><th>Supplier</th><th>Status</th><th>Created</th><th></th></tr></thead>
+                <tbody>{directGoodsReceipts.map(row => <tr key={row.id}>
+                  <td>{row.receiptNumber}</td><td>{row.supplierName}</td><td>{row.status}</td>
+                  <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "—"}</td>
+                  <td><button type="button" className="pos-button secondary compact" onClick={() => openDirectGoodsReceipt(row.id)}>Details</button></td>
+                </tr>)}</tbody>
+              </table></div>}
+            {selectedDirectReceipt && <div className="pos-supplier-payment-history">
+              <div className="pos-panel-heading"><h5>{selectedDirectReceipt.receiptNumber} · {selectedDirectReceipt.status}</h5>
+                <button type="button" className="pos-button secondary compact" onClick={() => setSelectedDirectReceipt(null)}>Close</button></div>
+              <p>{selectedDirectReceipt.supplierName} · {selectedDirectReceipt.reason}</p>
+              <div className="pos-history-table-wrap"><table className="pos-history-table">
+                <thead><tr><th>Product / variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Unit cost</th></tr></thead>
+                <tbody>{(selectedDirectReceipt.items || []).map(item => <tr key={item.id}>
+                  <td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td>
+                  <td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td>
+                  <td>{item.missingQuantity}</td><td>{money(item.unitCost)}</td>
+                </tr>)}</tbody>
+              </table></div>
+            </div>}
+          </section>
+        </section>
         {staffRole === "ADMIN" && <section id="inventory-payables" className="pos-supplier-accounting">
           <div className="pos-panel-heading"><div><h4>Supplier accounts payable</h4><p>Post supplier invoices, record authorized payments and inspect receipt-level landed-cost allocations.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); loadSupplierPayablesAging(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
@@ -2104,64 +2162,6 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       </section>
 
       <div id="inventory-variants" className="pos-inventory-grid">
-        <section className="pos-inventory-card">
-          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Products & stock receiving</h3><p>Product classification and variant creation are managed only in Admin → Products. Select an existing active variant here.</p></div></div>
-          <form onSubmit={submitDirectGoodsReceipt} className="pos-inventory-form">
-            <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft) || procurementLoading} required>
-              <option value="">Choose supplier</option>{suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select></label>
-            <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft)} required>
-              <option value="">Choose existing catalogue variant</option>{procurementVariants.filter(v => v.active !== false).map(v => <option key={v.variantId} value={v.variantId}>{v.productName} — {v.variantName || v.sku} · {v.sku}</option>)}
-            </select></label>
-            <div className="pos-inventory-fields">
-              <label>Expected quantity<input type="number" min="1" step="1" value={directGrnForm.expectedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, expectedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Quantity received<input type="number" min="0" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Missing quantity (calculated)<input type="number" value={Math.max(0, Number(directGrnForm.expectedQuantity || 0) - Number(directGrnForm.receivedQuantity || 0))} readOnly disabled /></label>
-              <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft)} /></label>
-              <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft)} /></label>
-              <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft)} /></label>
-            </div>
-            <label>Receipt reason<input value={directGrnForm.reason} onChange={e => setDirectGrnForm(v => ({ ...v, reason: e.target.value }))} maxLength={500} disabled={Boolean(directGrnDraft)} required /></label>
-            {directGrnDraft && <p className="pos-retry-note">Draft {directGrnDraft.receiptNumber} saved. Only confirmation posts accepted stock. Damaged and missing quantities are not added to available inventory.</p>}
-            <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
-            <div className="pos-procurement-form-actions">
-              {directGrnDraft && <button type="button" className="pos-button secondary" onClick={() => { setDirectGrnDraft(null); setDirectGrnPassword(""); }} disabled={directGrnSaving}>Discard draft</button>}
-              <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
-                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create GRN draft"}
-              </button>
-            </div>
-          </form>
-          <section className="pos-supplier-bills">
-            <div className="pos-panel-heading">
-              <h4>Goods receipt history</h4>
-              <button type="button" className="pos-button secondary compact" onClick={loadDirectGoodsReceipts} disabled={directGoodsReceiptsLoading}>Refresh</button>
-            </div>
-            {directGoodsReceiptsLoading ? <p>Loading GRN history…</p> : directGoodsReceipts.length === 0 ? <p>No direct goods receipts recorded at this location.</p> :
-              <div className="pos-history-table-wrap"><table className="pos-history-table">
-                <thead><tr><th>GRN</th><th>Supplier</th><th>Status</th><th>Created</th><th></th></tr></thead>
-                <tbody>{directGoodsReceipts.map(row => <tr key={row.id}>
-                  <td>{row.receiptNumber}</td><td>{row.supplierName}</td><td>{row.status}</td>
-                  <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "—"}</td>
-                  <td><button type="button" className="pos-button secondary compact" onClick={() => openDirectGoodsReceipt(row.id)}>Details</button></td>
-                </tr>)}</tbody>
-              </table></div>}
-            {selectedDirectReceipt && <div className="pos-supplier-payment-history">
-              <div className="pos-panel-heading"><h5>{selectedDirectReceipt.receiptNumber} · {selectedDirectReceipt.status}</h5>
-                <button type="button" className="pos-button secondary compact" onClick={() => setSelectedDirectReceipt(null)}>Close</button></div>
-              <p>{selectedDirectReceipt.supplierName} · {selectedDirectReceipt.reason}</p>
-              <div className="pos-history-table-wrap"><table className="pos-history-table">
-                <thead><tr><th>Product / variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Unit cost</th></tr></thead>
-                <tbody>{(selectedDirectReceipt.items || []).map(item => <tr key={item.id}>
-                  <td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td>
-                  <td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td>
-                  <td>{item.missingQuantity}</td><td>{money(item.unitCost)}</td>
-                </tr>)}</tbody>
-              </table></div>
-            </div>}
-          </section>
-        </section>
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
           <form onSubmit={adjustStock} className="pos-inventory-form">
