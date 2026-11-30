@@ -630,7 +630,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     sku: "", barcode: "", variantName: "", attributes: '{"color":"Black","size":"Medium"}', sellingPriceOverride: ""
   });
   const [selectedVariantId, setSelectedVariantId] = useState("");
-  const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+  const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
   const [directGrnPassword, setDirectGrnPassword] = useState("");
   const [directGrnSaving, setDirectGrnSaving] = useState(false);
@@ -1715,17 +1715,17 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     if (stockCountActive) { onError("Inventory is frozen while a physical stock count is active."); return; }
     if (!directGrnDraft) {
       const f = directGrnForm;
-      const received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Number(f.missingQuantity);
+      const expected = Number(f.expectedQuantity), received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Math.max(0, expected - received);
       if (!locationId || !f.supplierId || !f.variantId) { onError("Choose a store, supplier and Admin catalogue variant."); return; }
-      if (![received, accepted, damaged, missing].every(Number.isInteger) || received < 1 || accepted < 0 || damaged < 0 || missing < 0 || received !== accepted + damaged + missing) {
-        onError("Received quantity must equal accepted + damaged + missing, using whole numbers."); return;
+      if (![expected, received, accepted, damaged].every(Number.isInteger) || expected < 1 || received < 0 || received > expected || accepted < 0 || damaged < 0 || received !== accepted + damaged) {
+        onError("Expected quantity must be at least received quantity; received must equal accepted + damaged."); return;
       }
       if (!f.reason.trim()) { onError("A receipt reason is required."); return; }
       setDirectGrnSaving(true);
       try {
         const draft = await apiRequest("/admin/procurement/direct-receipts", { method: "POST", body: JSON.stringify({
           supplierId: Number(f.supplierId), locationId: Number(locationId), reason: f.reason.trim(),
-          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), receivedQuantity: received,
+          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), expectedQuantity: expected, receivedQuantity: received,
             acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing, unitCost: Number(f.unitCost || 0),
             batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }]
         })});
@@ -2096,10 +2096,11 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <option value="">Choose existing catalogue variant</option>{procurementVariants.filter(v => v.active !== false).map(v => <option key={v.variantId} value={v.variantId}>{v.productName} — {v.variantName || v.sku} · {v.sku}</option>)}
             </select></label>
             <div className="pos-inventory-fields">
-              <label>Quantity received<input type="number" min="1" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Expected quantity<input type="number" min="1" step="1" value={directGrnForm.expectedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, expectedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Quantity received<input type="number" min="0" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
               <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
               <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
-              <label>Missing quantity<input type="number" min="0" step="1" value={directGrnForm.missingQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, missingQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Missing quantity (calculated)<input type="number" value={Math.max(0, Number(directGrnForm.expectedQuantity || 0) - Number(directGrnForm.receivedQuantity || 0))} readOnly disabled /></label>
               <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft)} /></label>
               <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft)} /></label>
               <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft)} /></label>
