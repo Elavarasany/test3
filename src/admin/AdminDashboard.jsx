@@ -2312,6 +2312,7 @@ const handleProductCsvImport = async (e) => {
               <tr>
                 <SortableTh label="Product" sortKey="recent" sort={sort} onSort={handleSort} />
                 <SortableTh label="Category" sortKey="category" sort={sort} onSort={handleSort} />
+                <th>Gender</th>
                 <SortableTh label="Price" sortKey="price" sort={sort} onSort={handleSort} />
                 <SortableTh label="Stock" sortKey="stock" sort={sort} onSort={handleSort} />
                 <SortableTh label="Status" sortKey="status" sort={sort} onSort={handleSort} />
@@ -2320,7 +2321,7 @@ const handleProductCsvImport = async (e) => {
             </thead>
 
             <tbody>
-              {loading && <EmptyRow colSpan={6}>Loading products...</EmptyRow>}
+              {loading && <EmptyRow colSpan={7}>Loading products...</EmptyRow>}
 
               {!loading && visibleProducts.length === 0 && (
                 <EmptyRow colSpan={6}>
@@ -2342,6 +2343,7 @@ const handleProductCsvImport = async (e) => {
                   </td>
 
                   <td data-label="Category">{product.category || "-"}</td>
+                  <td data-label="Gender">{product.gender || product.specifications?.gender || "-"}</td>
 
                   <td data-label="Price">
                     {formatINR(product.price, true)}
