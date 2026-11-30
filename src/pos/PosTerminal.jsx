@@ -694,6 +694,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [supplierBankAccountNumber, setSupplierBankAccountNumber] = useState("");
   const [supplierBankIfsc, setSupplierBankIfsc] = useState("");
   const [supplierNotes, setSupplierNotes] = useState("");
+  const [supplierEditId, setSupplierEditId] = useState(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [supplierBills, setSupplierBills] = useState([]);
   const [supplierBillsLoading, setSupplierBillsLoading] = useState(false);
@@ -1122,7 +1123,27 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     setProcurementSaving(true);
     onError("");
     try {
-      const created = await apiRequest("/admin/procurement/suppliers", {
+      const supplierPayload = {
+          name: supplierName.trim(),
+          contactName: supplierContact.trim() || null,
+          phone: supplierPhone.trim() || null,
+          email: supplierEmail.trim() || null,
+          address: supplierAddress.trim() || null,
+          gstin: supplierGstin.trim() || null,
+          paymentTerms: supplierPaymentTerms.trim() || null,
+          bankName: supplierBankName.trim() || null,
+          bankAccountName: supplierBankAccountName.trim() || null,
+          bankAccountNumber: supplierBankAccountNumber.trim() || null,
+          bankIfsc: supplierBankIfsc.trim() || null,
+          notes: supplierNotes.trim() || null,
+      };
+      const created = await apiRequest(supplierEditId ? "/admin/procurement/suppliers/" + supplierEditId : "/admin/procurement/suppliers", {
+        method: supplierEditId ? "PUT" : "POST",
+        body: JSON.stringify(supplierPayload),
+      });
+      setSupplierEditId(null);
+      /* legacy create request removed */
+      if (false) await apiRequest("/admin/procurement/suppliers", {
         method: "POST",
         body: JSON.stringify({
           name: supplierName.trim(),
@@ -1902,7 +1923,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
         </div>
         <div className="pos-procurement-grid">
           <form className="pos-procurement-form" onSubmit={createSupplier}>
-            <h4>Add supplier</h4>
+            <h4>{supplierEditId ? "Edit supplier" : "Add supplier"}</h4>
             <label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} required placeholder="Supplier business name" /></label>
             <div className="pos-inventory-fields">
               <label>Contact person<input value={supplierContact} onChange={(event) => setSupplierContact(event.target.value)} maxLength={120} placeholder="Optional" /></label>
@@ -1917,10 +1938,28 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <label>IFSC<input value={supplierBankIfsc} onChange={e=>setSupplierBankIfsc(e.target.value.toUpperCase())} maxLength={20} /></label>
               <label>Notes<input value={supplierNotes} onChange={e=>setSupplierNotes(e.target.value)} maxLength={1000} /></label>
             </div>
-            <button type="submit" className="pos-button secondary" disabled={procurementSaving}>{procurementSaving ? "Saving…" : "Save supplier"}</button>
+            <button type="submit" className="pos-button secondary" disabled={procurementSaving}>{procurementSaving ? "Saving…" : supplierEditId ? "Update supplier" : "Save supplier"}</button>
           </form>
-
-
+          <section className="pos-supplier-bills">
+            <h4>Registered suppliers</h4>
+            {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : suppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
+              <div><strong>{supplier.name}</strong><span>{supplier.contactName || "No contact"} · {supplier.phone || "No phone"} · {supplier.gstin || "GSTIN not added"}</span><span>{supplier.paymentTerms || "Payment terms not set"}</span></div>
+              <div className="pos-procurement-form-actions">
+                <button type="button" className="pos-button secondary compact" onClick={() => {
+                  setSupplierEditId(supplier.id); setSupplierName(supplier.name || ""); setSupplierContact(supplier.contactName || "");
+                  setSupplierPhone(supplier.phone || ""); setSupplierEmail(supplier.email || ""); setSupplierAddress(supplier.address || "");
+                  setSupplierGstin(supplier.gstin || ""); setSupplierPaymentTerms(supplier.paymentTerms || "");
+                  setSupplierBankName(supplier.bankName || ""); setSupplierBankAccountName(supplier.bankAccountName || "");
+                  setSupplierBankAccountNumber(supplier.bankAccountNumber || ""); setSupplierBankIfsc(supplier.bankIfsc || "");
+                  setSupplierNotes(supplier.notes || "");
+                }}>Edit</button>
+                <button type="button" className="pos-button secondary compact" onClick={async () => {
+                  try { await apiRequest("/admin/procurement/suppliers/" + supplier.id + "/active", { method: "PATCH", body: JSON.stringify({ active: !supplier.active }) }); await loadProcurement(); }
+                  catch (err) { onError(err.message); }
+                }}>{supplier.active ? "Deactivate" : "Activate"}</button>
+              </div>
+            </article>)}
+          </section>
         </div>
 
         {staffRole === "ADMIN" && <section id="inventory-payables" className="pos-supplier-accounting">
