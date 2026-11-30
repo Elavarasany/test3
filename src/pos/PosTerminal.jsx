@@ -772,58 +772,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const loadProcurement = useCallback(async () => {
     setProcurementLoading(true);
     try {
-      const [supplierData, orderData] = await Promise.all([
-        apiRequest("/admin/procurement/suppliers?page=0&size=50"),
-        apiRequest("/admin/procurement/purchase-orders?page=0&size=25"),
-      ]);
+      const supplierData = await apiRequest("/admin/procurement/suppliers?page=0&size=50");
       const supplierList = Array.isArray(supplierData?.content) ? supplierData.content : [];
-      const orderList = Array.isArray(orderData?.content) ? orderData.content : [];
       setSuppliers(supplierList);
       setSupplierPage(Number(supplierData?.number || 0));
       setSupplierHasMore(Boolean(supplierData?.hasNext));
       setSelectedSupplierId((current) => current && supplierList.some((supplier) => String(supplier.id) === String(current) && supplier.active)
         ? current : (supplierList.find((supplier) => supplier.active)?.id ? String(supplierList.find((supplier) => supplier.active).id) : ""));
-      setPurchaseOrders(orderList);
-      setOrderPage(Number(orderData?.number || 0));
-      setOrderHasMore(Boolean(orderData?.hasNext));
-
-      const pendingReceipt = pendingGoodsReceiptRecord.current;
-      const pendingReturn = pendingSupplierReturnRecord.current;
-      const pendingOrderId = pendingReceipt?.purchaseOrderId || pendingReturn?.purchaseOrderId;
-      if (pendingOrderId && !orderList.some((item) => Number(item.id) === pendingOrderId)) {
-        const pendingOrder = await apiRequest("/admin/procurement/purchase-orders/" + pendingOrderId);
-        setPurchaseOrders((current) => [pendingOrder, ...current.filter((item) => Number(item.id) !== pendingOrderId)]);
-        if (pendingReceipt && !receivingOrder) {
-          setReceivingOrder(pendingOrder);
-          setGoodsReceiptReason(pendingReceipt.payload.reason);
-          setGoodsReceiptQuantities(Object.fromEntries(pendingReceipt.payload.items.map((item) => [item.purchaseOrderItemId, String(item.quantity)])));
-          setGoodsReceiptRetry(true);
-        } else if (pendingReturn && !supplierReturnOrder) {
-          setSupplierReturnOrder(pendingOrder);
-          setSupplierReturnReason(pendingReturn.payload.reason);
-          setSupplierReturnQuantities(Object.fromEntries(pendingReturn.payload.items.map((item) => [item.purchaseOrderItemId, String(item.quantity)])));
-          setSupplierReturnRetry(true);
-        }
-      } else {
-        if (pendingReceipt && !receivingOrder) {
-          const order = orderList.find((item) => Number(item.id) === pendingReceipt.purchaseOrderId);
-          if (order) {
-            setReceivingOrder(order);
-            setGoodsReceiptReason(pendingReceipt.payload.reason);
-            setGoodsReceiptQuantities(Object.fromEntries(pendingReceipt.payload.items.map((item) => [item.purchaseOrderItemId, String(item.quantity)])));
-            setGoodsReceiptRetry(true);
-          }
-        }
-        if (pendingReturn && !supplierReturnOrder) {
-          const order = orderList.find((item) => Number(item.id) === pendingReturn.purchaseOrderId);
-          if (order) {
-            setSupplierReturnOrder(order);
-            setSupplierReturnReason(pendingReturn.payload.reason);
-            setSupplierReturnQuantities(Object.fromEntries(pendingReturn.payload.items.map((item) => [item.purchaseOrderItemId, String(item.quantity)])));
-            setSupplierReturnRetry(true);
-          }
-        }
-      }
     } catch (err) { onError(err.message); }
     finally { setProcurementLoading(false); }
   }, [onError]);
