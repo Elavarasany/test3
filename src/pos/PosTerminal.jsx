@@ -1766,6 +1766,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setDirectGrnPassword("");
       setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: directGrnForm.variantId, receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
       await onRefreshCatalog();
+      await loadDirectGoodsReceipts();
       onNotice("Goods receipt " + confirmed.receiptNumber + " confirmed. Accepted stock has been posted to inventory.");
     } catch (err) { onError(err.message); }
     finally { setDirectGrnSaving(false); }
