@@ -1858,79 +1858,50 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
   const updateVariantForm = (field, value) => setVariantForm((current) => ({ ...current, [field]: value }));
 
+  const updateProductSpec = (key, value) => setProductForm((current) => ({ ...current, specifications: { ...current.specifications, [key]: value } }));
+
   const createProduct = async (event) => {
     event.preventDefault();
     onError("");
     if (stockCountActive) { onError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!productForm.name.trim()) { onError("Product name is required."); return; }
-    if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) {
-      onError("Enter a valid selling price."); return;
-    }
-    const body = {
-      name: productForm.name.trim(),
-      category: productForm.category.trim() || null,
-      gender: productForm.gender.trim() || null,
-      description: productForm.description.trim() || null,
-      price: Number(productForm.price),
-      imageUrl: productForm.imageUrl.trim() || null,
-      stockQuantity: 0,
-      active: true,
-    };
+    if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
+    if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
+    const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
+    const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
+    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: true };
     setProductSaving(true);
     try {
-      const created = await apiRequest("/admin/products", {
-        method: "POST", body: JSON.stringify(body)
-      });
-      setProductForm({ name: "", category: "", gender: "", description: "", price: "", imageUrl: "" });
+      const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
+      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {} });
       await loadProducts();
-      if (created?.id) {
-        setSelectedProductId(String(created.id));
-        setVariants([]);
-        setSelectedVariantId("");
-      }
+      if (created?.id) { setSelectedProductId(String(created.id)); setVariants([]); setSelectedVariantId(""); }
       await onRefreshCatalog();
-      onNotice("Product created. Add a variant and receive stock for this POS location.");
-    } catch (err) {
-      onError(err.message || "Unable to create product.");
-    } finally {
-      setProductSaving(false);
-    }
+      onNotice("Product created. Create its size and colour variant separately, then receive stock for this POS location.");
+    } catch (err) { onError(err.message || "Unable to create product."); }
+    finally { setProductSaving(false); }
   };
 
   const createVariant = async (event) => {
     event.preventDefault();
     onError("");
     if (stockCountActive) { onError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!selectedProductId) { onError("Choose a product before creating a variant."); return; }
-    let attributes;
-    try {
-      attributes = variantForm.attributes.trim() ? JSON.parse(variantForm.attributes) : {};
-      if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) {
-        throw new Error("Attributes must be a JSON object.");
-      }
-    } catch (err) { onError(err.message || "Enter valid JSON attributes."); return; }
-    const body = {
-      sku: variantForm.sku.trim(),
-      barcode: variantForm.barcode.trim() || null,
-      variantName: variantForm.variantName.trim(),
-      attributes,
-      ...(variantForm.sellingPriceOverride.trim()
-        ? { sellingPriceOverride: Number(variantForm.sellingPriceOverride) } : {}),
-    };
+    if (!selectedProductId) { onError("Choose an existing product before creating a variant."); return; }
+    if (!variantForm.size || !variantForm.color.trim()) { onError("Choose a size and enter a colour."); return; }
+    const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+    const sku = "NMK-" + selectedProductId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
+    const variantName = variantForm.size + " / " + variantForm.color.trim();
+    const body = { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
     setVariantSaving(true);
     try {
-      const created = await apiRequest(`/admin/products/${selectedProductId}/variants`, {
-        method: "POST", body: JSON.stringify(body)
-      });
-      setVariantForm({ sku: "", barcode: "", variantName: "", attributes: '{"color":"Black","size":"Medium"}', sellingPriceOverride: "" });
+      const created = await apiRequest("/admin/products/" + selectedProductId + "/variants", { method: "POST", body: JSON.stringify(body) });
+      setVariantForm({ size: "", color: "" });
       await loadVariants(selectedProductId);
       if (created?.id) setSelectedVariantId(String(created.id));
       await onRefreshCatalog();
-      onNotice(`Variant ${created?.sku || body.sku} created.`);
-    } catch (err) { onError(err.message); }
+      onNotice("Variant " + (created?.variantName || variantName) + " created. Receive stock separately for this location.");
+    } catch (err) { onError(err.message || "Unable to create variant."); }
     finally { setVariantSaving(false); }
   };
-
   const receiveStock = async (event) => {
     event.preventDefault();
     onError("");
