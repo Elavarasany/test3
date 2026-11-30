@@ -601,7 +601,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries }) {
+function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, onOpenProcurementReports }) {
   const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
   useEffect(() => {
     const sectionIds = [
@@ -1926,10 +1926,11 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       <section id="inventory-procurement" className="pos-inventory-card pos-procurement-card">
         <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage suppliers, direct goods receipts, supplier invoices, payments and procurement reporting. No purchase orders are used.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
+          <button type="button" className="pos-button secondary compact" onClick={onOpenProcurementReports}>Procurement Reports</button>
         </div>
         <div className="pos-procurement-grid">
           <form className="pos-procurement-form" onSubmit={createSupplier}>
-            <h4>{supplierEditId ? "Edit supplier" : "Add supplier"}</h4>
+            <h4>Suppliers · {supplierEditId ? "Edit supplier" : "Register supplier"}</h4>
             <label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} required placeholder="Supplier business name" /></label>
             <div className="pos-inventory-fields">
               <label>Contact person<input value={supplierContact} onChange={(event) => setSupplierContact(event.target.value)} maxLength={120} placeholder="Optional" /></label>
@@ -2032,7 +2033,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           </div>
           <div className="pos-supplier-accounting-grid">
             <form className="pos-procurement-form" onSubmit={submitSupplierBill}>
-              <h5>Post supplier bill</h5>
+              <h5>Purchase Invoices · Post supplier invoice</h5>
               <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={Boolean(supplierBillPayload)} required>
                 <option value="">Choose supplier</option>
                 {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
@@ -2131,7 +2132,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             {supplierCreditNotePayload && <p className="pos-retry-note">A credit-note request is pending. Retry the exact same details to avoid duplicate credits.</p>}
           </form>}
           {supplierPaymentTarget && <form className="pos-supplier-payment-form" onSubmit={submitSupplierPayment}>
-            <h5>Record payment · {supplierPaymentTarget.invoiceNumber} · Outstanding {money(supplierPaymentTarget.outstandingAmount)}</h5>
+            <h5>Supplier Payments · Record payment · {supplierPaymentTarget.invoiceNumber} · Outstanding {money(supplierPaymentTarget.outstandingAmount)}</h5>
             <div className="pos-inventory-fields">
               <label>Payment amount (₹)<input type="number" min="0.01" max={supplierPaymentTarget.outstandingAmount} step="0.01" value={supplierPaymentAmount} onChange={(event) => setSupplierPaymentAmount(event.target.value)} disabled={Boolean(supplierPaymentPayload)} required /></label>
               <label>Method<select value={supplierPaymentMethod} onChange={(event) => setSupplierPaymentMethod(event.target.value)} disabled={Boolean(supplierPaymentPayload)}>
@@ -2162,6 +2163,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       </section>
 
       <div id="inventory-variants" className="pos-inventory-grid">
+        <section className="pos-inventory-card">
+          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Products & Stock</h3><p>Create and classify products and variants only in Admin → Products. Use stock adjustment here for verified corrections.</p></div></div>
+        </section>
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
           <form onSubmit={adjustStock} className="pos-inventory-form">
@@ -3989,7 +3993,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")} />
         ) : activeTab === "shift-history" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
