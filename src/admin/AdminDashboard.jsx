@@ -1805,6 +1805,7 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [modal, setModal] = useState(null); // null | { mode: "add" } | { mode: "edit", id }
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "" });
   const [variantSaving, setVariantSaving] = useState(false);
   const [variantError, setVariantError] = useState("");
   const [formError, setFormError] = useState("");
@@ -1875,13 +1876,14 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
   const openAdd = () => {
     setForm(EMPTY_PRODUCT);
+    setInitialVariant({ size: "", color: "" });
     setImageSuggestions([]);
     setFormError("");
-    setKeepDetails(false);
     setModal({ mode: "add" });
   };
 
   const openEdit = async (product) => {
+    setInitialVariant({ size: "", color: "" });
     setForm({
       version: product.version,
       name: product.name ?? "",
@@ -1974,6 +1976,10 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     }
 
     const isEdit = modal?.mode === "edit";
+    if (!isEdit && (!initialVariant.size || !initialVariant.color.trim())) {
+      setFormError("Enter the first variant size and colour before creating the product.");
+      return;
+    }
     setSaving(true);
     setFormError("");
     try {
@@ -1988,9 +1994,21 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       } else {
         const savedProduct = await api.postJson(ENDPOINTS.products, buildProductPayload(form), null, "Unable to create product");
         if (!savedProduct) return;
+        if (!savedProduct.id) throw new Error("Product was created, but the server did not return its ID. Reopen the product and create its first variant.");
+        const variantName = `${initialVariant.size} / ${initialVariant.color.trim()}`;
+        const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+        const sku = `NMK-${savedProduct.id}-${slug(initialVariant.size)}-${slug(initialVariant.color)}-${Date.now()}`.slice(0, 100);
+        try {
+          const createdVariant = await api.postJson(`${API_BASE_URL}/admin/products/${savedProduct.id}/variants`, { sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }, null, "Unable to create the first variant");
+          if (!createdVariant) return;
+        } catch (variantError) {
+          await onReload();
+          throw new Error(`Product was created, but its first variant failed: ${variantError.message}. Use Create Variant to add it.`);
+        }
       }
       closeModal();
-      onNotice(isEdit ? "Product details saved." : "Product created. Add variants separately, then receive stock for the required location.");
+      setInitialVariant({ size: "", color: "" });
+      onNotice(isEdit ? "Product details saved." : "Product and its first size/colour variant created. Receive stock separately for the required location.");
       await onReload();
     } catch (err) {
       setFormError(err.message);
@@ -2428,6 +2446,21 @@ const handleProductCsvImport = async (e) => {
                   onChange={(value) => handleSpecChange(field.key, value)}
                 />
               ))}
+
+              {modal.mode === "add" && (
+                <section className="admin-form-group admin-form-full" aria-labelledby="initial-variant-title">
+                  <strong id="initial-variant-title">First variant (required)</strong>
+                  <small style={{ display: "block", color: "#64748b", margin: "4px 0 12px" }}>Every new product needs one size and colour variant before it can be stocked or sold.</small>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                    <FormGroup id="initial-variant-size" label="Size" required>
+                      <select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={saving}><option value="">Select size</option>{VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}</select>
+                    </FormGroup>
+                    <FormGroup id="initial-variant-color" label="Colour" required>
+                      <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
+                    </FormGroup>
+                  </div>
+                </section>
+              )}
 
               <FormGroup id="product-price" label="Price (₹)" required>
                 <input
