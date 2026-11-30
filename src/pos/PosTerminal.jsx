@@ -1589,8 +1589,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setVariantsLoading(false); }
   }, [onError]);
 
-  useEffect(() => { loadProducts(); }, [loadProducts]);
-  useEffect(() => { if (selectedProductId) loadVariants(selectedProductId); else setVariants([]); }, [selectedProductId, loadVariants]);
+  useEffect(() => {
+    if (staffRole === "ADMIN" || staffRole === "MANAGER") loadProducts();
+    else { setProducts([]); setSelectedProductId(""); setVariants([]); setSelectedVariantId(""); }
+  }, [loadProducts, staffRole]);
+  useEffect(() => {
+    if ((staffRole === "ADMIN" || staffRole === "MANAGER") && selectedProductId) loadVariants(selectedProductId);
+    else setVariants([]);
+  }, [selectedProductId, loadVariants, staffRole]);
   useEffect(() => { loadStockCount(); }, [loadStockCount]);
   useEffect(() => { loadLowStock(); }, [loadLowStock]);
   useEffect(() => { loadMovementHistory(0); }, [loadMovementHistory]);
@@ -2397,6 +2403,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       </section>
 
       <div id="inventory-variants" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-grid">
+        {(staffRole === "ADMIN" || staffRole === "MANAGER") && <>
         <section className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Create product</h3><p>Add a shared catalogue product here. New products start with zero stock; stock is recorded separately against the selected location.</p></div></div>
           <form onSubmit={createProduct} className="pos-inventory-form">
@@ -2435,6 +2442,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </button>
           </form>
         </section>
+        </>}
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
           <form onSubmit={adjustStock} className="pos-inventory-form">
