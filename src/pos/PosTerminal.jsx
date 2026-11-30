@@ -869,6 +869,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     return () => observer.disconnect();
   }, [staffRole]);
   const [products, setProducts] = useState([]);
+  const [inventoryBalances, setInventoryBalances] = useState([]);
+  const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
   const [productSearch, setProductSearch] = useState("");
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
@@ -1835,6 +1837,28 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setProductsLoading(false); }
   }, [onError]);
 
+  const loadInventoryBalances = useCallback(async () => {
+    if (!locationId) {
+      setInventoryBalances([]);
+      return;
+    }
+    setInventoryBalancesLoading(true);
+    try {
+      const data = await apiRequest(
+        `/admin/inventory/balances?locationId=${encodeURIComponent(locationId)}`
+      );
+      setInventoryBalances(Array.isArray(data) ? data : []);
+    } catch (err) {
+      onError(err.message || "Unable to load inventory stock balances.");
+    } finally {
+      setInventoryBalancesLoading(false);
+    }
+  }, [locationId, onError]);
+
+  const getProductOnHandStock = (productId) => inventoryBalances
+    .filter((balance) => String(balance.productId) === String(productId))
+    .reduce((total, balance) => total + Number(balance.onHandQuantity || 0), 0);
+
   const filteredProducts = products.filter((product) => {
     const query = productSearch.trim().toLowerCase();
     if (!query) return true;
@@ -1943,6 +1967,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     window.addEventListener("nmk:pos-products-updated", refresh);
     return () => window.removeEventListener("nmk:pos-products-updated", refresh);
   }, [loadProducts]);
+  useEffect(() => {
+    if (staffRole === "ADMIN" || staffRole === "MANAGER") loadInventoryBalances();
+    else setInventoryBalances([]);
+  }, [loadInventoryBalances, staffRole]);
   useEffect(() => {
     if (staffRole === "ADMIN" || staffRole === "MANAGER") loadProducts();
     else { setProducts([]); setSelectedProductId(""); setVariants([]); setSelectedVariantId(""); }
@@ -2763,7 +2791,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
-            <button type="button" className="pos-button secondary compact" onClick={loadProducts} disabled={productsLoading}><RefreshCw size={14} /> Refresh</button>
+            <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); }} disabled={productsLoading || inventoryBalancesLoading}><RefreshCw size={14} /> Refresh</button>
             <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
           </div>
         </div>
@@ -2771,9 +2799,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
         </div>
         {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
-          <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
             {filteredProducts.map((product) => <tr key={product.id}>
-              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
+              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : getProductOnHandStock(product.id)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
