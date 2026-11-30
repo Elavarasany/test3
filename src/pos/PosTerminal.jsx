@@ -645,6 +645,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directReturnReason, setDirectReturnReason] = useState("Supplier return");
   const [directReturnPassword, setDirectReturnPassword] = useState("");
   const [directReturnSaving, setDirectReturnSaving] = useState(false);
+  const directReturnPendingRef = useRef(readPendingOperation("nmk.pos.pending-direct-return.v1", payload =>
+    Boolean(payload?.idempotencyKey && payload?.directGoodsReceiptId && Array.isArray(payload.items) && payload.items.length)));
+  const [directReturnPendingPayload, setDirectReturnPendingPayload] = useState(directReturnPendingRef.current);
   const [directSupplierReturns, setDirectSupplierReturns] = useState([]);
   const [directSupplierReturnsLoading, setDirectSupplierReturnsLoading] = useState(false);
   const [procurementReportFrom, setProcurementReportFrom] = useState(() => {
@@ -1724,6 +1727,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
 
   useEffect(() => { loadDirectGoodsReceipts(); loadDirectSupplierReturns(); }, [loadDirectGoodsReceipts, loadDirectSupplierReturns]);
   useEffect(() => {
+    const pending = directReturnPendingPayload;
+    if (pending?.directGoodsReceiptId && !selectedDirectReceipt) {
+      apiRequest("/admin/procurement/direct-receipts/" + pending.directGoodsReceiptId)
+        .then(setSelectedDirectReceipt).catch(err => onError(err.message));
+    }
+  }, [directReturnPendingPayload, selectedDirectReceipt, onError]);
+  useEffect(() => {
     const payload = directGrnPendingPayload;
     const item = payload?.items?.[0];
     if (payload && item) setDirectGrnForm(v => ({ ...v, supplierId: String(payload.supplierId), variantId: String(item.variantId),
@@ -1735,42 +1745,35 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
 
   const submitDirectSupplierReturn = async (event) => {
     event.preventDefault();
-    if (!selectedDirectReceipt?.id) return;
-    const items = (selectedDirectReceipt.items || [])
-      .filter(item => Number(directReturnQuantities[item.variantId] || 0) > 0)
-      .map(item => ({ variantId: Number(item.variantId), quantity: Number(directReturnQuantities[item.variantId]) }));
-    if (!items.length || items.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)) {
-      onError("Enter at least one positive whole-number return quantity."); return;
+    if (!selectedDirectReceipt?.id && !directReturnPendingRef.current) return;
+    let payload = directReturnPendingRef.current;
+    if (!payload) {
+      const items = (selectedDirectReceipt.items || [])
+        .filter(item => Number(directReturnQuantities[item.variantId] || 0) > 0)
+        .map(item => ({ variantId: Number(item.variantId), quantity: Number(directReturnQuantities[item.variantId]) }));
+      if (!items.length || items.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)) {
+        onError("Enter at least one positive whole-number return quantity."); return;
+      }
+      payload = { directGoodsReceiptId: selectedDirectReceipt.id, reason: directReturnReason.trim(),
+        idempotencyKey: newIdempotencyKey(), items };
+      directReturnPendingRef.current = payload;
+      setDirectReturnPendingPayload(payload);
+      savePendingOperation("nmk.pos.pending-direct-return.v1", payload);
     }
     setDirectReturnSaving(true);
     try {
       const token = await authorizePosAction("SUPPLIER_RETURN", directReturnPassword);
       const result = await apiRequest("/admin/procurement/direct-returns", {
-        method: "POST",
-        headers: { "X-Admin-Action-Authorization": token },
-        body: JSON.stringify({ directGoodsReceiptId: selectedDirectReceipt.id, reason: directReturnReason.trim(),
-          idempotencyKey: newIdempotencyKey(), items })
+        method: "POST", headers: { "X-Admin-Action-Authorization": token }, body: JSON.stringify(payload)
       });
+      directReturnPendingRef.current = null; setDirectReturnPendingPayload(null);
+      sessionStorage.removeItem("nmk.pos.pending-direct-return.v1");
       setSelectedDirectReceipt(null); setDirectReturnQuantities({}); setDirectReturnPassword("");
       await loadDirectGoodsReceipts(); await loadDirectSupplierReturns(); await onRefreshCatalog();
       onNotice("Supplier return " + result.returnNumber + " recorded. Returned quantities were removed from available stock.");
-    } catch (err) { onError(err.message); }
-    finally { setDirectReturnSaving(false); }
-  };
-
-  const cancelDirectGoodsReceiptDraft = async () => {
-    if (!directGrnDraft?.id) return;
-    setDirectGrnSaving(true);
-    try {
-      const token = await authorizePosAction("GOODS_RECEIPT", directGrnPassword);
-      await apiRequest("/admin/procurement/direct-receipts/" + directGrnDraft.id + "/cancel", {
-        method: "POST", headers: { "X-Admin-Action-Authorization": token }
-      });
-      setDirectGrnDraft(null); setDirectGrnPassword("");
-      await loadDirectGoodsReceipts();
-      onNotice("Goods receipt draft cancelled. No stock was changed.");
-    } catch (err) { onError(err.message); }
-    finally { setDirectGrnSaving(false); }
+    } catch (err) {
+      onError(err.message + " Retry the exact same supplier return; its idempotency key is retained.");
+    } finally { setDirectReturnSaving(false); }
   };
 
   const submitDirectGoodsReceipt = async (event) => {
