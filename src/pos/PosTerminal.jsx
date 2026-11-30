@@ -1746,7 +1746,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
       missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
       reason: payload.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
-    setDirectGrnExtraItems((payload.items || []).slice(1).map(item => ({
+    setDirectGrnExtraItems((payload?.items || []).slice(1).map(item => ({
       variantId: String(item.variantId), expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
       acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
       missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
