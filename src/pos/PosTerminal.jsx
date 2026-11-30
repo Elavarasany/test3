@@ -632,6 +632,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
   const [directGrnPassword, setDirectGrnPassword] = useState("");
   const [directGrnSaving, setDirectGrnSaving] = useState(false);
+  const [directGoodsReceipts, setDirectGoodsReceipts] = useState([]);
+  const [directGoodsReceiptsLoading, setDirectGoodsReceiptsLoading] = useState(false);
+  const [selectedDirectReceipt, setSelectedDirectReceipt] = useState(null);
   const [quantity, setQuantity] = useState("1");
   const [reason, setReason] = useState("Supplier stock receipt");
   const [receiptSaving, setReceiptSaving] = useState(false);
