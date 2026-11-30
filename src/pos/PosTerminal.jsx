@@ -1118,6 +1118,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
   const createSupplier = async (event) => {
     event.preventDefault();
     if (!supplierName.trim()) { onError("Supplier name is required."); return; }
+    const wasEditing = Boolean(supplierEditId);
     setProcurementSaving(true);
     onError("");
     try {
@@ -1143,7 +1144,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setSupplierName(""); setSupplierContact(""); setSupplierPhone(""); setSupplierEmail(""); setSupplierAddress(""); setSupplierGstin(""); setSupplierPaymentTerms(""); setSupplierBankName(""); setSupplierBankAccountName(""); setSupplierBankAccountNumber(""); setSupplierBankIfsc(""); setSupplierNotes("");
       await loadProcurement();
       setSelectedSupplierId(String(created.id));
-      onNotice(`Supplier ${created.name} ${supplierEditId ? "updated" : "created"}.`);
+      onNotice(`Supplier ${created.name} ${wasEditing ? "updated" : "created"}.`);
     } catch (err) { onError(err.message); }
     finally { setProcurementSaving(false); }
   };
