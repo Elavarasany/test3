@@ -1883,7 +1883,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         }
       } catch (variantError) {
         await loadProducts();
-        throw new Error("Product was created, but its first variant failed: " + variantError.message + ". Use Create Product Variant to add it.");
+        throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. If the variant exists, use the POS Stock Receipt section to add its stock. " + variantError.message);
       }
       setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", specifications: {} });
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
@@ -1913,11 +1913,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     setVariantSaving(true);
     try {
       const created = await apiRequest("/admin/products/" + selectedProductId + "/variants", { method: "POST", body: JSON.stringify(body) });
-      if (Number(variantForm.stockQuantity) > 0) {
-        const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", receiptPassword);
-        await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during variant creation" }) });
-      }
+      if (created?.id) setSelectedVariantId(String(created.id));
+      await loadVariants(selectedProductId);
       setVariantForm({ size: "", color: "", stockQuantity: "0" });
+      if (Number(variantForm.stockQuantity) > 0) {
+        try {
+          const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", receiptPassword);
+          await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during variant creation" }) });
+        } catch (stockError) {
+          throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; use the Stock Receipt section to add stock. ${stockError.message}`);
+        }
+      }
       setReceiptPassword("");
       await loadVariants(selectedProductId);
       if (created?.id) setSelectedVariantId(String(created.id));
