@@ -367,7 +367,7 @@ const PRODUCT_SPECIFICATION_CSV_KEYS = [
 // Multiple values in one cell (lens features, for example) are separated by this
 const CSV_LIST_SEPARATOR = "; ";
 
-const PRODUCT_CSV_REQUIRED = ["category", "gender", "price", "stockQuantity"];
+const PRODUCT_CSV_REQUIRED = ["category", "gender", "price"];
 
 const EMPTY_PRODUCT = {
   gender: "",
@@ -1686,7 +1686,7 @@ function CsvColumnsGuide() {
     { name: "category", note: "Required. Must match a category exactly, for example Eyeglasses or Contact Lenses." },
     { name: "gender", note: "Required. Men, Women, Unisex or Kids." },
     { name: "price", note: "Required. Number in rupees, for example 1299." },
-    { name: "stockQuantity", note: "Required. Whole number, 0 or more." },
+    { name: "stockQuantity", note: "Not used. Stock is managed per variant and location in Inventory after the product's variants are created." },
     { name: "active", note: "Yes or No. Blank keeps the current value, or Yes for a new product." },
     { name: "imageUrl", note: "Optional. Full https:// link to the product image." },
     { name: "description", note: "Optional. Text may contain commas and quotes." },
