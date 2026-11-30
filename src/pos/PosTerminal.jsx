@@ -873,6 +873,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
+  const [productEditVariants, setProductEditVariants] = useState([]);
+  const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
+  const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
+  const [productEditStockDelta, setProductEditStockDelta] = useState("");
+  const [productEditStockReason, setProductEditStockReason] = useState("POS inventory correction");
+  const [productEditStockPassword, setProductEditStockPassword] = useState("");
+  const [productEditStockSaving, setProductEditStockSaving] = useState(false);
   const [productsLoading, setProductsLoading] = useState(true);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [productSaving, setProductSaving] = useState(false);
@@ -1840,6 +1847,72 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     ].some((value) => String(value ?? "").toLowerCase().includes(query));
   });
 
+  const openProductEditor = async (product) => {
+    setProductEditTarget(product);
+    setProductEditForm({
+      name: product.name || "", category: product.category || "",
+      gender: product.gender || "", description: product.description || "",
+      price: String(product.price ?? ""), active: product.active !== false,
+    });
+    setProductEditVariants([]);
+    setProductEditStockVariantId("");
+    setProductEditStockDelta("");
+    setProductEditStockReason("POS inventory correction");
+    setProductEditStockPassword("");
+    if (!product?.id) return;
+    setProductEditVariantsLoading(true);
+    try {
+      const data = await apiRequest(`/admin/products/${product.id}/variants`);
+      const activeVariants = (Array.isArray(data) ? data : []).filter((variant) => variant.active !== false);
+      setProductEditVariants(activeVariants);
+      setProductEditStockVariantId(activeVariants[0]?.id ? String(activeVariants[0].id) : "");
+    } catch (err) {
+      onError(err.message || "Unable to load product variants for stock editing.");
+    } finally {
+      setProductEditVariantsLoading(false);
+    }
+  };
+
+  const adjustProductEditStock = async (event) => {
+    event.preventDefault();
+    onError("");
+    if (!productEditTarget?.id) { onError("Choose a product first."); return; }
+    if (stockCountActive) { onError("Cancel or post the active stock count before adjusting inventory."); return; }
+    if (!locationId) { onError("Choose an active POS inventory location first."); return; }
+    if (!productEditStockVariantId) { onError("Choose a product variant."); return; }
+    const quantityDelta = Number(productEditStockDelta);
+    if (!Number.isInteger(quantityDelta) || quantityDelta === 0 || Math.abs(quantityDelta) > 1000000) {
+      onError("Enter a non-zero whole-number stock adjustment. Use a positive number to add stock or a negative number to remove stock.");
+      return;
+    }
+    if (!productEditStockReason.trim()) { onError("Enter a reason for this stock adjustment."); return; }
+    if (!productEditStockPassword.trim()) { onError("Enter your staff password to authorize the stock adjustment."); return; }
+
+    setProductEditStockSaving(true);
+    try {
+      const authorizationToken = await authorizePosAction("INVENTORY_ADJUSTMENT", productEditStockPassword);
+      const result = await apiRequest("/admin/inventory/adjust", {
+        method: "POST",
+        headers: { "X-Admin-Action-Authorization": authorizationToken },
+        body: JSON.stringify({
+          locationId: Number(locationId),
+          variantId: Number(productEditStockVariantId),
+          quantityDelta,
+          idempotencyKey: newIdempotencyKey(),
+          reason: productEditStockReason.trim(),
+        }),
+      });
+      setProductEditStockDelta("");
+      setProductEditStockPassword("");
+      await onRefreshCatalog();
+      onNotice(`Stock adjusted. On hand: ${result.onHandQuantity}; available: ${result.availableQuantity}.`);
+    } catch (err) {
+      onError(err.message || "Unable to adjust product stock.");
+    } finally {
+      setProductEditStockSaving(false);
+    }
+  };
+
   const deleteProduct = async (product) => {
     if (!product?.id || !window.confirm(`Delete "${product.name || "this product"}" from the product catalogue? This may deactivate it while retaining inventory and sales history.`)) return;
     try {
@@ -2703,7 +2776,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
-                <button type="button" className="pos-button secondary compact" onClick={() => { setProductEditTarget(product); setProductEditForm({ name: product.name || "", category: product.category || "", gender: product.gender || "", description: product.description || "", price: String(product.price ?? ""), active: product.active !== false }); }}>Edit</button>
+                <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
                 <button type="button" className="pos-button danger compact" onClick={() => deleteProduct(product)} disabled={stockCountActive}>Delete</button>
               </div></td>
             </tr>)}
@@ -2724,6 +2797,35 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
             <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
+          <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
+            <h3>Adjust variant stock</h3>
+            <p>Stock changes are recorded as inventory adjustments. Enter a positive quantity to add stock or a negative quantity to remove stock. A staff password is required for every adjustment.</p>
+            {stockCountActive && <p className="pos-return-warning">Stock editing is locked while a physical stock count is active.</p>}
+            <form onSubmit={adjustProductEditStock}>
+              <div className="pos-inventory-fields">
+                <label>Variant
+                  <select value={productEditStockVariantId} onChange={(event) => setProductEditStockVariantId(event.target.value)} disabled={productEditStockSaving || productEditVariantsLoading || stockCountActive} required>
+                    <option value="">{productEditVariantsLoading ? "Loading variants…" : "Select variant"}</option>
+                    {productEditVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName || variant.sku || `Variant #${variant.id}`}{variant.sku ? ` · ${variant.sku}` : ""}</option>)}
+                  </select>
+                </label>
+                <label>Stock change (+ add / − remove)
+                  <input type="number" step="1" min="-1000000" max="1000000" value={productEditStockDelta} onChange={(event) => setProductEditStockDelta(event.target.value)} placeholder="e.g. 5 or -2" disabled={productEditStockSaving || stockCountActive} required />
+                </label>
+              </div>
+              <label>Reason
+                <input value={productEditStockReason} onChange={(event) => setProductEditStockReason(event.target.value)} maxLength={500} required disabled={productEditStockSaving || stockCountActive} />
+              </label>
+              <label>Staff password
+                <input type="password" autoComplete="current-password" value={productEditStockPassword} onChange={(event) => setProductEditStockPassword(event.target.value)} placeholder="Password required for stock changes" required disabled={productEditStockSaving || stockCountActive} />
+              </label>
+              <div className="pos-modal-actions">
+                <button type="submit" className="pos-button primary" disabled={productEditStockSaving || stockCountActive || productEditVariantsLoading || !productEditStockVariantId || !productEditStockDelta || !productEditStockPassword.trim()}>
+                  {productEditStockSaving ? "Adjusting stock…" : "Confirm stock adjustment"}
+                </button>
+              </div>
+            </form>
+          </div>
         </section>
       </div>}
       {purchaseOrderSubmitTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
