@@ -1690,7 +1690,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setDirectProcurementReport(report);
     } catch (err) { onError(err.message); }
     finally { setDirectProcurementReportLoading(false); }
-  }, [locationId, procurementReportFrom, procurementReportTo]);
+  }, [locationId, procurementReportFrom, procurementReportTo, onError]);
 
   const loadDirectSupplierReturns = useCallback(async () => {
     if (!locationId) { setDirectSupplierReturns([]); return; }
@@ -1700,7 +1700,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setDirectSupplierReturns(Array.isArray(rows) ? rows : []);
     } catch (err) { onError(err.message); }
     finally { setDirectSupplierReturnsLoading(false); }
-  }, [locationId]);
+  }, [locationId, onError]);
 
   const loadDirectGoodsReceipts = useCallback(async () => {
     if (!locationId) { setDirectGoodsReceipts([]); return; }
@@ -1710,7 +1710,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       setDirectGoodsReceipts(Array.isArray(rows) ? rows : []);
     } catch (err) { onError(err.message); }
     finally { setDirectGoodsReceiptsLoading(false); }
-  }, [locationId]);
+  }, [locationId, onError]);
 
   const openDirectGoodsReceipt = async (receiptId) => {
     try {
