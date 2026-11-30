@@ -2047,7 +2047,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         if (item.color.trim()) attributes.color = item.color.trim();
         const variantName = [size, item.color.trim()].filter(Boolean).join(" / ") || "Standard";
         const sku = item.sku.trim() || `NMK-${productId}-${Date.now()}-${index + 1}`;
-        await api.postJson(
+        const createdVariant = await api.postJson(
           `${API_BASE_URL}/admin/products/${productId}/variants`,
           {
             sku,
@@ -2059,6 +2059,9 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           null,
           `Unable to create variant ${variantName}`
         );
+        // A null result means the API hook ended the session (401). Do not
+        // count an uncreated variant as saved or show a false success state.
+        if (!createdVariant) return;
         createdVariantsCount += 1;
       }
 
