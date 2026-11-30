@@ -630,6 +630,10 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     sku: "", barcode: "", variantName: "", attributes: '{"color":"Black","size":"Medium"}', sellingPriceOverride: ""
   });
   const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+  const [directGrnDraft, setDirectGrnDraft] = useState(null);
+  const [directGrnPassword, setDirectGrnPassword] = useState("");
+  const [directGrnSaving, setDirectGrnSaving] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [reason, setReason] = useState("Supplier stock receipt");
   const [receiptSaving, setReceiptSaving] = useState(false);
@@ -1684,6 +1688,46 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
     } finally { setReceiptSaving(false); }
   };
 
+  const submitDirectGoodsReceipt = async (event) => {
+    event.preventDefault();
+    onError("");
+    if (stockCountActive) { onError("Inventory is frozen while a physical stock count is active."); return; }
+    if (!directGrnDraft) {
+      const f = directGrnForm;
+      const received = Number(f.receivedQuantity), accepted = Number(f.acceptedQuantity), damaged = Number(f.damagedQuantity), missing = Number(f.missingQuantity);
+      if (!locationId || !f.supplierId || !f.variantId) { onError("Choose a store, supplier and Admin catalogue variant."); return; }
+      if (![received, accepted, damaged, missing].every(Number.isInteger) || received < 1 || accepted < 0 || damaged < 0 || missing < 0 || received !== accepted + damaged + missing) {
+        onError("Received quantity must equal accepted + damaged + missing, using whole numbers."); return;
+      }
+      if (!f.reason.trim()) { onError("A receipt reason is required."); return; }
+      setDirectGrnSaving(true);
+      try {
+        const draft = await apiRequest("/admin/procurement/direct-receipts", { method: "POST", body: JSON.stringify({
+          supplierId: Number(f.supplierId), locationId: Number(locationId), reason: f.reason.trim(),
+          idempotencyKey: newIdempotencyKey(), items: [{ variantId: Number(f.variantId), receivedQuantity: received,
+            acceptedQuantity: accepted, damagedQuantity: damaged, missingQuantity: missing, unitCost: Number(f.unitCost || 0),
+            batchNumber: f.batchNumber.trim() || null, serialNumber: f.serialNumber.trim() || null }]
+        })});
+        setDirectGrnDraft(draft);
+        onNotice("Goods receipt draft created. Confirm it to post accepted stock.");
+        setDirectGrnSaving(false);
+      } catch (err) { onError(err.message); setDirectGrnSaving(false); return; }
+    }
+    setDirectGrnSaving(true);
+    try {
+      const token = await authorizePosAction("GOODS_RECEIPT", directGrnPassword);
+      const confirmed = await apiRequest("/admin/procurement/direct-receipts/" + directGrnDraft.id + "/confirm", {
+        method: "POST", headers: { "X-Admin-Action-Authorization": token }
+      });
+      setDirectGrnDraft(null);
+      setDirectGrnPassword("");
+      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: directGrnForm.variantId, receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+      await onRefreshCatalog();
+      onNotice("Goods receipt " + confirmed.receiptNumber + " confirmed. Accepted stock has been posted to inventory.");
+    } catch (err) { onError(err.message); }
+    finally { setDirectGrnSaving(false); }
+  };
+
   const adjustStock = async (event) => {
     event.preventDefault();
     onError("");
@@ -1746,9 +1790,9 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
                 <div className="pos-inventory-subnav-inner">
                   {[
                     { id: "inventory-stock-count", label: "Physical stock count", icon: ClipboardCheck },
-                    { id: "inventory-procurement", label: "Supplier procurement", icon: Truck },
+                    { id: "inventory-procurement", label: "Supplier Management", icon: Truck },
                     ...(staffRole === "ADMIN" ? [{ id: "inventory-payables", label: "Accounts payable", icon: CreditCard }] : []),
-                    { id: "inventory-variants", label: "Create variant & Receive", icon: Plus },
+                    { id: "inventory-variants", label: "Products & Stock", icon: Package },
                     { id: "inventory-adjustment", label: "Stock adjustment", icon: FileText },
                     { id: "inventory-current-stock", label: "Current stock by variant", icon: Package },
                     { id: "inventory-movements", label: "Stock movement history", icon: History },
@@ -1837,7 +1881,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
       </section>
 
       <section id="inventory-procurement" className="pos-inventory-card pos-procurement-card">
-        <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier procurement</h3><p>Create purchase orders, receive partial deliveries and return goods to suppliers with stock ledger references.</p></div>
+        <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage suppliers, direct goods receipts, supplier invoices, payments and procurement reporting. No purchase orders are used.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
         </div>
         <div className="pos-procurement-grid">
@@ -1853,30 +1897,7 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
             <button type="submit" className="pos-button secondary" disabled={procurementSaving}>{procurementSaving ? "Saving…" : "Save supplier"}</button>
           </form>
 
-          <form className="pos-procurement-form" onSubmit={createPurchaseOrder}>
-            <h4>Create purchase order</h4>
-            <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={purchaseOrderRetry} required>
-              <option value="">Choose active supplier</option>
-              {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
-            </select></label>
-            {supplierHasMore && <button type="button" className="pos-button secondary compact" onClick={loadMoreSuppliers} disabled={procurementMoreLoading || purchaseOrderRetry}>{procurementMoreLoading ? "Loading…" : "Load more suppliers"}</button>}
-            <label>Order notes<input value={purchaseOrderNotes} onChange={(event) => setPurchaseOrderNotes(event.target.value)} maxLength={500} placeholder="Optional delivery or reference notes" disabled={purchaseOrderRetry} /></label>
-            <div className="pos-po-lines">
-              {purchaseOrderItems.map((item, index) => <div className="pos-po-line" key={index}>
-                <label>Variant<select value={item.variantId} onChange={(event) => setPurchaseOrderItems((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, variantId: event.target.value } : line))} disabled={purchaseOrderRetry} required>
-                  <option value="">Select SKU</option>
-                  {procurementVariants.map((variant) => <option key={variant.variantId} value={variant.variantId}>{variant.productName} · {variant.variantName} · {variant.sku}</option>)}
-                </select></label>
-                <label>Qty<input type="number" min="1" step="1" value={item.orderedQuantity} onChange={(event) => setPurchaseOrderItems((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, orderedQuantity: event.target.value } : line))} disabled={purchaseOrderRetry} required /></label>
-                <label>Unit cost (₹)<input type="number" min="0.01" step="0.01" value={item.unitCost} onChange={(event) => setPurchaseOrderItems((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, unitCost: event.target.value } : line))} disabled={purchaseOrderRetry} required /></label>
-                <button type="button" className="pos-remove-button" onClick={() => setPurchaseOrderItems((current) => current.filter((_, lineIndex) => lineIndex !== index))} disabled={purchaseOrderItems.length <= 1 || purchaseOrderRetry} aria-label="Remove purchase order line"><X size={15} /></button>
-              </div>)}
-            </div>
-            <div className="pos-procurement-form-actions">
-              <button type="button" className="pos-button secondary compact" onClick={() => setPurchaseOrderItems((current) => [...current, { variantId: "", orderedQuantity: "1", unitCost: "" }])} disabled={purchaseOrderRetry}>Add line</button>
-              <button type="submit" className="pos-button primary" disabled={procurementSaving || !selectedSupplierId || !locationId}>{procurementSaving ? "Creating…" : purchaseOrderRetry ? "Retry same draft PO" : "Create draft PO"}</button>
-            </div>
-          </form>
+
         </div>
 
         {staffRole === "ADMIN" && <section id="inventory-payables" className="pos-supplier-accounting">
@@ -2007,94 +2028,39 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
           </section>}
           <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Supplier credit notes can be recorded against unpaid bill balances; unallocated supplier credits on fully paid bills and bank-statement reconciliation are not yet supported.</p>
         </section>}
-        <div className="pos-procurement-orders">
-          <div className="pos-panel-heading"><div><h4>Purchase orders</h4><p>Orders for the selected store location.</p></div></div>
-          {procurementLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading purchase orders…</span></div>
-            : purchaseOrders.filter((order) => String(order.locationId) === String(locationId)).length === 0
-              ? <div className="pos-empty-state"><Truck /><strong>No purchase orders yet</strong><span>Create a supplier and draft order above.</span></div>
-              : purchaseOrders.filter((order) => String(order.locationId) === String(locationId)).map((order) => (
-                <article className="pos-po-card" key={order.id}>
-                  <div className="pos-po-card-heading">
-                    <div><strong>{order.orderNumber}</strong><span>{order.supplierName} · {order.locationName}</span></div>
-                    <div><span className={`pos-po-status ${order.status.toLowerCase().replaceAll("_", "-")}`}>{order.status.replaceAll("_", " ")}</span><strong>{money(order.subtotal)}</strong></div>
-                  </div>
-                  <details className="pos-po-details">
-                    <summary>{order.items.length} SKU lines · View quantities</summary>
-                    <div className="pos-po-detail-lines">{order.items.map((item) => <div key={item.id}>
-                      <span><strong>{item.productName}</strong><small>{item.variantName} · {item.sku}</small></span>
-                      <span>Ordered {item.orderedQuantity}</span><span>Received {item.receivedQuantity}</span><span>Returned {item.returnedQuantity}</span>
-                    </div>)}</div>
-                  </details>
-                  <div className="pos-po-actions">
-                    {order.status === "DRAFT" && <button type="button" className="pos-button secondary compact" onClick={() => openPurchaseOrderSubmit(order)} disabled={procurementSaving}>Submit order</button>}
-                    {["ORDERED", "PARTIALLY_RECEIVED"].includes(order.status) && <button type="button" className="pos-button primary compact" onClick={() => openGoodsReceipt(order)} disabled={stockCountActive}>Receive goods</button>}
-                    {["PARTIALLY_RECEIVED", "RECEIVED"].includes(order.status) && order.items.some((item) => item.receivedQuantity > item.returnedQuantity) &&
-                      <button type="button" className="pos-button secondary compact" onClick={() => openSupplierReturn(order)} disabled={stockCountActive}>Return to supplier</button>}
-                  </div>
-                  <ProcurementHistory purchaseOrderId={order.id} />
-                </article>
-              ))}
-          {orderHasMore && <div className="pos-procurement-history-actions">
-            <button type="button" className="pos-button secondary compact" onClick={loadMorePurchaseOrders} disabled={procurementMoreLoading}>
-              {procurementMoreLoading ? "Loading…" : "Load more purchase orders"}
-            </button>
-          </div>}
-        </div>
+
       </section>
 
       <div id="inventory-variants" className="pos-inventory-grid">
         <section className="pos-inventory-card">
-          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Create product variant</h3><p>Each sellable colour/size combination needs its own SKU.</p></div></div>
-          <form onSubmit={createVariant} className="pos-inventory-form">
-            <label>Product
-              <select value={selectedProductId} onChange={(e) => setSelectedProductId(e.target.value)} disabled={productsLoading || receiptRetry} required>
-                {products.length ? products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>) : <option value="">No active products</option>}
-              </select>
-            </label>
+          <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Products & stock receiving</h3><p>Product classification and variant creation are managed only in Admin → Products. Select an existing active variant here.</p></div></div>
+          <form onSubmit={submitDirectGoodsReceipt} className="pos-inventory-form">
+            <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft) || procurementLoading} required>
+              <option value="">Choose supplier</option>{suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select></label>
+            <label>Admin product / variant / SKU<select value={directGrnForm.variantId} onChange={(e) => setDirectGrnForm(v => ({ ...v, variantId: e.target.value }))} disabled={Boolean(directGrnDraft)} required>
+              <option value="">Choose existing catalogue variant</option>{procurementVariants.filter(v => v.active !== false).map(v => <option key={v.variantId} value={v.variantId}>{v.productName} — {v.variantName || v.sku} · {v.sku}</option>)}
+            </select></label>
             <div className="pos-inventory-fields">
-              <label>Variant name<input value={variantForm.variantName} onChange={(e) => updateVariantForm("variantName", e.target.value)} placeholder="Black - Medium" maxLength={255} required /></label>
-              <label>SKU<input value={variantForm.sku} onChange={(e) => updateVariantForm("sku", e.target.value)} placeholder="FRAME-BLK-M" maxLength={100} required /></label>
-              <label>Barcode (optional)<input value={variantForm.barcode} onChange={(e) => updateVariantForm("barcode", e.target.value)} placeholder="Scan or enter barcode" maxLength={100} /></label>
-              <label>Selling price override (₹)<input type="number" min="0.01" step="0.01" value={variantForm.sellingPriceOverride} onChange={(e) => updateVariantForm("sellingPriceOverride", e.target.value)} placeholder={selectedProduct?.price ? `Default ${money(selectedProduct.price)}` : "Use product price"} /></label>
+              <label>Quantity received<input type="number" min="1" step="1" value={directGrnForm.receivedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, receivedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Accepted quantity<input type="number" min="0" step="1" value={directGrnForm.acceptedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, acceptedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Damaged quantity<input type="number" min="0" step="1" value={directGrnForm.damagedQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, damagedQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Missing quantity<input type="number" min="0" step="1" value={directGrnForm.missingQuantity} onChange={e => setDirectGrnForm(v => ({ ...v, missingQuantity: e.target.value }))} disabled={Boolean(directGrnDraft)} required /></label>
+              <label>Unit purchase cost (₹)<input type="number" min="0" step="0.01" value={directGrnForm.unitCost} onChange={e => setDirectGrnForm(v => ({ ...v, unitCost: e.target.value }))} disabled={Boolean(directGrnDraft)} /></label>
+              <label>Batch number (optional)<input value={directGrnForm.batchNumber} onChange={e => setDirectGrnForm(v => ({ ...v, batchNumber: e.target.value }))} maxLength={100} disabled={Boolean(directGrnDraft)} /></label>
+              <label>Serial number (optional)<input value={directGrnForm.serialNumber} onChange={e => setDirectGrnForm(v => ({ ...v, serialNumber: e.target.value }))} maxLength={150} disabled={Boolean(directGrnDraft)} /></label>
             </div>
-            <label>Variant attributes (JSON)
-              <textarea value={variantForm.attributes} onChange={(e) => updateVariantForm("attributes", e.target.value)} rows={3} placeholder='{"color":"Black","size":"Medium"}' spellCheck="false" />
-              <small>Example: {"{\"color\":\"Black\",\"size\":\"Medium\"}"}. Attributes are saved with the SKU.</small>
-            </label>
-            <button type="submit" className="pos-button primary" disabled={variantSaving || productsLoading || !selectedProductId || stockCountActive}>
-              {variantSaving ? <><RefreshCw className="pos-spin" size={15} /> Creating…</> : <><Plus size={16} /> Create variant</>}
-            </button>
+            <label>Receipt reason<input value={directGrnForm.reason} onChange={e => setDirectGrnForm(v => ({ ...v, reason: e.target.value }))} maxLength={500} disabled={Boolean(directGrnDraft)} required /></label>
+            {directGrnDraft && <p className="pos-retry-note">Draft {directGrnDraft.receiptNumber} saved. Only confirmation posts accepted stock. Damaged and missing quantities are not added to available inventory.</p>}
+            <label>Confirm staff password<input type="password" autoComplete="current-password" value={directGrnPassword} onChange={e => setDirectGrnPassword(e.target.value)} disabled={directGrnSaving} required /></label>
+            <div className="pos-procurement-form-actions">
+              {directGrnDraft && <button type="button" className="pos-button secondary" onClick={() => { setDirectGrnDraft(null); setDirectGrnPassword(""); }} disabled={directGrnSaving}>Discard draft</button>}
+              <button type="submit" className="pos-button primary" disabled={directGrnSaving || !directGrnPassword.trim() || (!directGrnDraft && (!locationId || !suppliers.length || !procurementVariants.length || stockCountActive))}>
+                {directGrnSaving ? "Processing…" : directGrnDraft ? "Confirm goods receipt" : "Create and confirm GRN"}
+              </button>
+            </div>
           </form>
         </section>
-
-        <section className="pos-inventory-card">
-          <div className="pos-inventory-card-heading"><Store size={18} /><div><h3>Receive stock</h3><p>Record supplier receipts against a specific SKU and location.</p></div></div>
-          <form onSubmit={receiveStock} className="pos-inventory-form">
-            <label>Product
-              <select value={selectedProductId} onChange={(e) => setSelectedProductId(e.target.value)} disabled={productsLoading || receiptRetry} required>
-                {products.length ? products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>) : <option value="">No active products</option>}
-              </select>
-            </label>
-            <label>Active variant / SKU
-              <select value={selectedVariantId} onChange={(e) => setSelectedVariantId(e.target.value)} disabled={variantsLoading || receiptRetry || !variants.some((v) => v.active)} required>
-                {variants.filter((v) => v.active).length
-                  ? variants.filter((v) => v.active).map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName} · {variant.sku}</option>)
-                  : <option value="">Create an active variant first</option>}
-              </select>
-            </label>
-            <div className="pos-inventory-fields">
-              <label>Quantity received<input type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={receiptRetry} required /></label>
-              <label>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} disabled={receiptRetry} maxLength={500} required /></label>
-            </div>
-            <label>Confirm staff password<input type="password" autoComplete="current-password" value={receiptPassword}
-              onChange={(e) => setReceiptPassword(e.target.value)} disabled={receiptSaving} required placeholder="Required to receive stock" /></label>
-            {receiptRetry && <p className="pos-retry-note">A previous receipt response was uncertain. Retry without changing the product, quantity or reason.</p>}
-            <button type="submit" className="pos-button primary" disabled={receiptSaving || (!receiptPayload.current && (!locationId || !selectedVariantId || stockCountActive)) || !receiptPassword.trim()}>
-              {receiptSaving ? <><RefreshCw className="pos-spin" size={15} /> Receiving…</> : receiptRetry ? <><RefreshCw size={15} /> Retry same receipt</> : <><Plus size={16} /> Receive stock</>}
-            </button>
-          </form>
-        </section>
-
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
           <form onSubmit={adjustStock} className="pos-inventory-form">
