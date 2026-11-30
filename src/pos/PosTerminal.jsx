@@ -2264,7 +2264,13 @@ function InventoryPanel({ locationId, catalog, staffRole, onRefreshCatalog, onNo
               <article><span>Missing</span><strong>{directProcurementReport.missingQuantity}</strong></article>
               <article><span>Accepted goods cost</span><strong>{money(directProcurementReport.receivedCost)}</strong></article>
               <article><span>Returned cost</span><strong>{money(directProcurementReport.returnedCost)}</strong></article>
-              <article><span>Net procurement cost</span><strong>{money(directProcurementReport.netProcurementCost)}</strong></article>
+              <article><span>Net GRN cost</span><strong>{money(directProcurementReport.netProcurementCost)}</strong></article>
+              <article><span>Supplier invoice total</span><strong>{money(directProcurementReport.invoiceAmount)}</strong></article>
+              <article><span>GST · CGST / SGST / IGST</span><strong>{money(directProcurementReport.cgst)} / {money(directProcurementReport.sgst)} / {money(directProcurementReport.igst)}</strong></article>
+              <article><span>Invoice discounts / charges</span><strong>{money(directProcurementReport.discount)} / {money(directProcurementReport.charges)}</strong></article>
+              <article><span>Supplier payments</span><strong>{money(directProcurementReport.supplierPayments)}</strong></article>
+              <article><span>Supplier credits</span><strong>{money(directProcurementReport.creditedAmount)}</strong></article>
+              <article><span>Outstanding payables</span><strong>{money(directProcurementReport.outstandingAmount)}</strong></article>
             </div>
             <div className="pos-history-table-wrap"><table className="pos-history-table">
               <thead><tr><th>Type</th><th>Reference</th><th>Supplier</th><th>Product / SKU</th><th>Accepted / returned</th><th>Damaged</th><th>Missing</th><th>Unit cost</th><th>Recorded</th></tr></thead>
