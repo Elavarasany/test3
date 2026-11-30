@@ -2617,6 +2617,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <button type="submit" className="pos-button primary" disabled={variantSaving || stockCountActive || !selectedProductId || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating variant…" : <><Plus size={16} /> Create variant</>}</button>
           </form>
         </section>
+        </>}
         <section id="inventory-adjustment" className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock adjustment</h3><p>Correct a physical count, damage or verified stock discrepancy. Every change is recorded.</p></div></div>
           <form onSubmit={adjustStock} className="pos-inventory-form">
