@@ -681,8 +681,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
  </div>;
 }
 
-function PosCustomerTerminal({ onSearch }) {
-  const [phone, setPhone] = useState("");
+function PosCustomerTerminal() {
   const [directorySearch, setDirectorySearch] = useState("");
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -714,11 +713,6 @@ function PosCustomerTerminal({ onSearch }) {
     loadCustomers();
   }, []);
 
-  const submit = (event) => {
-    event.preventDefault();
-    onSearch(phone);
-  };
-  const digits = phone.replace(/[^0-9]/g, "");
   const term = directorySearch.trim().toLowerCase();
   const visibleCustomers = customers.filter((customer) =>
     !term || [customer.customerName, customer.phone, customer.email]
@@ -731,23 +725,12 @@ function PosCustomerTerminal({ onSearch }) {
         <div>
           <span className="pos-eyebrow">CUSTOMER MANAGEMENT</span>
           <h2>Customer Details Terminal</h2>
-          <p>Online website customers and in-store POS customers share this directory. Search a customer to view their combined purchase and prescription history.</p>
+          <p>All registered customers from online orders and in-store POS sales.</p>
         </div>
         <button type="button" className="pos-button secondary compact" onClick={loadCustomers} disabled={loading}>
           <RefreshCw size={15} className={loading ? "pos-spin" : ""} /> Refresh
         </button>
       </div>
-      <form className="pos-customer-terminal-search" onSubmit={submit}>
-        <label htmlFor="pos-customer-terminal-phone">Customer mobile number</label>
-        <div>
-          <input id="pos-customer-terminal-phone" type="tel" inputMode="tel" autoComplete="tel"
-            maxLength={30} placeholder="Enter 10-digit mobile number" value={phone}
-            onChange={(event) => setPhone(event.target.value)} />
-          <button type="submit" className="pos-button primary" disabled={digits.length < 10 || digits.length > 15}>
-            <Search size={16} /> Search customer
-          </button>
-        </div>
-      </form>
       <div className="pos-customer-directory">
         <div className="pos-panel-heading">
           <div><h3>All customers</h3><p>{customers.length} loaded of {pageInfo.totalElements} · Online and in-store</p></div>
@@ -763,16 +746,11 @@ function PosCustomerTerminal({ onSearch }) {
         ) : (
           <div className="pos-history-table-wrap">
             <table className="pos-history-table">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Online</th><th>In-store</th><th>Total spent</th><th>Source</th><th></th></tr></thead>
+              <thead><tr><th>Customer</th><th>Phone</th></tr></thead>
               <tbody>{visibleCustomers.map((customer) => (
                 <tr key={customer.id || customer.customerKey}>
                   <td><strong>{customer.customerName || "Customer"}</strong><small>{customer.email || "No email"}</small></td>
                   <td>{customer.phone || "—"}</td>
-                  <td>{customer.onlineOrders || 0}</td>
-                  <td>{customer.inStoreSales || 0}</td>
-                  <td><strong>{money(customer.totalSpent)}</strong></td>
-                  <td>{customer.channel === "BOTH" ? "Online + POS" : customer.channel === "ONLINE" ? "Online" : "POS"}</td>
-                  <td><button type="button" className="pos-view-button" onClick={() => customer.phone && onSearch(customer.phone)} disabled={!customer.phone}>View history</button></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -787,7 +765,6 @@ function PosCustomerTerminal({ onSearch }) {
           </div>
         )}
       </div>
-      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> Online orders and completed POS sales are grouped by the customer's normalized mobile number. Anonymous walk-in bills are not treated as customer accounts.</p>
     </section>
   );
 }
@@ -4821,7 +4798,7 @@ export default function PosTerminal() {
 
         {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
 
-        {activeTab === "customers" && <PosCustomerTerminal onSearch={openCustomerHistory} />}
+        {activeTab === "customers" && <PosCustomerTerminal />}
 
         {activeTab === "checkout" && (
           <section className="pos-shift-panel">
