@@ -2399,13 +2399,13 @@ const handleProductCsvImport = async (e) => {
     className={`admin-status-badge ${product.websiteVisible ? "is-active" : "is-inactive"}`}
     onClick={() => toggleWebsiteVisibility(product)}
     disabled={rowBusyId === product.id}
-    title="Toggle whether this product is active in the customer store"
+    title={product.websiteVisible ? "Deactivate this product on the customer store" : "Activate this product on the customer store"}
   >
     {rowBusyId === product.id
       ? "Updating..."
       : product.websiteVisible
-        ? "Active"
-        : "Inactive"}
+        ? "Deactivate"
+        : "Activate"}
   </button>
 </td>
 
@@ -2585,12 +2585,6 @@ const handleProductCsvImport = async (e) => {
                   <textarea id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Enter product description" rows={3} />
                 </FormGroup>
 
-                <div className="admin-form-group admin-form-full">
-                  <label className="admin-checkbox-label">
-                    <input type="checkbox" name="active" checked={form.active} onChange={handleChange} />
-                    Make this product visible in the store
-                  </label>
-                </div>
               </div>
             )}
 
