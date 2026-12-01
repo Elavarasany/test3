@@ -932,21 +932,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   useEffect(() => {
     if (view === "inventory" && !inventoryReport && !inventoryReportLoading) loadInventoryReport();
   }, [view, inventoryReport, inventoryReportLoading, loadInventoryReport]);
-  useEffect(() => {
-    const sectionIds = [
-      "inventory-products", "inventory-current-stock", "inventory-variants", "inventory-movements",
-      "inventory-stock-count", "inventory-low-stock", "inventory-reports",
-    ];
-    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
-    if (!sections.length || typeof IntersectionObserver === "undefined") return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]) setActiveInventorySection(visible[0].target.id);
-    }, { rootMargin: "-145px 0px -65% 0px", threshold: 0 });
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, [staffRole]);
   const [products, setProducts] = useState([]);
   const [inventoryBalances, setInventoryBalances] = useState([]);
   const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
@@ -2590,7 +2575,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       onClick={() => {
                         setActiveInventorySection(item.id);
                         if (item.id === "inventory-archived-products" && !archivedProductsLoaded) loadArchivedProducts();
-                        document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        // The inventory workspace is a single-view terminal: render only the selected section.
                       }}>
                       <Icon size={14} /> <span>{item.label}</span>
                     </button>{index < items.length - 1 && <span className="pos-inventory-subnav-separator">/</span>}</span>;
@@ -2605,7 +2590,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); onRefreshCatalog(); }} disabled={productsLoading || variantsLoading}><RefreshCw size={15} /> Refresh inventory</button>
       </div>
 
-      <section id="inventory-stock-count" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-count-card">
+      <section id="inventory-stock-count" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-stock-count" ? "none" : undefined }} className="pos-inventory-card pos-stock-count-card">
         <div className="pos-inventory-card-heading"><ClipboardCheck size={18} /><div><h3>Physical stock count</h3><p>Freeze stock movements, count every sellable variant and post verified variances to the stock ledger.</p></div></div>
         {stockCountLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Checking active stock count…</span></div>
           : !stockCount ? (
@@ -2990,7 +2975,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       </section>
 
 
-      <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+      <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") || activeInventorySection !== "inventory-products" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
             <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); }} disabled={productsLoading || inventoryBalancesLoading}><RefreshCw size={14} /> Refresh</button>
@@ -3013,7 +2998,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </tbody></table></div>}
       </section>
 
-      <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
+      <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") || activeInventorySection !== "inventory-archived-products" ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
           <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Removed products are kept here for audit history. Restoring a product does not recreate its stock.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadArchivedProducts} disabled={archivedProductsLoading}><RefreshCw size={14} /> Refresh archived</button>
           </div>
@@ -3241,7 +3226,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </section>
       </div>}
 
-      <section id="inventory-low-stock" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+      <section id="inventory-low-stock" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-low-stock" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><AlertTriangle size={18} /><div><h3>Low stock alerts</h3><p>Variants at or below their configured reorder level.</p></div></div>
         <div className="pos-low-stock-alerts">
           <div className="pos-low-stock-heading"><strong>Low stock alerts</strong><span>{lowStockLoading ? "Refreshing…" : `${lowStockAlerts.length} variants at or below reorder level`}</span></div>
@@ -3253,7 +3238,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </div>)}</div>}
         </div>
       </section>
-      <section id="inventory-reports" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+      <section id="inventory-reports" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-reports" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><BarChart3 size={18} /><div><h3>Inventory Reports</h3><p>On-hand, reserved, available stock and reorder status by product variant.</p></div>
           <button type="button" className="pos-button secondary compact" onClick={loadInventoryReport} disabled={inventoryReportLoading}><RefreshCw size={14} /> Refresh</button>
         </div>
@@ -3276,7 +3261,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           {inventoryReport.itemsHasNext && <button type="button" className="pos-button secondary compact" onClick={loadMoreInventoryReportEntries} disabled={inventoryReportMoreLoading}>{inventoryReportMoreLoading ? "Loading…" : "Load more variants"}</button>}
         </>}
       </section>
-      <section id="inventory-movements" style={{ display: view === "suppliers" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+      <section id="inventory-movements" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-movements" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading">
           <ClipboardCheck size={18} />
           <div><h3>Stock movement history</h3><p>Append-only audit ledger for receipts, sales, reservations, returns and adjustments.</p></div>
