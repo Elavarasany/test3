@@ -5022,3 +5022,17 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Active / archived catalogue views */
+.admin-product-view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.admin-product-view-tabs .admin-secondary-button.is-selected {
+  border-color: var(--admin-primary, #1d4ed8);
+  background: var(--admin-primary, #1d4ed8);
+  color: #fff;
+}
