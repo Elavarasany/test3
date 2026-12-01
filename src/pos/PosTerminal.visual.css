@@ -3603,3 +3603,192 @@
     margin: 0 !important;
   }
 }
+
+
+/* =========================================================
+   NEW SALE — align typography, spacing and colors with the
+   shared Inventory / Supplier / Admin terminal system.
+   Keep checkout behavior and layout intact.
+========================================================= */
+.pos-app:has(.pos-shift-panel) {
+  --sale-ink: #171923;
+  --sale-muted: #666b78;
+  --sale-line: #e5e7eb;
+  --sale-soft: #f7f8fa;
+  --sale-primary: #030613;
+  color: var(--sale-ink) !important;
+  font-family: var(--pos-font-family) !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-page {
+  background: #fff !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-shift-panel,
+.pos-app:has(.pos-shift-panel) .pos-catalog-panel,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel {
+  border: 1px solid var(--sale-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(3,6,19,.035) !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-shift-panel {
+  padding: 20px !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-catalog-panel,.pos-cart-panel) {
+  padding: 20px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-panel-heading {
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid #eceef2 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-panel-heading :is(h1,h2,h3,h4) {
+  color: var(--sale-ink) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+  line-height: 1.35 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-panel-heading p,
+.pos-app:has(.pos-shift-panel) .pos-shift-panel :is(p,.pos-shift-expected) {
+  color: var(--sale-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.pos-app:has(.pos-shift-panel) :is(label,.pos-eyebrow,.pos-form-section-title) {
+  color: #424754 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+.pos-app:has(.pos-shift-panel) :is(input,select,textarea),
+.pos-app:has(.pos-shift-panel) .pos-search-wrap {
+  min-height: 40px !important;
+  border: 1px solid #d7dbe2 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: var(--sale-ink) !important;
+  font-family: var(--pos-font-family) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+.pos-app:has(.pos-shift-panel) :is(input,select,textarea):focus,
+.pos-app:has(.pos-shift-panel) .pos-search-wrap:focus-within {
+  border-color: var(--sale-primary) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(3,6,19,.08) !important;
+}
+.pos-app:has(.pos-shift-panel) :is(input,textarea)::placeholder {
+  color: #9a9eaa !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-button,.pos-add-button,.pos-complete-button) {
+  min-height: 38px !important;
+  border-radius: 6px !important;
+  font-family: var(--pos-font-family) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-button.primary,.pos-add-button,.pos-complete-button) {
+  border-color: var(--sale-primary) !important;
+  background: var(--sale-primary) !important;
+  color: #fff !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-button.primary,.pos-add-button,.pos-complete-button):hover:not(:disabled) {
+  border-color: #202638 !important;
+  background: #202638 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-button.secondary,
+.pos-app:has(.pos-shift-panel) .pos-icon-button {
+  border: 1px solid #d7dbe2 !important;
+  background: #fff !important;
+  color: #303542 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-button.secondary:hover:not(:disabled),
+.pos-app:has(.pos-shift-panel) .pos-icon-button:hover {
+  background: #f5f6f8 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-product-card,
+.pos-app:has(.pos-shift-panel) .pos-product-info,
+.pos-app:has(.pos-shift-panel) .pos-bill-status,
+.pos-app:has(.pos-shift-panel) .pos-payment-method-tabs,
+.pos-app:has(.pos-shift-panel) .pos-payment-inputs,
+.pos-app:has(.pos-shift-panel) .pos-customer-fields {
+  border-color: var(--sale-line) !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-product-info {
+  padding: 13px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-product-info :is(h3,strong) {
+  color: var(--sale-ink) !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-product-info :is(p,small,.pos-product-meta) {
+  color: var(--sale-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-item {
+  padding: 12px 0 !important;
+  border-color: #eceef2 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-item-main strong {
+  color: var(--sale-ink) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-item-main :is(span,small) {
+  color: var(--sale-muted) !important;
+  font-size: 11px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-count {
+  background: #f1f2f5 !important;
+  color: #303542 !important;
+  font-size: 11px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-grand-total,
+.pos-app:has(.pos-shift-panel) .pos-grand-total strong,
+.pos-app:has(.pos-shift-panel) .pos-totals .pos-grand-total,
+.pos-app:has(.pos-shift-panel) .pos-totals .pos-grand-total strong {
+  color: var(--sale-primary) !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-category-list button,.pos-payment-method-tabs button,.pos-filter-chip,.pos-view-button) {
+  min-height: 36px !important;
+  border: 1px solid #dfe2e8 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #4b505c !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+}
+.pos-app:has(.pos-shift-panel) :is(.pos-category-list button.selected,.pos-payment-method-tabs button.active,.pos-filter-chip.active,.pos-view-button.active) {
+  border-color: var(--sale-primary) !important;
+  background: var(--sale-primary) !important;
+  color: #fff !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-bill-status {
+  padding: 12px 14px !important;
+  border: 1px solid var(--sale-line) !important;
+  border-radius: 7px !important;
+  background: #fafbfc !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-bill-status :is(span,strong,small) {
+  color: #424754 !important;
+  font-size: 12px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-empty-state {
+  color: var(--sale-muted) !important;
+  font-size: 13px !important;
+}
+@media (max-width: 850px) {
+  .pos-app:has(.pos-shift-panel) :is(.pos-shift-panel,.pos-catalog-panel,.pos-cart-panel) {
+    padding: 14px !important;
+  }
+}
