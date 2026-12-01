@@ -1820,7 +1820,7 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 12px;
 }
-.pos-app * { border-radius: 0 !important; }
+/* Avoid forcing square corners on every nested control and surface. */
 .pos-app :is(button,input,select,textarea) { font-family: inherit; }
 .pos-app .pos-topbar {
   min-height: 56px; padding: 0 16px; background: #fff; color: #111827;
@@ -4017,4 +4017,206 @@
   .pos-app:has(.pos-shift-panel) .pos-location-picker { gap: 4px !important; padding: 0 5px !important; }
   .pos-app:has(.pos-shift-panel) .pos-location-picker > span,
   .pos-app:has(.pos-shift-panel) .pos-cashier { display: none !important; }
+}
+
+
+/* =========================================================
+   POS EXPERIENCE POLISH — shared interaction + motion layer
+   Applied after legacy visual overrides so every POS terminal
+   follows one stable set of spacing, shape, focus and motion rules.
+========================================================= */
+.pos-app {
+  --pos-radius-xs: 5px;
+  --pos-radius-sm: 7px;
+  --pos-radius-md: 10px;
+  --pos-radius-lg: 12px;
+  --pos-control-height: 38px;
+  --pos-motion-fast: 140ms;
+  --pos-motion-base: 190ms;
+  --pos-motion-ease: cubic-bezier(.2,.7,.2,1);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.pos-app :is(.pos-catalog-panel,.pos-cart-panel,.pos-history-panel,.pos-shift-panel,
+  .pos-inventory-card,.pos-procurement-card,.pos-customer-terminal,
+  .pos-report-card,.pos-report-panel,.pos-stock-count-card,.pos-archived-products,
+  .pos-supplier-accounting,.pos-supplier-bills,.pos-supplier-landed-costs) {
+  border-radius: var(--pos-radius-md) !important;
+}
+.pos-app :is(input,select,textarea,.pos-search-wrap,.pos-location-picker) {
+  border-radius: var(--pos-radius-sm) !important;
+}
+.pos-app :is(.pos-button,.pos-add-button,.pos-complete-button,.pos-icon-button,
+  .pos-back-button,.pos-primary-link,.pos-inventory-subnav-link,
+  .pos-sticky-nav-inner .pos-tab-button,.pos-filter-chip,.pos-view-button,
+  .pos-category-list button,.pos-payment-method-tabs button,
+  .pos-quantity-control,.pos-remove-button) {
+  border-radius: var(--pos-radius-sm) !important;
+}
+.pos-app :is(.pos-alert,.pos-pending-operation,.pos-empty-state,.pos-cart-empty,
+  .pos-bill-status,.pos-product-card,.pos-product-image,.pos-payment-inputs,
+  .pos-customer-fields,.pos-payment-method-tabs,.pos-inventory-form,
+  .pos-procurement-form,.pos-stock-count-start,.pos-webhook-warning) {
+  border-radius: var(--pos-radius-md) !important;
+}
+.pos-app :is(button,a,[role="button"],input,select,textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.pos-app :is(button,a,[role="button"]):focus-visible,
+.pos-app :is(input,select,textarea):focus-visible {
+  outline: 2px solid #697386 !important;
+  outline-offset: 2px !important;
+}
+.pos-app :is(button,a,[role="button"]):focus:not(:focus-visible) {
+  outline: none;
+}
+.pos-app :is(.pos-button,.pos-add-button,.pos-complete-button,.pos-icon-button,
+  .pos-back-button,.pos-primary-link,.pos-inventory-subnav-link,
+  .pos-sticky-nav-inner .pos-tab-button,.pos-filter-chip,.pos-view-button,
+  .pos-category-list button,.pos-payment-method-tabs button) {
+  transition:
+    background-color var(--pos-motion-fast) var(--pos-motion-ease),
+    color var(--pos-motion-fast) var(--pos-motion-ease),
+    border-color var(--pos-motion-fast) var(--pos-motion-ease),
+    box-shadow var(--pos-motion-fast) var(--pos-motion-ease),
+    transform var(--pos-motion-fast) var(--pos-motion-ease);
+}
+.pos-app :is(.pos-button,.pos-add-button,.pos-complete-button,.pos-icon-button,
+  .pos-back-button,.pos-primary-link,.pos-inventory-subnav-link,
+  .pos-sticky-nav-inner .pos-tab-button):active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pos-app :is(.pos-button,.pos-add-button,.pos-complete-button,.pos-icon-button,
+  .pos-back-button,.pos-primary-link,.pos-inventory-subnav-link,
+  .pos-sticky-nav-inner .pos-tab-button):disabled {
+  transform: none;
+  box-shadow: none;
+}
+.pos-app :is(input,select,textarea,.pos-search-wrap) {
+  transition: border-color var(--pos-motion-fast) var(--pos-motion-ease),
+    box-shadow var(--pos-motion-fast) var(--pos-motion-ease),
+    background-color var(--pos-motion-fast) var(--pos-motion-ease);
+}
+.pos-app :is(.pos-product-card,.pos-inventory-card,.pos-history-panel,
+  .pos-catalog-panel,.pos-cart-panel,.pos-shift-panel) {
+  scroll-margin-top: 116px;
+}
+.pos-app .pos-primary-nav {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.pos-app .pos-inventory-subnav-inner {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.pos-app .pos-page {
+  min-width: 0;
+  animation: pos-terminal-enter 180ms var(--pos-motion-ease) both;
+}
+.pos-app .pos-page > * {
+  min-width: 0;
+}
+.pos-app :is(.pos-history-table-wrap,.pos-table-wrap,.pos-report-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.pos-app :is(.pos-history-table,.pos-inventory-table,.pos-procurement-table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.pos-app :is(.pos-alert,.pos-empty-state,.pos-pending-operation) {
+  overflow-wrap: anywhere;
+}
+.pos-app :is(.pos-modal-backdrop,.pos-dialog-backdrop) {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.pos-app :is(.pos-procurement-modal,.pos-modal,.pos-dialog) {
+  max-width: min(760px, calc(100vw - 32px));
+  max-height: min(88dvh, 900px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pos-app :is(.pos-modal-actions,.pos-panel-heading,.pos-inventory-card-heading) {
+  min-width: 0;
+}
+.pos-app :is(.pos-panel-heading,.pos-inventory-card-heading) > :first-child {
+  min-width: 0;
+}
+.pos-app :is(.pos-panel-heading h2,.pos-inventory-card-heading h3,
+  .pos-inventory-card-heading h4) {
+  overflow-wrap: anywhere;
+}
+.pos-app :is(.pos-button,.pos-primary-link,.pos-inventory-subnav-link) {
+  touch-action: manipulation;
+}
+@keyframes pos-terminal-enter {
+  from { opacity: .01; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 850px) {
+  .pos-app .pos-page {
+    width: 100% !important;
+    margin: 0 !important;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .pos-app .pos-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch;
+  }
+  .pos-app .pos-cart-panel {
+    position: static !important;
+    top: auto !important;
+    max-height: none !important;
+  }
+  .pos-app .pos-main-sidebar.pos-inventory-sidebar {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+@media (max-width: 600px) {
+  .pos-app .pos-page {
+    padding: 12px 10px 24px !important;
+  }
+  .pos-app :is(.pos-catalog-panel,.pos-cart-panel,.pos-history-panel,
+    .pos-shift-panel,.pos-inventory-card,.pos-procurement-card,
+    .pos-customer-terminal,.pos-report-card,.pos-report-panel) {
+    padding: 14px !important;
+  }
+  .pos-app .pos-panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .pos-app .pos-panel-heading > :last-child {
+    max-width: 100%;
+  }
+  .pos-app .pos-modal-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pos-app .pos-modal-actions > * {
+    flex: 1 1 auto;
+  }
+  .pos-app .pos-primary-link {
+    min-height: 36px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pos-app *,
+  .pos-app *::before,
+  .pos-app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
