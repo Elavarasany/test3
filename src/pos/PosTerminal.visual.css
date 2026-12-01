@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 /* Exact New Sale visual translation of the supplied code.html reference.
@@ -2025,7 +2026,6 @@
 
 
 /* Atelier Monochrome — unified POS navigation and visual tokens */
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 
 .pos-app {
   --atelier-surface: #f8f9fa;
