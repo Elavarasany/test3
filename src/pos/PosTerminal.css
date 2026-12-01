@@ -2007,3 +2007,64 @@
   cursor: not-allowed;
   transform: none;
 }
+
+
+/* POS inventory product removal */
+.pos-product-remove-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #efb5b0;
+  border-radius: 7px;
+  background: #fff0ef;
+  color: #a83232;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pos-product-remove-button:hover:not(:disabled) { background: #ffe3e0; }
+.pos-product-remove-button:disabled { opacity: .5; cursor: not-allowed; }
+.pos-product-removal-modal { max-width: 560px; }
+.pos-product-removal-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #f0c6c2;
+  border-radius: 8px;
+  background: #fff7f6;
+  color: #9f302b;
+}
+.pos-product-removal-warning > svg { flex: 0 0 auto; margin-top: 2px; }
+.pos-product-removal-warning strong { display: block; color: #8f2925; font-size: 13px; }
+.pos-product-removal-warning p {
+  margin: 5px 0 0;
+  color: #7b4542;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pos-product-removal-stock { margin: 12px 0; color: #667386; font-size: 11px; }
+.pos-product-removal-stock strong { color: #26364d; }
+.pos-product-removal-modal .pos-inventory-form textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 9px 10px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  resize: vertical;
+  font: inherit;
+  font-size: 12px;
+}
+.pos-product-removal-modal .pos-inventory-form input[type="password"] {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+}
