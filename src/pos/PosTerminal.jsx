@@ -878,6 +878,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productEditVariants, setProductEditVariants] = useState([]);
   const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
+  const [productEditVariantForm, setProductEditVariantForm] = useState({ size: "", color: "" });
   const [productEditStockDelta, setProductEditStockDelta] = useState("");
   const [productEditStockReason, setProductEditStockReason] = useState("POS inventory correction");
   const [productEditStockPassword, setProductEditStockPassword] = useState("");
@@ -1880,6 +1881,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     });
     setProductEditVariants([]);
     setProductEditStockVariantId("");
+    setProductEditVariantForm({ size: "", color: "" });
     setProductEditStockDelta("");
     setProductEditStockReason("POS inventory correction");
     setProductEditStockPassword("");
@@ -1890,6 +1892,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       const activeVariants = (Array.isArray(data) ? data : []).filter((variant) => variant.active !== false);
       setProductEditVariants(activeVariants);
       setProductEditStockVariantId(activeVariants[0]?.id ? String(activeVariants[0].id) : "");
+      setProductEditVariantForm({
+        size: String(activeVariants[0]?.attributes?.size || ""),
+        color: String(activeVariants[0]?.attributes?.color || ""),
+      });
     } catch (err) {
       onError(err.message || "Unable to load product variants for stock editing.");
     } finally {
@@ -2813,20 +2819,76 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
         <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
-          <p>Product edits do not change existing variants or stock balances.</p>
-          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, version: productEditTarget.version, price: Number(productEditForm.price), imageUrl: productEditTarget.imageUrl || null, stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
+          <p>Update the same product details as Add Product. Stock quantity remains protected and is changed only through the password-authorized stock adjustment below.</p>
+          <form className="pos-inventory-form" onSubmit={async (event) => {
+            event.preventDefault();
+            setProductEditSaving(true);
+            try {
+              await apiRequest(`/admin/products/${productEditTarget.id}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  ...productEditForm,
+                  version: productEditTarget.version,
+                  price: Number(productEditForm.price),
+                  imageUrl: productEditTarget.imageUrl || null,
+                  stockQuantity: productEditTarget.stockQuantity || 0,
+                  specifications: productEditTarget.specifications || {},
+                }),
+              });
+              const selectedVariant = productEditVariants.find((variant) => String(variant.id) === String(productEditStockVariantId));
+              if (selectedVariant && productEditForm.active && productEditVariantForm.size && productEditVariantForm.color.trim()) {
+                await apiRequest(`/admin/products/${productEditTarget.id}/variants/${selectedVariant.id}`, {
+                  method: "PUT",
+                  body: JSON.stringify({
+                    sku: selectedVariant.sku,
+                    barcode: selectedVariant.barcode || null,
+                    variantName: `${productEditVariantForm.size} / ${productEditVariantForm.color.trim()}`,
+                    attributes: { ...(selectedVariant.attributes || {}), size: productEditVariantForm.size, color: productEditVariantForm.color.trim() },
+                    sellingPriceOverride: selectedVariant.sellingPriceOverride ?? null,
+                  }),
+                });
+              }
+              setProductEditTarget(null);
+              await loadProducts();
+              await onRefreshCatalog();
+              onNotice("Product details and selected variant updated.");
+            } catch (error) {
+              onError(error.message);
+            } finally {
+              setProductEditSaving(false);
+            }
+          }}>
             <div className="pos-inventory-fields">
-              <label>Product name<input value={productEditForm.name} onChange={(e) => setProductEditForm(v => ({ ...v, name: e.target.value }))} required maxLength={200} /></label>
-              <label>Category<select value={productEditForm.category} onChange={(e) => setProductEditForm(v => ({ ...v, category: e.target.value }))} required><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
-              <label>Gender<select value={productEditForm.gender} onChange={(e) => setProductEditForm(v => ({ ...v, gender: e.target.value }))} required><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
-              <label>Selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required /></label>
+              <label>Gender / audience<select value={productEditForm.gender} onChange={(e) => setProductEditForm(v => ({ ...v, gender: e.target.value }))} required disabled={productEditSaving}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label>Category<select value={productEditForm.category} onChange={(e) => {
+                const category = e.target.value;
+                setProductEditForm(v => ({ ...v, category }));
+                setProductEditTarget(current => ({ ...current, category, specifications: {} }));
+              }} required disabled={productEditSaving}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
             </div>
-            <label>Description<textarea rows={3} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} /></label>
             <div className="pos-inventory-fields">
-              {(POS_PRODUCT_SPECIFICATIONS[productEditTarget.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-edit-spec-${field.key}`} value={productEditTarget.specifications?.[field.key] || ""} onChange={(event) => setProductEditTarget((current) => ({ ...current, specifications: { ...(current.specifications || {}), [field.key]: event.target.value } }))} disabled={productEditSaving} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-edit-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+              {(POS_PRODUCT_SPECIFICATIONS[productEditForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-edit-spec-${field.key}`} value={productEditTarget.specifications?.[field.key] || ""} onChange={(event) => setProductEditTarget((current) => ({ ...current, specifications: { ...(current.specifications || {}), [field.key]: event.target.value } }))} disabled={productEditSaving} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-edit-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
             </div>
-            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
-            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
+            <div className="pos-inventory-fields">
+              <label>Variant to edit<select value={productEditStockVariantId} onChange={(event) => {
+                const nextId = event.target.value;
+                const nextVariant = productEditVariants.find((variant) => String(variant.id) === String(nextId));
+                setProductEditStockVariantId(nextId);
+                setProductEditVariantForm({ size: String(nextVariant?.attributes?.size || ""), color: String(nextVariant?.attributes?.color || "") });
+              }} disabled={productEditSaving || productEditVariantsLoading || !productEditVariants.length}>
+                <option value="">{productEditVariantsLoading ? "Loading variants…" : "No editable variants"}</option>
+                {productEditVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName || variant.sku}</option>)}
+              </select></label>
+              <label>First variant size<select value={productEditVariantForm.size} onChange={(event) => setProductEditVariantForm(current => ({ ...current, size: event.target.value }))} disabled={productEditSaving || !productEditStockVariantId} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+              <label>First variant colour<input value={productEditVariantForm.color} onChange={(event) => setProductEditVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productEditSaving || !productEditStockVariantId} /></label>
+            </div>
+            <div className="pos-inventory-fields">
+              <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required disabled={productEditSaving} /></label>
+              <label>Current stock (read only)<input type="number" value={getProductOnHandStock(productEditTarget.id)} readOnly disabled /></label>
+            </div>
+            <label>Description<textarea rows={3} maxLength={1000} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} disabled={productEditSaving} /></label>
+            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} disabled={productEditSaving} /> Make this product visible in the store</label>
+            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving || !productEditForm.category || !productEditForm.gender || !productEditForm.price || (productEditStockVariantId && (!productEditVariantForm.size || !productEditVariantForm.color.trim()))}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
           <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
             <h3>Adjust variant stock</h3>
