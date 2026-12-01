@@ -2695,10 +2695,10 @@
 }
 
 
-/* Unified POS visual system — navy #01040e on a clean white base.
+/* Unified POS visual system — navy #030613 on a clean white base.
    Shared across checkout, customers, inventory, suppliers, history and reports. */
 .pos-app {
-  --pos-navy: #01040e;
+  --pos-navy: #030613;
   --pos-navy-2: #171827;
   --pos-ink: #11121a;
   --pos-muted: #626575;
@@ -2872,3 +2872,211 @@
 .pos-app .pos-shift-status.open { border-color: #c8ddcf !important; }
 .pos-app :is(.pos-tab-button,.pos-primary-link,.pos-inventory-subnav-link,.pos-button,
   .pos-add-button,.pos-complete-button) { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+
+
+/* FINAL POS-WIDE THEME
+   One restrained navy accent (#030613), white surfaces, neutral typography.
+   This intentionally covers every POS module and nested subsection, not only New Sale. */
+.pos-app {
+  --pos-navy: #030613 !important;
+  --pos-navy-2: #111827 !important;
+  --pos-ink: #171923 !important;
+  --pos-muted: #666b78 !important;
+  --pos-line: #e5e7eb !important;
+  --atelier-line: #e5e7eb !important;
+  background: #fff !important;
+  color: #171923 !important;
+}
+.pos-app .pos-shell-header,
+.pos-app .pos-topbar,
+.pos-app .pos-primary-nav,
+.pos-app .pos-sticky-nav,
+.pos-app .pos-main-sidebar,
+.pos-app .pos-main-sidebar.pos-inventory-sidebar,
+.pos-app .pos-page,
+.pos-app .pos-inventory-workspace,
+.pos-app .pos-inventory-subnav {
+  background: #fff !important;
+  color: #171923 !important;
+  border-color: #e5e7eb !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-topbar { border-bottom: 1px solid #e5e7eb !important; }
+.pos-app .pos-brand strong,
+.pos-app .pos-brand strong span { color: #030613 !important; }
+.pos-app .pos-brand small,
+.pos-app .pos-cashier,
+.pos-app .pos-location-picker,
+.pos-app .pos-location-picker select { color: #525765 !important; }
+
+/* Primary module navigation and every left-side subsection navigation. */
+.pos-app .pos-primary-link,
+.pos-app .pos-inventory-subnav-link,
+.pos-app .pos-sticky-nav-inner .pos-tab-button {
+  background: #fff !important;
+  color: #454a56 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-primary-link:hover,
+.pos-app .pos-inventory-subnav-link:hover,
+.pos-app .pos-sticky-nav-inner .pos-tab-button:hover {
+  background: #f5f6f8 !important;
+  color: #030613 !important;
+}
+.pos-app .pos-primary-link.active,
+.pos-app .pos-inventory-subnav-link.active,
+.pos-app .pos-sticky-nav-inner .pos-tab-button.active {
+  background: #030613 !important;
+  color: #fff !important;
+  border-color: #030613 !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-primary-link.active svg,
+.pos-app .pos-inventory-subnav-link.active svg { color: #fff !important; }
+.pos-app .pos-sidebar-caption,
+.pos-app .pos-sidebar-footer span { color: #858a95 !important; }
+.pos-app .pos-sidebar-title,
+.pos-app .pos-sidebar-footer small { color: #171923 !important; }
+.pos-app .pos-sidebar-footer { border-color: #e5e7eb !important; }
+
+/* White cards/panels across New Sale, customers, sales history, inventory,
+   stock count, archived products, supplier management, GRN, AP and reports. */
+.pos-app :is(
+  .pos-catalog-panel,.pos-cart-panel,.pos-history-panel,.pos-inventory-card,
+  .pos-supplier-accounting,.pos-supplier-bills,.pos-supplier-landed-costs,
+  .pos-shift-panel,.pos-report-card,.pos-report-panel,.pos-customer-panel,
+  .pos-customer-terminal,.pos-customer-directory,.pos-payment-review-panel,
+  .pos-register-panel,.pos-procurement-card,.pos-procurement-history-panel,
+  .pos-stock-card,.pos-stock-count-card,.pos-archived-products,
+  .pos-inventory-intro,.pos-low-stock-alerts,.pos-inventory-report-summary
+) {
+  background: #fff !important;
+  color: #171923 !important;
+  border-color: #e5e7eb !important;
+  box-shadow: none !important;
+}
+.pos-app :is(
+  .pos-product-card,.pos-supplier-bill-card,.pos-payment-row,
+  .pos-report-summary article,.pos-supplier-aging-summary article,
+  .pos-stock-summary article,.pos-stat-card,.pos-customer-history-item,
+  .pos-customer-history-record,.pos-exchange-history-row,
+  .pos-procurement-history-record,.pos-report-row
+) {
+  background: #fff !important;
+  border-color: #e5e7eb !important;
+  box-shadow: none !important;
+}
+.pos-app :is(
+  .pos-panel-heading,.pos-inventory-card-heading,.pos-modal-toolbar,
+  .pos-history-table th,.pos-history-table td,.pos-stock-count-table th,
+  .pos-stock-count-table td,.pos-report-table-section th,
+  .pos-report-table-section td
+) { border-color: #e5e7eb !important; }
+.pos-app :is(
+  .pos-panel-heading h1,.pos-panel-heading h2,.pos-panel-heading h3,
+  .pos-inventory-card-heading h2,.pos-inventory-card-heading h3,
+  .pos-heading-row h1,.pos-sidebar-title,.pos-product-info h3,
+  .pos-customer-history-record strong,.pos-report-row strong
+) { color: #171923 !important; }
+.pos-app :is(
+  .pos-panel-heading p,.pos-inventory-card-heading p,.pos-heading-row p,
+  .pos-report-note,.pos-secure-note,.pos-sidebar-caption
+) { color: #666b78 !important; }
+
+/* Inputs and controls: neutral white, navy focus ring. */
+.pos-app :is(input,select,textarea),
+.pos-app :is(
+  .pos-search-wrap,.pos-customer-fields input,.pos-discount-row input,
+  .pos-payment-inputs input,.pos-variant-label select,
+  .pos-report-filters input,.pos-report-filters select,
+  .pos-inventory-form input,.pos-inventory-form select,.pos-inventory-form textarea,
+  .pos-procurement-form input,.pos-procurement-form select,.pos-procurement-form textarea,
+  .pos-supplier-payment-form input,.pos-supplier-payment-form select,
+  .pos-supplier-payment-form textarea
+) {
+  background: #fff !important;
+  color: #171923 !important;
+  border-color: #d7dbe2 !important;
+}
+.pos-app :is(input,select,textarea):focus,
+.pos-app .pos-search-wrap:focus-within {
+  border-color: #030613 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(3,6,19,.09) !important;
+}
+.pos-app :is(input,textarea)::placeholder { color: #9a9eaa !important; }
+
+/* Minimal navy usage: primary actions, selected filters, active states only. */
+.pos-app .pos-button.primary,
+.pos-app .pos-add-button,
+.pos-app .pos-complete-button,
+.pos-app .pos-shift-controls .pos-button.primary,
+.pos-app .pos-register-create .pos-button.primary,
+.pos-app .pos-procurement-form-actions .pos-button.primary,
+.pos-app .pos-modal-actions .pos-button.primary {
+  background: #030613 !important;
+  color: #fff !important;
+  border-color: #030613 !important;
+  box-shadow: none !important;
+}
+.pos-app :is(
+  .pos-button.primary,.pos-add-button,.pos-complete-button
+):hover:not(:disabled) {
+  background: #111827 !important;
+  border-color: #111827 !important;
+}
+.pos-app .pos-button.secondary,
+.pos-app .pos-icon-button,
+.pos-app .pos-back-button {
+  background: #fff !important;
+  color: #303542 !important;
+  border-color: #d7dbe2 !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-button.secondary:hover:not(:disabled),
+.pos-app .pos-icon-button:hover,
+.pos-app .pos-back-button:hover { background: #f5f6f8 !important; }
+.pos-app :is(
+  .pos-category-list button,.pos-inventory-filter button,.pos-filter-chip,
+  .pos-payment-method-tabs button,.pos-view-button,.pos-quick-values button,
+  .pos-tender-presets button
+) {
+  background: #fff !important;
+  color: #4b505c !important;
+  border-color: #dfe2e8 !important;
+  box-shadow: none !important;
+}
+.pos-app :is(
+  .pos-category-list button.selected,.pos-inventory-filter button.active,
+  .pos-filter-chip.active,.pos-payment-method-tabs button.active,
+  .pos-view-button.active
+) {
+  background: #030613 !important;
+  color: #fff !important;
+  border-color: #030613 !important;
+}
+.pos-app :is(
+  .pos-eyebrow,.pos-product-category,.pos-form-section-title,
+  .pos-add-split
+) { color: #303747 !important; }
+.pos-app .pos-count { background: #f1f2f5 !important; color: #303542 !important; }
+.pos-app .pos-grand-total,
+.pos-app .pos-grand-total strong,
+.pos-app .pos-totals .pos-grand-total,
+.pos-app .pos-totals .pos-grand-total strong { color: #030613 !important; }
+
+/* Keep semantic alerts (error/success/warning) readable; remove decorative blue fills. */
+.pos-app :is(.pos-alert,.pos-return-warning,.pos-product-removal-warning) {
+  box-shadow: none !important;
+}
+.pos-app :is(.pos-history-table tbody tr:hover,.pos-stock-count-table tbody tr:hover,
+  .pos-report-table-section tbody tr:hover) { background: #f7f8fa !important; }
+
+/* Dialogs, overlays and receipt surfaces remain clean and neutral. */
+.pos-app :is(
+  .pos-modal-backdrop,.pos-history-modal,.pos-customer-history-modal,
+  .pos-exchange-modal,.pos-return-modal,.pos-void-modal,.pos-procurement-modal,
+  .pos-power-modal,.pos-receipt-modal,.pos-product-editor-modal,
+  .pos-product-removal-modal
+) { color: #171923 !important; }
