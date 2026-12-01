@@ -5462,7 +5462,7 @@ export default function PosTerminal() {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
-      {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
+      {activeTab === "checkout" && customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
         onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
       {productModalOpen && (
