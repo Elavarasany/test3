@@ -2325,3 +2325,100 @@
   .pos-app .pos-main-sidebar { padding: 7px 8px; }
   .pos-app .pos-side-link { min-height: 36px; font-size: 12px; }
 }
+
+
+/* Correct navigation hierarchy: primary modules across the top; contextual sections on the left. */
+.pos-app .pos-shell-header { position: sticky; top: 0; z-index: 80; }
+.pos-app > .pos-shell-header > .pos-topbar { min-height: 42px; padding: 0 14px; }
+.pos-app .pos-primary-nav {
+  display: flex; align-items: stretch; gap: 2px; min-height: 38px;
+  padding: 0 12px; overflow-x: auto; white-space: nowrap;
+  border-top: 1px solid var(--atelier-line); background: #fff;
+  scrollbar-width: thin;
+}
+.pos-app .pos-primary-link {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  gap: 8px; min-height: 36px; padding: 0 14px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: #4c4546;
+  font: 500 11px/1.2 Geist, sans-serif; cursor: pointer;
+}
+.pos-app .pos-primary-link svg { color: #71717a; }
+.pos-app .pos-primary-link:hover { background: #f3f4f5; color: #000; }
+.pos-app .pos-primary-link.active {
+  border-bottom-color: #000; background: #000; color: #fff; font-weight: 700;
+}
+.pos-app .pos-primary-link.active svg { color: #fff; }
+
+.pos-app .pos-main-sidebar.pos-inventory-sidebar {
+  position: fixed; z-index: 60; top: 80px; bottom: 0; left: 0;
+  display: flex; flex-direction: column; align-items: stretch;
+  width: 200px; padding: 14px 12px 12px; overflow-y: auto;
+  border-right: 1px solid var(--atelier-line); background: #fff;
+}
+.pos-app .pos-sidebar-caption {
+  padding: 0 0 5px; color: #8a8a90;
+  font: 500 9px/13px "JetBrains Mono", monospace; letter-spacing: .08em;
+}
+.pos-app .pos-sidebar-title {
+  padding: 0 0 14px; color: #191c1d;
+  font: 600 11px/15px Geist, sans-serif;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-host { display: block; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav {
+  position: static; width: 100%; max-height: none; padding: 0;
+  overflow: visible; border: 0; background: transparent;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  width: 100%; margin: 0; padding: 0;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-item { display: block; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-separator { display: none; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px;
+  padding: 0 9px; border: 1px solid transparent; border-radius: 0;
+  border-left: 1px solid transparent; background: transparent;
+  color: #4c4546; text-align: left; font: 500 10px/1.25 Geist, sans-serif;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link:hover {
+  background: #f3f4f5; color: #000;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active {
+  border: 1px solid #000; border-left: 3px solid #000;
+  background: #000; color: #fff; font-weight: 700;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active svg { color: #fff; }
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer {
+  margin-top: auto; padding: 12px 0 2px; border-top: 1px solid var(--atelier-line);
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer span {
+  color: #8a8a90; font: 500 9px/13px "JetBrains Mono", monospace;
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer small {
+  color: #191c1d; font: 600 10px/14px "JetBrains Mono", monospace;
+}
+.pos-app .pos-page {
+  width: 100%; margin: 0; min-height: calc(100vh - 80px);
+  padding: 18px 20px 32px;
+}
+.pos-app:has(.pos-inventory-sidebar) .pos-page {
+  width: calc(100% - 200px); margin-left: 200px;
+}
+@media (max-width: 850px) {
+  .pos-app .pos-main-sidebar.pos-inventory-sidebar {
+    position: sticky; top: 0; bottom: auto; width: 100%;
+    max-height: none; padding: 9px 12px; overflow: visible;
+    border-right: 0; border-bottom: 1px solid var(--atelier-line);
+  }
+  .pos-app .pos-inventory-sidebar .pos-sidebar-caption,
+  .pos-app .pos-inventory-sidebar .pos-sidebar-title,
+  .pos-app .pos-inventory-sidebar .pos-sidebar-footer { display: none; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav { overflow-x: auto; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+    flex-direction: row; width: max-content; min-width: 100%;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-item { flex: 0 0 auto; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-link { width: auto; white-space: nowrap; }
+  .pos-app:has(.pos-inventory-sidebar) .pos-page { width: 100%; margin: 0; }
+}
