@@ -2822,6 +2822,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required /></label>
             </div>
             <label>Description<textarea rows={3} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} /></label>
+            <div className="pos-inventory-fields">
+              {(POS_PRODUCT_SPECIFICATIONS[productEditTarget.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-edit-spec-${field.key}`} value={productEditTarget.specifications?.[field.key] || ""} onChange={(event) => setProductEditTarget((current) => ({ ...current, specifications: { ...(current.specifications || {}), [field.key]: event.target.value } }))} disabled={productEditSaving} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-edit-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+            </div>
             <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} /> Visible in store</label>
             <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
