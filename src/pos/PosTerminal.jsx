@@ -1978,7 +1978,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
 
   const openProductRemoval = (product) => {
-    if (!product?.id || product.active === false || stockCountActive || removeProductSaving) return;
+    if (!product?.id || product.archivedAt != null || stockCountActive || removeProductSaving) return;
     setRemoveProductTarget(product);
     setRemoveProductReason("Product discontinued");
     setRemoveProductPassword("");
@@ -2927,7 +2927,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <td><div className="pos-procurement-form-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
-                  {product.active !== false && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
+                  {product.archivedAt == null && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
                 </div></td>
               </tr>)}
             </tbody></table></div>}
