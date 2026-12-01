@@ -2413,6 +2413,7 @@ const handleProductCsvImport = async (e) => {
       )}
 
       {!showArchived && (
+      <>
       <div className="admin-table-card">
         <div className="admin-table-scroll">
           <table className="admin-table">
@@ -2504,6 +2505,8 @@ const handleProductCsvImport = async (e) => {
           </button>
         </div>
       )}
+      )}
+      </>
       )}
 
       {showArchived && (
