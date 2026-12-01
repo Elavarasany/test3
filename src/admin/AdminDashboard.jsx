@@ -2399,13 +2399,13 @@ const handleProductCsvImport = async (e) => {
     className={`admin-status-badge ${product.websiteVisible ? "is-active" : "is-inactive"}`}
     onClick={() => toggleWebsiteVisibility(product)}
     disabled={rowBusyId === product.id}
-    title="Toggle whether customers can see this product"
+    title="Toggle whether this product is active in the customer store"
   >
     {rowBusyId === product.id
       ? "Updating..."
       : product.websiteVisible
-        ? "Shown on website"
-        : "Hidden from website"}
+        ? "Active"
+        : "Inactive"}
   </button>
 </td>
 
@@ -2462,7 +2462,7 @@ const handleProductCsvImport = async (e) => {
                       ["Price", formatINR(form.price, true)],
                       ["Stock", inventoryBalancesLoading ? "Loading…" : getAdminProductStock(modal?.id)],
                       ["POS availability", form.active ? "Active" : "Inactive"],
-                      ["Website visibility", form.websiteVisible ? "Shown to customers" : "Hidden from customers"],
+                      ["Store status", form.websiteVisible ? "Active" : "Inactive"],
                     ].map(([label, value]) => (
                       <div key={label} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
                         <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>{label}</small>
