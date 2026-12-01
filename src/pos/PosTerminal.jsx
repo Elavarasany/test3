@@ -1903,6 +1903,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     .reduce((total, balance) => total + Number(balance.onHandQuantity || 0), 0);
 
   const filteredProducts = products.filter((product) => {
+    if (product.archivedAt != null) return false;
     const query = productSearch.trim().toLowerCase();
     if (!query) return true;
     return [
@@ -3632,7 +3633,9 @@ export default function PosTerminal() {
     setError("");
     try {
       const data = await apiRequest(`/admin/pos/catalog?locationId=${encodeURIComponent(locationId)}`);
-      setCatalog(Array.isArray(data?.products) ? data.products : []);
+      const activeCatalog = (Array.isArray(data?.products) ? data.products : [])
+        .filter((product) => product.active !== false && product.archivedAt == null);
+      setCatalog(activeCatalog);
       setLocationStockCountLocked(Boolean(data?.stockCountLocked));
       setSelectedVariants({});
     } catch (err) { setError(err.message); }
@@ -4065,6 +4068,7 @@ export default function PosTerminal() {
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
     return catalog.filter((product) => {
+      if (product.active === false || product.archivedAt != null) return false;
       if (category !== "All" && product.category !== category) return false;
       if (!term) return true;
       const variants = (product.variants || []).map((v) =>
@@ -4199,7 +4203,8 @@ export default function PosTerminal() {
   }, [grandTotal, payments.length]);
 
   const addToCart = (product, variant) => {
-    if (variant.availableQuantity <= 0) return;
+    if (!product || product.active === false || product.archivedAt != null ||
+        !variant || variant.availableQuantity <= 0) return;
     setCart((current) => {
       const found = current.find((item) => item.variantId === variant.variantId);
       if (found) {
