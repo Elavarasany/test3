@@ -2422,3 +2422,274 @@
   .pos-app .pos-inventory-sidebar .pos-inventory-subnav-link { width: auto; white-space: nowrap; }
   .pos-app:has(.pos-inventory-sidebar) .pos-page { width: 100%; margin: 0; }
 }
+
+
+/* Exact shell geometry from the supplied NMK OPTICALS reference HTML. */
+.pos-app {
+  background: #f9fafb;
+  color: #111827;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+}
+.pos-app * { border-radius: 0 !important; }
+.pos-app :is(button,input,select,textarea) {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.pos-app .pos-shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+.pos-app > .pos-shell-header > .pos-topbar,
+.pos-app:has(.pos-shift-panel) > .pos-shell-header > .pos-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  background: #fff;
+  box-shadow: none;
+}
+.pos-app .pos-brand { gap: 12px; }
+.pos-app .pos-brand strong {
+  color: #111827;
+  font: 700 14px/16px Inter, sans-serif;
+  letter-spacing: -.02em;
+}
+.pos-app .pos-brand strong span { color: inherit; }
+.pos-app .pos-brand small {
+  padding: 0;
+  color: #6b7280;
+  font: 500 10px/12px Inter, sans-serif;
+  letter-spacing: .12em;
+}
+.pos-app .pos-brand small::before { display: none; }
+.pos-app .pos-back-button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #111827;
+}
+.pos-app .pos-topbar-right { gap: 16px; }
+.pos-app .pos-location-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+}
+.pos-app .pos-location-picker select {
+  max-width: min(42vw, 360px);
+  min-height: 28px;
+  padding: 0 20px 0 0;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  font-size: 12px;
+}
+.pos-app .pos-cashier {
+  gap: 7px;
+  color: #4b5563;
+  font: 500 11px/1.2 "JetBrains Mono", monospace;
+}
+.pos-app .pos-primary-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 16px;
+  overflow-x: auto;
+  border-top: 0;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.pos-app .pos-primary-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font: 500 12px/1.2 Inter, sans-serif;
+}
+.pos-app .pos-primary-link svg { color: #6b7280; }
+.pos-app .pos-primary-link:hover {
+  background: #f3f4f6;
+  color: #000;
+}
+.pos-app .pos-primary-link.active {
+  border: 1px solid #000;
+  background: #000;
+  color: #fff;
+  font-weight: 600;
+}
+.pos-app .pos-primary-link.active svg { color: #fff; }
+
+.pos-app .pos-main-sidebar.pos-inventory-sidebar {
+  position: fixed;
+  z-index: 60;
+  top: 96px;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 256px;
+  padding: 16px;
+  overflow-y: auto;
+  border-right: 1px solid #e5e7eb;
+  background: #fff;
+}
+.pos-app .pos-sidebar-caption {
+  padding: 0 0 10px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 10px;
+  color: #9ca3af;
+  font: 700 10px/14px Inter, sans-serif;
+  letter-spacing: .12em;
+}
+.pos-app .pos-sidebar-title {
+  padding: 0 0 12px;
+  color: #000;
+  font: 600 12px/16px Inter, sans-serif;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-host { display: block; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav {
+  position: static;
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-item { display: block; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-separator { display: none; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  text-align: left;
+  font: 500 12px/1.25 Inter, sans-serif;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link:hover {
+  background: #f9fafb;
+  color: #000;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active {
+  border: 1px solid #111827;
+  border-left: 2px solid #000;
+  background: #111827;
+  color: #fff;
+  font-weight: 600;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active svg { color: #fff; }
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer {
+  margin-top: auto;
+  padding: 12px 0 0;
+  border-top: 1px solid #e5e7eb;
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer span {
+  color: #6b7280;
+  font: 500 10px/14px "JetBrains Mono", monospace;
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-footer small {
+  color: #111827;
+  font: 700 11px/16px "JetBrains Mono", monospace;
+}
+.pos-app .pos-page {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 96px);
+  margin: 0;
+  padding: 24px;
+  background: #f9fafb;
+}
+.pos-app:has(.pos-inventory-sidebar) .pos-page {
+  width: calc(100% - 256px);
+  margin-left: 256px;
+}
+.pos-app:has(.pos-shift-panel) .pos-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px;
+  background: #f9fafb;
+}
+@media (max-width: 850px) {
+  .pos-app .pos-main-sidebar.pos-inventory-sidebar {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    max-height: none;
+    padding: 12px 16px;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .pos-app .pos-inventory-sidebar .pos-sidebar-caption,
+  .pos-app .pos-inventory-sidebar .pos-sidebar-title,
+  .pos-app .pos-inventory-sidebar .pos-sidebar-footer { display: none; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav { overflow-x: auto; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+    flex-direction: row;
+    width: max-content;
+    min-width: 100%;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-item { flex: 0 0 auto; }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+    width: auto;
+    white-space: nowrap;
+  }
+  .pos-app:has(.pos-inventory-sidebar) .pos-page {
+    width: 100%;
+    margin: 0;
+    padding: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .pos-app > .pos-shell-header > .pos-topbar {
+    min-height: 56px;
+    padding: 0 10px;
+  }
+  .pos-app .pos-topbar-right { gap: 6px; }
+  .pos-app .pos-location-picker { max-width: 58vw; padding: 0 6px; }
+  .pos-app .pos-location-picker select { max-width: 38vw; }
+  .pos-app .pos-cashier { font-size: 9px; }
+  .pos-app .pos-primary-nav { padding: 4px 8px; }
+  .pos-app .pos-primary-link { padding: 0 9px; font-size: 11px; }
+  .pos-app .pos-page { padding: 12px 9px 24px; }
+  .pos-app:has(.pos-inventory-sidebar) .pos-page { padding: 12px 9px 24px; }
+}
