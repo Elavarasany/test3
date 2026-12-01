@@ -4220,3 +4220,13 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Animate newly selected terminal content, not the persistent page wrapper. */
+.pos-app .pos-page > :not(.pos-alert) {
+  animation: pos-terminal-content-enter 170ms var(--pos-motion-ease) both;
+}
+@keyframes pos-terminal-content-enter {
+  from { opacity: .01; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
