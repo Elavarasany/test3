@@ -4808,22 +4808,26 @@ export default function PosTerminal() {
           <span className="pos-cashier"><UserRound size={16} /> {sessionStorage.getItem("adminUsername") || "Cashier"} · {staffRole}</span>
         </div>
       </div>
-        <nav className="pos-sticky-nav" aria-label="POS sections">
-          <div className="pos-sticky-nav-inner">
-            <button type="button" className={`pos-tab-button ${activeTab === "checkout" ? "active" : ""}`} onClick={() => setActiveTab("checkout")}><ShoppingCart size={17} /> New sale</button>
-            <button type="button" className={`pos-tab-button ${activeTab === "customers" ? "active" : ""}`} onClick={() => setActiveTab("customers")}><UserRound size={17} /> Customer details</button>
-            {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "inventory" ? "active" : ""}`} onClick={() => setActiveTab("inventory")}><Package size={17} /> Inventory</button>}
-            {canManageInventory && <button type="button" className={`pos-tab-button ${activeTab === "supplier-management" ? "active" : ""}`} onClick={() => setActiveTab("supplier-management")}><Truck size={17} /> Supplier Management</button>}
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "history" ? "active" : ""}`} onClick={() => setActiveTab("history")}><History size={17} /> Sales history</button>}
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "reports" ? "active" : ""}`} onClick={() => setActiveTab("reports")}><BarChart3 size={17} /> Reports</button>}
-
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "shift-history" ? "active" : ""}`} onClick={() => setActiveTab("shift-history")}><Clock3 size={17} /> Shift history</button>}
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "payment-review" ? "active" : ""}`} onClick={() => setActiveTab("payment-review")}><AlertCircle size={17} /> Payment exceptions</button>}
-            {canViewHistory && <button type="button" className={`pos-tab-button ${activeTab === "stale-payment-review" ? "active" : ""}`} onClick={() => setActiveTab("stale-payment-review")}><Clock3 size={17} /> Payment review</button>}
-          </div>
-        </nav>
-      <div className="pos-inventory-subnav-host" ref={setInventoryNavHost} />
+        <div className="pos-inventory-subnav-host" ref={setInventoryNavHost} />
       </header>
+
+      <aside className="pos-main-sidebar" aria-label="POS main navigation">
+        <div className="pos-sidebar-caption">WORKSPACE</div>
+        <nav className="pos-main-sidebar-nav">
+          <button type="button" className={`pos-side-link ${activeTab === "checkout" ? "active" : ""}`} aria-current={activeTab === "checkout" ? "page" : undefined} onClick={() => setActiveTab("checkout")}><ShoppingCart size={17} /><span>New sale</span></button>
+          <button type="button" className={`pos-side-link ${activeTab === "customers" ? "active" : ""}`} aria-current={activeTab === "customers" ? "page" : undefined} onClick={() => setActiveTab("customers")}><UserRound size={17} /><span>Customer details</span></button>
+          {canManageInventory && <button type="button" className={`pos-side-link ${activeTab === "inventory" ? "active" : ""}`} aria-current={activeTab === "inventory" ? "page" : undefined} onClick={() => setActiveTab("inventory")}><Package size={17} /><span>Inventory</span></button>}
+          {canManageInventory && <button type="button" className={`pos-side-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={17} /><span>Supplier management</span></button>}
+          {canViewHistory && <div className="pos-sidebar-caption pos-sidebar-group-caption">RECORDS & ANALYTICS</div>}
+          {canViewHistory && <button type="button" className={`pos-side-link ${activeTab === "history" ? "active" : ""}`} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><History size={17} /><span>Sales history</span></button>}
+          {canViewHistory && <button type="button" className={`pos-side-link ${activeTab === "reports" ? "active" : ""}`} aria-current={activeTab === "reports" ? "page" : undefined} onClick={() => setActiveTab("reports")}><BarChart3 size={17} /><span>Reports</span></button>}
+          {canViewHistory && <button type="button" className={`pos-side-link ${activeTab === "shift-history" ? "active" : ""}`} aria-current={activeTab === "shift-history" ? "page" : undefined} onClick={() => setActiveTab("shift-history")}><Clock3 size={17} /><span>Shift history</span></button>}
+          {canViewHistory && <div className="pos-sidebar-caption pos-sidebar-group-caption">PAYMENT OPERATIONS</div>}
+          {canViewHistory && <button type="button" className={`pos-side-link ${activeTab === "payment-review" ? "active" : ""}`} aria-current={activeTab === "payment-review" ? "page" : undefined} onClick={() => setActiveTab("payment-review")}><AlertCircle size={17} /><span>Payment exceptions</span></button>}
+          {canViewHistory && <button type="button" className={`pos-side-link ${activeTab === "stale-payment-review" ? "active" : ""}`} aria-current={activeTab === "stale-payment-review" ? "page" : undefined} onClick={() => setActiveTab("stale-payment-review")}><Clock3 size={17} /><span>Payment review</span></button>}
+        </nav>
+        <div className="pos-sidebar-footer"><span>NMK OPTICALS</span><small>POINT OF SALE</small></div>
+      </aside>
 
       <div className="pos-page">
 
