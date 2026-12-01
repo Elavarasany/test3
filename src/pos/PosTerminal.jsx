@@ -2926,7 +2926,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Current stock (read only)<input type="number" value={getProductOnHandStock(productEditTarget.id)} readOnly disabled /></label>
             </div>
             <label>Description<textarea rows={3} maxLength={1000} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} disabled={productEditSaving} /></label>
-            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} disabled={productEditSaving} /> Make this product available in POS</label>
+            
             <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving || !productEditForm.category || !productEditForm.gender || !productEditForm.price || (productEditStockVariantId && (!productEditVariantForm.size || !productEditVariantForm.color.trim()))}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
           <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
