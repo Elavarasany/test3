@@ -2430,7 +2430,7 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
 }
-.pos-app * { border-radius: 0 !important; }
+/* Per-component radius tokens are defined in the POS polish layer below. */
 .pos-app :is(button,input,select,textarea) {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
