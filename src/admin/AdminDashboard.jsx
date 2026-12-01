@@ -2396,7 +2396,7 @@ const handleProductCsvImport = async (e) => {
                   <td data-label="Status">
   <button
     type="button"
-    className={`admin-status-badge ${product.websiteVisible ? "is-active" : "is-inactive"}`}
+    className={`admin-status-action-button ${product.websiteVisible ? "is-active" : "is-inactive"}`}
     onClick={() => toggleWebsiteVisibility(product)}
     disabled={rowBusyId === product.id}
     title={product.websiteVisible ? "Deactivate this product on the customer store" : "Activate this product on the customer store"}
