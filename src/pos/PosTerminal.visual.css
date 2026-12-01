@@ -3122,3 +3122,370 @@
   .pos-inventory-subnav-link) {
   letter-spacing: normal;
 }
+
+
+/* =========================================================
+   INVENTORY + SUPPLIER TERMINALS — layout and usability pass
+   ========================================================= */
+.pos-app .pos-inventory-sidebar {
+  width: 264px !important;
+  padding: 24px 16px 20px !important;
+  gap: 10px;
+  background: #fff !important;
+  border-right: 1px solid #e5e7eb !important;
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-caption {
+  margin: 0 8px 2px;
+  color: #737987 !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  line-height: 1.4;
+}
+.pos-app .pos-inventory-sidebar .pos-sidebar-title {
+  margin: 0 8px 12px;
+  color: #030613 !important;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.25;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-host { min-width: 0; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav {
+  position: static;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent !important;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  overflow: visible;
+  white-space: normal;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-item {
+  display: block;
+  min-width: 0;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-separator { display: none !important; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  padding: 8px 11px;
+  gap: 10px;
+  border: 1px solid transparent !important;
+  border-radius: 7px;
+  background: #fff !important;
+  color: #414653 !important;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.35;
+  text-align: left;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: #737987 !important;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link:hover {
+  background: #f5f6f8 !important;
+  color: #030613 !important;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active {
+  background: #030613 !important;
+  border-color: #030613 !important;
+  color: #fff !important;
+  font-weight: 650;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active svg { color: #fff !important; }
+
+/* Give the work area a stable grid and remove the cramped legacy card layout. */
+.pos-app:has(.pos-inventory-sidebar) .pos-page {
+  width: calc(100% - 264px) !important;
+  margin-left: 264px !important;
+  min-width: 0;
+  padding: 28px clamp(18px, 2.5vw, 36px) 40px !important;
+  background: #fff !important;
+}
+.pos-app .pos-inventory-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  color: #171923 !important;
+}
+.pos-app .pos-inventory-intro {
+  align-items: center;
+  gap: 20px;
+  margin: 0;
+  padding: 0 0 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.pos-app .pos-inventory-intro > div { min-width: 0; }
+.pos-app .pos-inventory-intro .pos-eyebrow {
+  margin-bottom: 7px;
+  color: #666b78 !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.pos-app .pos-inventory-intro h2 {
+  color: #030613 !important;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.pos-app .pos-inventory-intro p {
+  max-width: 680px;
+  margin-top: 7px;
+  color: #666b78 !important;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pos-app .pos-inventory-workspace > .pos-inventory-card {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(3,6,19,.035) !important;
+}
+.pos-app .pos-inventory-card-heading {
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid #eceef2 !important;
+}
+.pos-app .pos-inventory-card-heading > svg {
+  width: 19px;
+  height: 19px;
+  color: #030613 !important;
+}
+.pos-app .pos-inventory-card-heading > div { min-width: 0; flex: 1; }
+.pos-app .pos-inventory-card-heading h3 {
+  color: #171923 !important;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pos-app .pos-inventory-card-heading p {
+  margin-top: 4px;
+  color: #707583 !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-grid,.pos-inventory-grid) {
+  display: grid;
+  grid-template-columns: minmax(280px, .82fr) minmax(0, 1.45fr);
+  align-items: start;
+  gap: 20px;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) {
+  min-width: 0;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fafbfc;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) h4 {
+  margin: 0 0 2px;
+  color: #171923;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) label,
+.pos-app .pos-inventory-workspace .pos-inventory-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #424754;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) :is(input,select,textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #d8dce3 !important;
+  border-radius: 6px;
+  background: #fff !important;
+  color: #171923 !important;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) :is(input,select,textarea):focus {
+  border-color: #030613 !important;
+  box-shadow: 0 0 0 3px rgba(3,6,19,.08) !important;
+}
+.pos-app .pos-inventory-workspace .pos-inventory-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+.pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) .pos-button {
+  min-height: 40px;
+  justify-self: start;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pos-app .pos-inventory-workspace .pos-button.primary {
+  background: #030613 !important;
+  border-color: #030613 !important;
+  color: #fff !important;
+}
+.pos-app .pos-inventory-workspace .pos-button.secondary {
+  background: #fff !important;
+  border-color: #d8dce3 !important;
+  color: #303542 !important;
+}
+.pos-app .pos-inventory-workspace :is(table,.pos-stock-count-table) {
+  width: 100%;
+  min-width: 0;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-table {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+.pos-app .pos-inventory-workspace table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.pos-app .pos-inventory-workspace table th {
+  padding: 12px 14px;
+  background: #f7f8fa;
+  color: #555b68;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  text-align: left;
+  white-space: nowrap;
+}
+.pos-app .pos-inventory-workspace table td {
+  padding: 12px 14px;
+  border-top: 1px solid #eceef2;
+  color: #343946;
+  vertical-align: middle;
+}
+.pos-app .pos-inventory-workspace table tbody tr:hover { background: #fafbfc; }
+.pos-app .pos-inventory-workspace table td small {
+  display: block;
+  margin-top: 3px;
+  color: #777d89;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-start label {
+  display: grid;
+  flex: 1 1 280px;
+  gap: 6px;
+  color: #424754;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-start input,
+.pos-app .pos-inventory-workspace .pos-stock-count-table input {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d8dce3;
+  border-radius: 6px;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  padding: 13px 15px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafbfc;
+  color: #555b68;
+  font-size: 12px;
+}
+.pos-app .pos-inventory-workspace .pos-stock-count-summary strong { color: #171923; }
+@media (max-width: 1050px) {
+  .pos-app .pos-inventory-workspace :is(.pos-procurement-grid,.pos-inventory-grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+@media (max-width: 850px) {
+  .pos-app:has(.pos-inventory-sidebar) .pos-page {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 18px 16px 30px !important;
+  }
+  .pos-app .pos-inventory-sidebar {
+    width: 100% !important;
+    padding: 12px 16px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+  .pos-app .pos-inventory-sidebar .pos-sidebar-caption { display: none; }
+  .pos-app .pos-inventory-sidebar .pos-sidebar-title {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+    flex-direction: row;
+    width: max-content;
+    min-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+    width: auto;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  .pos-app .pos-inventory-intro { align-items: flex-start; }
+}
+@media (max-width: 600px) {
+  .pos-app .pos-inventory-workspace { gap: 14px; }
+  .pos-app .pos-inventory-intro { flex-direction: column; gap: 12px; }
+  .pos-app .pos-inventory-intro .pos-button { width: 100%; }
+  .pos-app .pos-inventory-workspace > .pos-inventory-card { padding: 14px; }
+  .pos-app .pos-inventory-card-heading { align-items: flex-start; }
+  .pos-app .pos-inventory-workspace .pos-inventory-fields { grid-template-columns: minmax(0,1fr); }
+  .pos-app .pos-inventory-workspace :is(.pos-procurement-form,.pos-inventory-form) { padding: 14px; }
+  .pos-app .pos-inventory-workspace .pos-stock-count-start { display: grid; grid-template-columns: minmax(0,1fr); }
+  .pos-app .pos-inventory-workspace .pos-stock-count-start .pos-button { width: 100%; }
+}
