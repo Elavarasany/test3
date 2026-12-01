@@ -880,7 +880,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [removeProductReason, setRemoveProductReason] = useState("");
   const [removeProductPassword, setRemoveProductPassword] = useState("");
   const [removeProductSaving, setRemoveProductSaving] = useState(false);
-  const [showArchivedProducts, setShowArchivedProducts] = useState(false);
   const [archivedProducts, setArchivedProducts] = useState([]);
   const [archivedProductsLoading, setArchivedProductsLoading] = useState(false);
   const [archivedProductsLoaded, setArchivedProductsLoaded] = useState(false);
@@ -2918,7 +2917,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
           </div>
         </div>
-        <>
           <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
             <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
           </div>
@@ -2933,7 +2931,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 </div></td>
               </tr>)}
             </tbody></table></div>}
-        </>}
       </section>
 
       <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
