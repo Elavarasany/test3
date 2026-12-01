@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 /* Exact New Sale visual translation of the supplied code.html reference.
@@ -3080,3 +3079,46 @@
   .pos-power-modal,.pos-receipt-modal,.pos-product-editor-modal,
   .pos-product-removal-modal
 ) { color: #171923 !important; }
+
+/* =========================================================
+   POS TYPOGRAPHY SYSTEM
+   One classic, readable font family and shared type hierarchy
+   across every terminal, tab, drawer, dialog and subsection.
+========================================================= */
+.pos-app {
+  --pos-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--pos-font-family) !important;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.pos-app,
+.pos-app *,
+.pos-app *::before,
+.pos-app *::after {
+  font-family: var(--pos-font-family) !important;
+}
+.pos-app :is(button,input,select,textarea,optgroup,option) {
+  font-family: var(--pos-font-family) !important;
+  font-variant-numeric: tabular-nums;
+}
+.pos-app :is(h1,h2,h3,h4,h5,h6) {
+  font-family: var(--pos-font-family) !important;
+  font-style: normal !important;
+  text-transform: none;
+}
+.pos-app :is(p,label,small,strong,span,th,td,li,a) {
+  font-family: var(--pos-font-family) !important;
+}
+.pos-app :is(.pos-heading-row h1,.pos-panel-heading h1,.pos-panel-heading h2,
+  .pos-panel-heading h3,.pos-inventory-card-heading h2,
+  .pos-inventory-card-heading h3) {
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+}
+.pos-app :is(.pos-panel-heading p,.pos-heading-row p,.pos-sidebar-caption,
+  .pos-form-section-title,.pos-tab-button,.pos-primary-link,
+  .pos-inventory-subnav-link) {
+  letter-spacing: normal;
+}
