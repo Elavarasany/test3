@@ -2497,7 +2497,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <nav className="pos-inventory-subnav" aria-label="Inventory sections">
                 <div className="pos-inventory-subnav-inner">
                   {[
-                    { id: "inventory-products", label: "Products", icon: Package },
+                    { id: "inventory-products", label: "Product Management", icon: Package },
+                    { id: "inventory-archived-products", label: "Archived Products", icon: Package },
                     { id: "inventory-movements", label: "Stock Movements", icon: History },
                     { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
@@ -2509,6 +2510,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       aria-current={activeInventorySection === item.id ? "location" : undefined}
                       onClick={() => {
                         setActiveInventorySection(item.id);
+                        if (item.id === "inventory-archived-products" && !archivedProductsLoaded) loadArchivedProducts();
                         document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}>
                       <Icon size={14} /> <span>{item.label}</span>
@@ -2912,18 +2914,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
-            <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); if (showArchivedProducts) loadArchivedProducts(); }} disabled={productsLoading || inventoryBalancesLoading || archivedProductsLoading}><RefreshCw size={14} /> Refresh</button>
+            <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); }} disabled={productsLoading || inventoryBalancesLoading}><RefreshCw size={14} /> Refresh</button>
             {!showArchivedProducts && <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>}
           </div>
         </div>
-        <div className="pos-procurement-form-actions" style={{ margin: "12px 0" }} role="group" aria-label="Product inventory view">
-          <button type="button" className={"pos-button " + (!showArchivedProducts ? "primary" : "secondary") + " compact"} onClick={() => setShowArchivedProducts(false)}>Active Products</button>
-          <button type="button" className={"pos-button " + (showArchivedProducts ? "primary" : "secondary") + " compact"} onClick={() => {
-            setShowArchivedProducts(true);
-            if (!archivedProductsLoaded) loadArchivedProducts();
-          }}>Archived Products</button>
-        </div>
-        {!showArchivedProducts && <>
+        <>
           <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
             <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
           </div>
@@ -2939,7 +2934,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </tr>)}
             </tbody></table></div>}
         </>}
-        {showArchivedProducts && <div className="pos-archived-products">
+
+
+      <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
           <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Removed products are kept here for audit history. Restoring a product does not recreate its stock.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadArchivedProducts} disabled={archivedProductsLoading}><RefreshCw size={14} /> Refresh archived</button>
           </div>
@@ -2956,7 +2953,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </tr>)}</tbody>
             </table></div>}
           <p className="pos-retry-note">Restored products return to active inventory with zero stock. Add stock separately before selling.</p>
-        </div>}
+      </section>
       </section>
 
       {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
