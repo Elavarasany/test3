@@ -687,13 +687,22 @@ function PosCustomerTerminal({ onSearch }) {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
 
-  const loadCustomers = async () => {
+  const loadCustomers = async (page = 0, append = false) => {
     setLoading(true);
     setError("");
     try {
-      const data = await apiRequest("/admin/pos/customers?page=0&size=100");
-      setCustomers(Array.isArray(data?.content) ? data.content : []);
+      const data = await apiRequest("/admin/pos/customers?page=" + page + "&size=100");
+      const rows = Array.isArray(data?.content) ? data.content : [];
+      setCustomers((previous) => append
+        ? [...previous, ...rows.filter((row) => !previous.some((existing) => existing.id === row.id))]
+        : rows);
+      setPageInfo({
+        number: Number(data?.number || 0),
+        last: Boolean(data?.last ?? true),
+        totalElements: Number(data?.totalElements || rows.length),
+      });
     } catch (requestError) {
       setError(requestError.message || "Unable to load customer directory.");
     } finally {
@@ -741,7 +750,7 @@ function PosCustomerTerminal({ onSearch }) {
       </form>
       <div className="pos-customer-directory">
         <div className="pos-panel-heading">
-          <div><h3>All customers</h3><p>{customers.length} loaded · Online and in-store</p></div>
+          <div><h3>All customers</h3><p>{customers.length} loaded of {pageInfo.totalElements} · Online and in-store</p></div>
           <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
             value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
         </div>
@@ -767,6 +776,14 @@ function PosCustomerTerminal({ onSearch }) {
                 </tr>
               ))}</tbody>
             </table>
+          </div>
+        )}
+        {!pageInfo.last && (
+          <div className="pos-pagination">
+            <span>{customers.length} of {pageInfo.totalElements} customers</span>
+            <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(pageInfo.number + 1, true)} disabled={loading}>
+              {loading ? "Loading…" : "Load more customers"}
+            </button>
           </div>
         )}
       </div>
