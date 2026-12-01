@@ -2496,7 +2496,6 @@ const handleProductCsvImport = async (e) => {
           </table>
         </div>
       </div>
-      </div>
 
       {!pageInfo?.last && (
         <div className="admin-load-more" style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
