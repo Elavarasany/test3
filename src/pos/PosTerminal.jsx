@@ -1883,7 +1883,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     setProductEditStockDelta("");
     setProductEditStockReason("POS inventory correction");
     setProductEditStockPassword("");
-    if (!product?.id) return;
+    if (!product?.id || product.active === false) return;
     setProductEditVariantsLoading(true);
     try {
       const data = await apiRequest(`/admin/products/${product.id}/variants`);
@@ -2814,7 +2814,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
           <p>Product edits do not change existing variants or stock balances.</p>
-          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, price: Number(productEditForm.price), imageUrl: productEditTarget.imageUrl || null, stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
+          <form className="pos-inventory-form" onSubmit={async (event) => { event.preventDefault(); setProductEditSaving(true); try { await apiRequest(`/admin/products/${productEditTarget.id}`, { method: "PUT", body: JSON.stringify({ ...productEditForm, version: productEditTarget.version, price: Number(productEditForm.price), imageUrl: productEditTarget.imageUrl || null, stockQuantity: productEditTarget.stockQuantity || 0, specifications: productEditTarget.specifications || {} }) }); setProductEditTarget(null); await loadProducts(); await onRefreshCatalog(); onNotice("Product details updated."); } catch (error) { onError(error.message); } finally { setProductEditSaving(false); } }}>
             <div className="pos-inventory-fields">
               <label>Product name<input value={productEditForm.name} onChange={(e) => setProductEditForm(v => ({ ...v, name: e.target.value }))} required maxLength={200} /></label>
               <label>Category<select value={productEditForm.category} onChange={(e) => setProductEditForm(v => ({ ...v, category: e.target.value }))} required><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
