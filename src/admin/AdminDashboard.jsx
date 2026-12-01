@@ -5819,6 +5819,8 @@ function StaffManagementPage({ api, onNotice }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ username: "", password: "", role: "CASHIER" });
+  const [searchTerm, setSearchTerm] = useState("");
+  const filteredStaff = staff.filter((account) => `${account.username} ${account.role} ${account.enabled ? "active" : "disabled"}`.toLowerCase().includes(searchTerm.trim().toLowerCase()));
 
   const loadStaff = useCallback(async () => {
     setLoading(true);
@@ -5972,31 +5974,54 @@ function StaffManagementPage({ api, onNotice }) {
     <section className="admin-content admin-staff-page">
       <PageHeading
         title="Staff & permissions"
-        description="Create cashier and manager logins. Existing administrator accounts remain administrators."
+        description="Manage staff accounts, roles, sign-in access and permitted POS locations."
         action={<RefreshButton onClick={loadStaff} loading={loading} />}
       />
       <ErrorMessage>{error}</ErrorMessage>
 
-      <div className="admin-table-card admin-staff-card">
-        <div className="admin-table-heading">
+      <div className="admin-staff-overview">
+        <div className="admin-staff-overview-copy">
+          <span className="admin-staff-eyebrow">TEAM ACCESS</span>
+          <h2>Staff overview</h2>
+          <p>Review who can access your POS locations and what they are allowed to do.</p>
+        </div>
+        <div className="admin-staff-metrics">
+          <div className="admin-staff-metric">
+            <span>Total accounts</span>
+            <strong>{staff.length}</strong>
+          </div>
+          <div className="admin-staff-metric">
+            <span>Active</span>
+            <strong>{staff.filter((account) => account.enabled).length}</strong>
+          </div>
+          <div className="admin-staff-metric">
+            <span>Disabled</span>
+            <strong>{staff.filter((account) => !account.enabled).length}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-table-card admin-staff-card admin-staff-create-card">
+        <div className="admin-staff-section-heading">
+          <div className="admin-staff-section-icon" aria-hidden="true">+</div>
           <div>
             <h3>Create staff account</h3>
-            <p>Passwords are stored as BCrypt hashes and are never shown again.</p>
+            <p>Create a separate login for a cashier or manager. The password is not shown again.</p>
           </div>
         </div>
         <form className="admin-form-grid admin-staff-create-form" onSubmit={createStaff}>
           <FormGroup id="staff-username" label="Username" required>
             <input id="staff-username" autoComplete="off" value={form.username}
               onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
-              maxLength={50} required />
+              maxLength={50} placeholder="e.g. store.cashier" required />
           </FormGroup>
           <FormGroup id="staff-password" label="Temporary password (12+ characters)" required>
             <input id="staff-password" type="password" autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-              minLength={12} required />
+              minLength={12} placeholder="Enter a secure password" required />
           </FormGroup>
-          <FormGroup id="staff-role" label="Role" required>
+          <FormGroup id="staff-role" label="Access role" required>
             <select id="staff-role" value={form.role}
               onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}>
               <option value="CASHIER">Cashier</option>
@@ -6006,98 +6031,147 @@ function StaffManagementPage({ api, onNotice }) {
           </FormGroup>
           <div className="admin-form-actions">
             <button type="submit" className="admin-primary-button" disabled={saving}>
-              {saving ? "Saving…" : "Create account"}
+              {saving ? "Creating account…" : "Create staff account"}
             </button>
           </div>
         </form>
       </div>
 
-      <div className="admin-table-card admin-staff-card">
-        <div className="admin-table-heading">
+      <div className="admin-staff-directory">
+        <div className="admin-staff-directory-heading">
           <div>
-            <h3>Staff accounts</h3>
-            <p>{staff.length} account{staff.length === 1 ? "" : "s"} · disabled accounts cannot use existing tokens</p>
+            <span className="admin-staff-eyebrow">ACCESS DIRECTORY</span>
+            <h3>Staff accounts <span>{staff.length}</span></h3>
+            <p>Manage role, location access and account status for each person.</p>
+          </div>
+          <div className="admin-staff-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              aria-label="Search staff accounts"
+              placeholder="Search by username, role or status"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
           </div>
         </div>
-        <div className="admin-table-scroll">
-          <table className="admin-table">
-            <thead><tr><th>Username</th><th>Role</th><th>Location access</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
-            <tbody>
-              {loading ? <EmptyRow colSpan={6}>Loading staff accounts…</EmptyRow>
-                : staff.length === 0 ? <EmptyRow colSpan={6}>No staff accounts found.</EmptyRow>
-                  : staff.map((account) => (
-                    <tr key={account.id}>
-                      <td><strong>{account.username}</strong></td>
-                      <td>
-                        <select aria-label={`Role for ${account.username}`} value={account.role}
-                          disabled={saving || account.username === sessionStorage.getItem("adminUsername")}
-                          onChange={(event) => changeRole(account, event.target.value)}>
-                          <option value="ADMIN">Administrator</option>
-                          <option value="MANAGER">Manager</option>
-                          <option value="CASHIER">Cashier</option>
-                        </select>
-                      </td>
-                      <td>
-                        {account.role === "ADMIN" ? (
-                          <span className="admin-help-text">All active locations</span>
-                        ) : (
-                          <div className="admin-staff-location-editor">
-                            <div className="admin-staff-location-options" aria-label={`Location access for ${account.username}`}>
-                              {locations.map((location) => {
-                                const selected = (assignmentDrafts[account.id] || []).map(Number).includes(Number(location.id));
-                                return (
-                                  <label className="admin-staff-location-option" key={location.id}>
-                                    <input
-                                      type="checkbox"
-                                      checked={selected}
-                                      disabled={saving}
-                                      onChange={(event) => setAssignmentDrafts((current) => {
-                                        const existing = (current[account.id] || []).map(Number);
-                                        const next = event.target.checked
-                                          ? [...new Set([...existing, Number(location.id)])]
-                                          : existing.filter((id) => id !== Number(location.id));
-                                        return { ...current, [account.id]: next };
-                                      })}
-                                    />
-                                    <span>{location.code} · {location.name}</span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                            <div className="admin-staff-location-actions">
-                              <span className="admin-help-text">{(assignmentDrafts[account.id] || []).length} selected</span>
-                              <button
-                                type="button"
-                                className="admin-secondary-button"
-                                disabled={saving || locations.length === 0}
-                                onClick={() => saveLocationAssignments(account)}
-                              >
-                                Save locations
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </td>
-                      <td className="admin-staff-status-cell"><span className={account.enabled ? "admin-status available" : "admin-status inactive"}>
-                        {account.enabled ? "Active" : "Disabled"}
-                      </span></td>
-                      <td>{formatDate(account.createdAt)}</td>
-                      <td>
-                        <button type="button" className="admin-secondary-button"
-                          disabled={saving || account.username === sessionStorage.getItem("adminUsername")}
-                          onClick={() => changeStatus(account)}>
-                          {account.enabled ? "Disable" : "Enable"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-        </div>
+
+        {loading ? (
+          <div className="admin-staff-state"><span className="admin-staff-state-mark">…</span><strong>Loading staff accounts</strong><p>Fetching account and location permissions.</p></div>
+        ) : filteredStaff.length === 0 ? (
+          <div className="admin-staff-state">
+            <span className="admin-staff-state-mark">◎</span>
+            <strong>{staff.length ? "No matching staff accounts" : "No staff accounts yet"}</strong>
+            <p>{staff.length ? "Try another username, role or status." : "Create your first staff account using the form above."}</p>
+          </div>
+        ) : (
+          <div className="admin-staff-card-grid">
+            {filteredStaff.map((account) => {
+              const isSelf = account.username === sessionStorage.getItem("adminUsername");
+              const selectedLocations = (assignmentDrafts[account.id] || []).map(Number);
+              return (
+                <article className="admin-staff-account-card" key={account.id}>
+                  <div className="admin-staff-account-top">
+                    <div className="admin-staff-avatar" aria-hidden="true">
+                      {(account.username || "?").slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="admin-staff-identity">
+                      <h4>{account.username}</h4>
+                      <span>Created {formatDate(account.createdAt)}</span>
+                    </div>
+                    <span className={account.enabled ? "admin-staff-state-pill is-active" : "admin-staff-state-pill is-disabled"}>
+                      <i aria-hidden="true" />{account.enabled ? "Active" : "Disabled"}
+                    </span>
+                  </div>
+
+                  <div className="admin-staff-card-divider" />
+
+                  <div className="admin-staff-control-block">
+                    <div className="admin-staff-control-heading">
+                      <strong>Account role</strong>
+                      <span>Controls available actions</span>
+                    </div>
+                    <select
+                      aria-label={`Role for ${account.username}`}
+                      value={account.role}
+                      disabled={saving || isSelf}
+                      onChange={(event) => changeRole(account, event.target.value)}
+                    >
+                      <option value="ADMIN">Administrator</option>
+                      <option value="MANAGER">Manager</option>
+                      <option value="CASHIER">Cashier</option>
+                    </select>
+                    {isSelf && <span className="admin-staff-inline-note">You cannot change your own role here.</span>}
+                  </div>
+
+                  <div className="admin-staff-control-block">
+                    <div className="admin-staff-control-heading">
+                      <strong>Location access</strong>
+                      <span>{account.role === "ADMIN" ? "Unrestricted" : `${selectedLocations.length} selected`}</span>
+                    </div>
+                    {account.role === "ADMIN" ? (
+                      <div className="admin-staff-admin-access">Administrator can access all active locations.</div>
+                    ) : locations.length === 0 ? (
+                      <div className="admin-staff-admin-access">No active locations are available to assign.</div>
+                    ) : (
+                      <>
+                        <div className="admin-staff-location-options admin-staff-location-options-card">
+                          {locations.map((location) => {
+                            const selected = selectedLocations.includes(Number(location.id));
+                            return (
+                              <label className={selected ? "admin-staff-location-option is-selected" : "admin-staff-location-option"} key={location.id}>
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  disabled={saving}
+                                  onChange={(event) => setAssignmentDrafts((current) => {
+                                    const existing = (current[account.id] || []).map(Number);
+                                    const next = event.target.checked
+                                      ? [...new Set([...existing, Number(location.id)])]
+                                      : existing.filter((id) => id !== Number(location.id));
+                                    return { ...current, [account.id]: next };
+                                  })}
+                                />
+                                <span>{location.code} · {location.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <div className="admin-staff-location-save">
+                          <span>{selectedLocations.length} of {locations.length} locations</span>
+                          <button
+                            type="button"
+                            className="admin-secondary-button"
+                            disabled={saving}
+                            onClick={() => saveLocationAssignments(account)}
+                          >Save access</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="admin-staff-card-footer">
+                    <span>{isSelf ? "Current administrator" : account.enabled ? "Sign-in access enabled" : "Sign-in access blocked"}</span>
+                    <button
+                      type="button"
+                      className={account.enabled ? "admin-staff-disable-button" : "admin-staff-enable-button"}
+                      disabled={saving || isSelf}
+                      onClick={() => changeStatus(account)}
+                    >
+                      {account.enabled ? "Disable account" : "Enable account"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <p className="admin-help-text admin-staff-footnote">
-        Cashiers can create sales only. Managers can use POS inventory and sales history. Only administrators can manage staff and the rest of the admin portal.
-      </p>
+
+      <div className="admin-staff-permission-note">
+        <strong>Role permissions</strong>
+        <p><b>Cashier</b> — create sales only. <b>Manager</b> — use POS inventory and sales history. <b>Administrator</b> — manage staff and the admin portal.</p>
+      </div>
     </section>
   );
 }
