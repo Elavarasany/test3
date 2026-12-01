@@ -4798,13 +4798,13 @@ export default function PosTerminal() {
         <div className="pos-sidebar-caption">CATALOGUE & STOCK CONTROL</div>
         <div className="pos-sidebar-title">Inventory Terminals</div>
         <div className="pos-inventory-subnav-host" ref={setInventoryNavHost} />
-        <div className="pos-sidebar-footer"><span>LOCATION</span><small>{locationId || "No location selected"}</small></div>
+        
       </aside>}
       {activeTab === "supplier-management" && <aside className="pos-main-sidebar pos-inventory-sidebar" aria-label="Supplier management subsections">
         <div className="pos-sidebar-caption">PROCUREMENT & SUPPLIERS</div>
         <div className="pos-sidebar-title">Supplier Terminals</div>
         <div className="pos-inventory-subnav-host" ref={setSupplierNavHost} />
-        <div className="pos-sidebar-footer"><span>LOCATION</span><small>{locationId || "No location selected"}</small></div>
+        
       </aside>}
 
       <div className="pos-page">
