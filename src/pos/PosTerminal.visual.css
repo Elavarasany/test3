@@ -2693,3 +2693,182 @@
   .pos-app .pos-page { padding: 12px 9px 24px; }
   .pos-app:has(.pos-inventory-sidebar) .pos-page { padding: 12px 9px 24px; }
 }
+
+
+/* Unified POS visual system — navy #00010e on a clean white base.
+   Shared across checkout, customers, inventory, suppliers, history and reports. */
+.pos-app {
+  --pos-navy: #00010e;
+  --pos-navy-2: #171827;
+  --pos-ink: #11121a;
+  --pos-muted: #626575;
+  --pos-line: #e4e5e9;
+  --atelier-line: #e4e5e9;
+  --pos-surface: #ffffff;
+  --pos-surface-muted: #f7f7f9;
+  background: #ffffff !important;
+  color: var(--pos-ink) !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+.pos-app .pos-shell-header,
+.pos-app .pos-topbar,
+.pos-app .pos-primary-nav,
+.pos-app .pos-sticky-nav {
+  background: #ffffff !important;
+  color: var(--pos-navy) !important;
+  border-color: var(--pos-line) !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-brand strong,
+.pos-app .pos-brand strong span,
+.pos-app .pos-heading-row h1,
+.pos-app .pos-panel-heading h2,
+.pos-app .pos-panel-heading h3,
+.pos-app .pos-panel-heading h4,
+.pos-app .pos-panel-heading h5,
+.pos-app .pos-inventory-card-heading h3,
+.pos-app .pos-inventory-card-heading h4,
+.pos-app .pos-sidebar-title,
+.pos-app .pos-product-info h3,
+.pos-app .pos-product-bottom > strong,
+.pos-app .pos-grand-total,
+.pos-app .pos-grand-total strong {
+  color: var(--pos-navy) !important;
+}
+.pos-app .pos-brand small,
+.pos-app .pos-cashier,
+.pos-app .pos-location-picker,
+.pos-app .pos-location-picker select { color: #424452 !important; }
+.pos-app .pos-back-button,
+.pos-app .pos-icon-button {
+  border-color: var(--pos-line) !important;
+  background: #fff !important;
+  color: var(--pos-navy) !important;
+}
+.pos-app .pos-primary-link,
+.pos-app .pos-sticky-nav-inner .pos-tab-button {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: #505260 !important;
+}
+.pos-app .pos-primary-link:hover,
+.pos-app .pos-sticky-nav-inner .pos-tab-button:hover {
+  background: #f2f2f5 !important;
+  color: var(--pos-navy) !important;
+}
+.pos-app .pos-primary-link.active,
+.pos-app .pos-sticky-nav-inner .pos-tab-button.active,
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active {
+  border-color: var(--pos-navy) !important;
+  background: var(--pos-navy) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-primary-link.active svg,
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link.active svg { color: #fff !important; }
+.pos-app .pos-main-sidebar.pos-inventory-sidebar {
+  background: #fff !important;
+  border-color: var(--pos-line) !important;
+}
+.pos-app .pos-sidebar-caption,
+.pos-app .pos-sidebar-footer span { color: #777987 !important; }
+.pos-app .pos-sidebar-footer { border-color: var(--pos-line) !important; }
+.pos-app .pos-sidebar-footer small { color: var(--pos-navy) !important; }
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+  border-color: transparent !important;
+  background: #fff !important;
+  color: #454653 !important;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link:hover {
+  background: #f4f4f6 !important;
+  color: var(--pos-navy) !important;
+}
+.pos-app .pos-page { background: #fff !important; }
+.pos-app :is(.pos-catalog-panel,.pos-cart-panel,.pos-history-panel,.pos-inventory-card,
+  .pos-supplier-accounting,.pos-supplier-bills,.pos-supplier-landed-costs,
+  .pos-shift-panel,.pos-report-card,.pos-customer-panel,.pos-customer-terminal,
+  .pos-payment-review-panel,.pos-register-panel) {
+  border-color: var(--pos-line) !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app :is(.pos-product-card,.pos-supplier-bill-card,.pos-payment-row,.pos-report-summary article,
+  .pos-supplier-aging-summary article,.pos-stock-summary article,.pos-stat-card) {
+  border-color: var(--pos-line) !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app :is(.pos-search-wrap,.pos-payment-row,.pos-product-image,.pos-customer-fields input,
+  .pos-discount-row input,.pos-payment-inputs input,.pos-variant-label select,
+  .pos-report-filters input,.pos-report-filters select,.pos-inventory-form input,
+  .pos-inventory-form select,.pos-inventory-form textarea,.pos-procurement-form input,
+  .pos-procurement-form select,.pos-procurement-form textarea,
+  .pos-supplier-payment-form input,.pos-supplier-payment-form select,
+  .pos-supplier-payment-form textarea) {
+  border-color: #d9dae0 !important;
+  background-color: #fff !important;
+  color: var(--pos-ink) !important;
+}
+.pos-app :is(input,select,textarea):focus,
+.pos-app .pos-search-wrap:focus-within {
+  border-color: var(--pos-navy) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(0,1,14,.10) !important;
+}
+.pos-app .pos-button.primary,
+.pos-app .pos-add-button,
+.pos-app .pos-complete-button,
+.pos-app .pos-shift-controls .pos-button.primary,
+.pos-app .pos-register-create .pos-button.primary {
+  border-color: var(--pos-navy) !important;
+  background: var(--pos-navy) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app :is(.pos-button.primary,.pos-add-button,.pos-complete-button):hover:not(:disabled) {
+  border-color: var(--pos-navy-2) !important;
+  background: var(--pos-navy-2) !important;
+}
+.pos-app .pos-button.secondary {
+  border-color: #d7d8de !important;
+  background: #fff !important;
+  color: var(--pos-navy) !important;
+}
+.pos-app .pos-button.secondary:hover:not(:disabled) { background: #f4f4f6 !important; }
+.pos-app .pos-category-list button,
+.pos-app .pos-inventory-filter button,
+.pos-app .pos-filter-chip {
+  border-color: #dfe0e5 !important;
+  background: #fff !important;
+  color: #4d4f5c !important;
+}
+.pos-app .pos-category-list button.selected,
+.pos-app .pos-inventory-filter button.active,
+.pos-app .pos-filter-chip.active {
+  border-color: var(--pos-navy) !important;
+  background: var(--pos-navy) !important;
+  color: #fff !important;
+}
+.pos-app .pos-product-category,
+.pos-app .pos-eyebrow,
+.pos-app .pos-count,
+.pos-app .pos-form-section-title { color: var(--pos-navy) !important; }
+.pos-app .pos-count { background: #f0f0f3 !important; }
+.pos-app .pos-history-table th,
+.pos-app .pos-history-table td { border-color: var(--pos-line) !important; }
+.pos-app .pos-history-table th { color: #666875 !important; }
+.pos-app .pos-history-table tbody tr:hover { background: #f8f8fa !important; }
+.pos-app .pos-totals .pos-grand-total,
+.pos-app .pos-totals .pos-grand-total strong { color: var(--pos-navy) !important; }
+.pos-app .pos-add-split,
+.pos-app .pos-product-category { color: var(--pos-navy) !important; }
+.pos-app .pos-search-wrap:focus-within { border-color: var(--pos-navy) !important; }
+.pos-app .pos-alert { border-radius: 0 !important; }
+.pos-app .pos-empty-state,
+.pos-app .pos-cart-empty { color: #777987 !important; }
+.pos-app :is(.pos-panel-heading p,.pos-inventory-card-heading p,.pos-heading-row p,
+  .pos-report-note,.pos-secure-note) { color: var(--pos-muted) !important; }
+.pos-app :is(.pos-panel-heading,.pos-inventory-card-heading) { border-color: var(--pos-line) !important; }
+.pos-app .pos-shift-status.open { border-color: #c8ddcf !important; }
+.pos-app :is(.pos-tab-button,.pos-primary-link,.pos-inventory-subnav-link,.pos-button,
+  .pos-add-button,.pos-complete-button) { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
