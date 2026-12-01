@@ -4852,7 +4852,7 @@ export default function PosTerminal() {
               <div className="pos-search-wrap"><Search size={18} /><input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(event) => {
                   if (event.key !== "Enter" || !search.trim()) return;
                   const term = search.trim().toLowerCase();
-                  const match = filteredProducts.flatMap((product) => (product.variants || []).map((variant) => ({ product, variant })))
+                  const match = catalog.flatMap((product) => (product.variants || []).map((variant) => ({ product, variant })))
                     .find(({ variant }) => [variant.barcode, variant.sku].some((value) => value && String(value).toLowerCase() === term));
                   if (match && match.variant.availableQuantity > 0) {
                     addToCart(match.product, match.variant);
