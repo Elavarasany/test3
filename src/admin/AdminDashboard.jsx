@@ -4286,12 +4286,17 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     let active = true;
     setHistoryLoading(true);
     setHistoryError("");
-    api.getJson(`${ENDPOINTS.customers}/${selected.id}/history`, "Unable to load customer purchase history")
+    api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?page=0&size=25`, "Unable to load customer purchase history")
       .then((data) => {
         if (!active || !data) return;
-        const rows = Array.isArray(data.history) ? data.history : [];
+        const rows = Array.isArray(data.content) ? data.content : [];
         setHistoryOrders(rows);
-        setHistoryPageInfo({ number: 0, totalPages: 1, totalElements: rows.length, last: true });
+        setHistoryPageInfo({
+          number: Number(data.number || 0),
+          totalPages: Number(data.totalPages || 0),
+          totalElements: Number(data.totalElements || rows.length),
+          last: Boolean(data.last ?? true),
+        });
       })
       .catch((err) => { if (active) setHistoryError(err.message || "Unable to load customer purchase history"); })
       .finally(() => { if (active) setHistoryLoading(false); });
@@ -4303,13 +4308,11 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     if (!selected || historyLoading || historyPageInfo.last) return;
     const nextPage = historyPageInfo.number + 1;
     const params = new URLSearchParams({ page: String(nextPage), size: "25" });
-    if (selected.email?.trim()) params.set("email", selected.email.trim());
-    else if (selected.phone?.trim()) params.set("phone", selected.phone.trim());
 
     setHistoryLoading(true);
     setHistoryError("");
     try {
-      const data = await api.getJson(`${ENDPOINTS.customers}/history?${params.toString()}`, "Unable to load more customer orders");
+      const data = await api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?${params.toString()}`, "Unable to load more customer orders");
       if (!data) return;
       setHistoryOrders((previous) => [
         ...previous,

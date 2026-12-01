@@ -683,19 +683,50 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
 
 function PosCustomerTerminal({ onSearch }) {
   const [phone, setPhone] = useState("");
+  const [directorySearch, setDirectorySearch] = useState("");
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadCustomers = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiRequest("/admin/pos/customers?page=0&size=100");
+      setCustomers(Array.isArray(data?.content) ? data.content : []);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load customer directory.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCustomers();
+  }, []);
+
   const submit = (event) => {
     event.preventDefault();
     onSearch(phone);
   };
   const digits = phone.replace(/[^0-9]/g, "");
+  const term = directorySearch.trim().toLowerCase();
+  const visibleCustomers = customers.filter((customer) =>
+    !term || [customer.customerName, customer.phone, customer.email]
+      .some((value) => String(value || "").toLowerCase().includes(term))
+  );
+
   return (
     <section className="pos-customer-terminal">
       <div className="pos-panel-heading">
         <div>
           <span className="pos-eyebrow">CUSTOMER MANAGEMENT</span>
           <h2>Customer Details Terminal</h2>
-          <p>Search by mobile number to view verified customer details, completed purchases and the power recorded against each item.</p>
+          <p>Online website customers and in-store POS customers share this directory. Search a customer to view their combined purchase and prescription history.</p>
         </div>
+        <button type="button" className="pos-button secondary compact" onClick={loadCustomers} disabled={loading}>
+          <RefreshCw size={15} className={loading ? "pos-spin" : ""} /> Refresh
+        </button>
       </div>
       <form className="pos-customer-terminal-search" onSubmit={submit}>
         <label htmlFor="pos-customer-terminal-phone">Customer mobile number</label>
@@ -708,7 +739,38 @@ function PosCustomerTerminal({ onSearch }) {
           </button>
         </div>
       </form>
-      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> POS purchase history is recorded only after a bill is successfully completed. Online orders are listed separately with their current order status.</p>
+      <div className="pos-customer-directory">
+        <div className="pos-panel-heading">
+          <div><h3>All customers</h3><p>{customers.length} loaded · Online and in-store</p></div>
+          <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
+            value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
+        </div>
+        {loading && customers.length === 0 ? (
+          <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading customers…</span></div>
+        ) : error ? (
+          <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span></div>
+        ) : visibleCustomers.length === 0 ? (
+          <div className="pos-empty-state"><UserRound /><strong>No matching customers</strong><span>Customers with a valid mobile number appear here after an online order or completed POS sale.</span></div>
+        ) : (
+          <div className="pos-history-table-wrap">
+            <table className="pos-history-table">
+              <thead><tr><th>Customer</th><th>Phone</th><th>Online</th><th>In-store</th><th>Total spent</th><th>Source</th><th></th></tr></thead>
+              <tbody>{visibleCustomers.map((customer) => (
+                <tr key={customer.id || customer.customerKey}>
+                  <td><strong>{customer.customerName || "Customer"}</strong><small>{customer.email || "No email"}</small></td>
+                  <td>{customer.phone || "—"}</td>
+                  <td>{customer.onlineOrders || 0}</td>
+                  <td>{customer.inStoreSales || 0}</td>
+                  <td><strong>{money(customer.totalSpent)}</strong></td>
+                  <td>{customer.channel === "BOTH" ? "Online + POS" : customer.channel === "ONLINE" ? "Online" : "POS"}</td>
+                  <td><button type="button" className="pos-view-button" onClick={() => customer.phone && onSearch(customer.phone)} disabled={!customer.phone}>View history</button></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      <p className="pos-customer-terminal-note"><CheckCircle2 size={15} /> Online orders and completed POS sales are grouped by the customer's normalized mobile number. Anonymous walk-in bills are not treated as customer accounts.</p>
     </section>
   );
 }
