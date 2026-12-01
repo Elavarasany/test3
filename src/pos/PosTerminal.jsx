@@ -880,6 +880,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [removeProductReason, setRemoveProductReason] = useState("");
   const [removeProductPassword, setRemoveProductPassword] = useState("");
   const [removeProductSaving, setRemoveProductSaving] = useState(false);
+  const [showArchivedProducts, setShowArchivedProducts] = useState(false);
+  const [archivedProducts, setArchivedProducts] = useState([]);
+  const [archivedProductsLoading, setArchivedProductsLoading] = useState(false);
+  const [archivedProductsLoaded, setArchivedProductsLoaded] = useState(false);
+  const [archivedRestoreId, setArchivedRestoreId] = useState(null);
   const [productEditVariants, setProductEditVariants] = useState([]);
   const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
@@ -1843,6 +1848,39 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setProductsLoading(false); }
   }, [onError]);
 
+  const loadArchivedProducts = useCallback(async () => {
+    setArchivedProductsLoading(true);
+    try {
+      const data = await apiRequest("/admin/products/archived?page=0&size=100");
+      const rows = Array.isArray(data) ? data : (Array.isArray(data?.content) ? data.content : []);
+      setArchivedProducts(rows);
+      setArchivedProductsLoaded(true);
+    } catch (err) {
+      onError(err.message || "Unable to load archived products.");
+    } finally {
+      setArchivedProductsLoading(false);
+    }
+  }, [onError]);
+
+  const restoreArchivedProduct = async (product) => {
+    const productName = product.name || product.specifications?.brand || product.category || "this product";
+    if (!window.confirm("Restore \"" + productName + "\" to active POS inventory? Stock will remain at zero and must be added separately.")) return;
+    setArchivedRestoreId(product.id);
+    onError("");
+    try {
+      await apiRequest("/admin/products/" + product.id + "/restore", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      await Promise.all([loadArchivedProducts(), loadProducts(), onRefreshCatalog()]);
+      onNotice("Product restored. Add stock separately before selling.");
+    } catch (err) {
+      onError(err.message || "Unable to restore product.");
+    } finally {
+      setArchivedRestoreId(null);
+    }
+  };
+
   const loadInventoryBalances = useCallback(async () => {
     if (!locationId) {
       setInventoryBalances([]);
@@ -1969,7 +2007,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setRemoveProductTarget(null);
       setRemoveProductPassword("");
       setRemoveProductReason("");
-      await Promise.all([loadProducts(), loadInventoryBalances(), onRefreshCatalog()]);
+      await Promise.all([loadProducts(), loadInventoryBalances(), loadArchivedProducts(), onRefreshCatalog()]);
       onNotice(removedName + " archived. " + Number(result.removedQuantity || 0) + " unit(s) removed and " + Number(result.movementCount || 0) + " stock movement(s) recorded.");
     } catch (err) {
       onError(err.message || "Unable to remove product from inventory.");
@@ -2870,34 +2908,55 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </section>
       </section>
 
+
       <section id="inventory-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
-            <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); }} disabled={productsLoading || inventoryBalancesLoading}><RefreshCw size={14} /> Refresh</button>
-            <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
+            <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); if (showArchivedProducts) loadArchivedProducts(); }} disabled={productsLoading || inventoryBalancesLoading || archivedProductsLoading}><RefreshCw size={14} /> Refresh</button>
+            {!showArchivedProducts && <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>}
           </div>
         </div>
-        <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
-          <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
+        <div className="pos-procurement-form-actions" style={{ margin: "12px 0" }} role="group" aria-label="Product inventory view">
+          <button type="button" className={"pos-button " + (!showArchivedProducts ? "primary" : "secondary") + " compact"} onClick={() => setShowArchivedProducts(false)}>Active Products</button>
+          <button type="button" className={"pos-button " + (showArchivedProducts ? "primary" : "secondary") + " compact"} onClick={() => {
+            setShowArchivedProducts(true);
+            if (!archivedProductsLoaded) loadArchivedProducts();
+          }}>Archived Products</button>
         </div>
-        {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
-          <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-            {filteredProducts.map((product) => <tr key={product.id}>
-              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : getProductOnHandStock(product.id)}</td><td><button
-                type="button"
-                className={`pos-product-status-button ${product.active === false ? "is-inactive" : "is-active"}`}
-                onClick={() => togglePosProductStatus(product)}
-                disabled={productStatusUpdatingId != null || stockCountActive}
-                aria-label={`${product.active === false ? "Activate" : "Deactivate"} ${product.name} in POS`}
-              >{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button></td>
-              <td><div className="pos-procurement-form-actions">
-                <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
-                <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
-                {product.active !== false && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
-                
-              </div></td>
-            </tr>)}
-          </tbody></table></div>}
+        {!showArchivedProducts && <>
+          <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
+            <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
+          </div>
+          {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
+            <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+              {filteredProducts.map((product) => <tr key={product.id}>
+                <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : getProductOnHandStock(product.id)}</td><td><button type="button" className={"pos-product-status-button " + (product.active === false ? "is-inactive" : "is-active")} onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive} aria-label={(product.active === false ? "Activate" : "Deactivate") + " " + product.name + " in POS"}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button></td>
+                <td><div className="pos-procurement-form-actions">
+                  <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
+                  <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
+                  {product.active !== false && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
+                </div></td>
+              </tr>)}
+            </tbody></table></div>}
+        </>}
+        {showArchivedProducts && <div className="pos-archived-products">
+          <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Removed products are kept here for audit history. Restoring a product does not recreate its stock.</p></div>
+            <button type="button" className="pos-button secondary compact" onClick={loadArchivedProducts} disabled={archivedProductsLoading}><RefreshCw size={14} /> Refresh archived</button>
+          </div>
+          {archivedProductsLoading ? <p>Loading archived products…</p> : archivedProducts.length === 0 ? <p>No archived products found.</p> :
+            <div className="pos-history-table-wrap"><table className="pos-history-table">
+              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock removed</th><th>Removed on</th><th>Reason</th><th>Action</th></tr></thead>
+              <tbody>{archivedProducts.map((product) => <tr key={product.id}>
+                <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
+                <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
+                <td>{money(product.price)}</td><td>{Number(product.archivedStockQuantity || 0)}</td>
+                <td>{product.archivedAt ? new Date(product.archivedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
+                <td>{product.archiveReason || "—"}</td>
+                <td><button type="button" className="pos-button primary compact" onClick={() => restoreArchivedProduct(product)} disabled={archivedRestoreId != null}>{archivedRestoreId === product.id ? "Restoring…" : "Restore"}</button></td>
+              </tr>)}</tbody>
+            </table></div>}
+          <p className="pos-retry-note">Restored products return to active inventory with zero stock. Add stock separately before selling.</p>
+        </div>}
       </section>
 
       {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
