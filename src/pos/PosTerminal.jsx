@@ -2805,7 +2805,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
-                <button type="button" className="pos-button danger compact" onClick={() => deleteProduct(product)} disabled={stockCountActive}>Delete</button>
+                
               </div></td>
             </tr>)}
           </tbody></table></div>}
