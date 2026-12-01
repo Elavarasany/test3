@@ -3489,3 +3489,117 @@
   .pos-app .pos-inventory-workspace .pos-stock-count-start { display: grid; grid-template-columns: minmax(0,1fr); }
   .pos-app .pos-inventory-workspace .pos-stock-count-start .pos-button { width: 100%; }
 }
+
+/* Inventory + Supplier sidebar: keep the complete navigation below the two-row POS header. */
+.pos-app:has(.pos-inventory-sidebar) {
+  --pos-shell-header-height: 104px;
+}
+.pos-app .pos-main-sidebar.pos-inventory-sidebar {
+  position: fixed !important;
+  top: var(--pos-shell-header-height) !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  z-index: 40 !important;
+  width: 264px !important;
+  height: calc(100vh - var(--pos-shell-header-height)) !important;
+  height: calc(100dvh - var(--pos-shell-header-height)) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 26px 16px 24px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 12px;
+  overflow: visible;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-item {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+  min-height: 44px;
+  padding: 10px 12px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pos-app:has(.pos-inventory-sidebar) .pos-page {
+  min-width: 0;
+  margin-left: 264px !important;
+  width: calc(100% - 264px) !important;
+}
+@media (max-width: 850px) {
+  .pos-app:has(.pos-inventory-sidebar) {
+    --pos-shell-header-height: 0px;
+  }
+  .pos-app .pos-main-sidebar.pos-inventory-sidebar {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 12px 16px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-host,
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav {
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-inner {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 0 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-item {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .pos-app .pos-inventory-sidebar .pos-inventory-subnav-link {
+    width: auto;
+    min-height: 40px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .pos-app:has(.pos-inventory-sidebar) .pos-page {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
