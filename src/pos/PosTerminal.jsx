@@ -2828,6 +2828,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 method: "PUT",
                 body: JSON.stringify({
                   ...productEditForm,
+                  name: String(productEditTarget.specifications?.brand || productEditTarget.specifications?.productType || productEditForm.category).trim(),
                   version: productEditTarget.version,
                   price: Number(productEditForm.price),
                   imageUrl: productEditTarget.imageUrl || null,
@@ -2879,8 +2880,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <option value="">{productEditVariantsLoading ? "Loading variants…" : "No editable variants"}</option>
                 {productEditVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName || variant.sku}</option>)}
               </select></label>
-              <label>First variant size<select value={productEditVariantForm.size} onChange={(event) => setProductEditVariantForm(current => ({ ...current, size: event.target.value }))} disabled={productEditSaving || !productEditStockVariantId} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-              <label>First variant colour<input value={productEditVariantForm.color} onChange={(event) => setProductEditVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productEditSaving || !productEditStockVariantId} /></label>
+              <label>First variant size<select value={productEditVariantForm.size} onChange={(event) => setProductEditVariantForm(current => ({ ...current, size: event.target.value }))} disabled={productEditSaving || !productEditForm.active || !productEditStockVariantId} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+              <label>First variant colour<input value={productEditVariantForm.color} onChange={(event) => setProductEditVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productEditSaving || !productEditForm.active || !productEditStockVariantId} /></label>
             </div>
             <div className="pos-inventory-fields">
               <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required disabled={productEditSaving} /></label>
