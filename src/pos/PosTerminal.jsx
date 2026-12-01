@@ -905,7 +905,10 @@ function ProcurementHistory({ purchaseOrderId }) {
 }
 
 function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, shift, loadCurrentShift, onOpenProductEditor, onOpenVariantEditor }) {
-  const [activeInventorySection, setActiveInventorySection] = useState("inventory-stock-count");
+  const [activeInventorySection, setActiveInventorySection] = useState(view === "suppliers" ? "supplier-management" : "inventory-stock-count");
+  useEffect(() => {
+    setActiveInventorySection(view === "suppliers" ? "supplier-management" : "inventory-stock-count");
+  }, [view]);
   useEffect(() => {
     if (view === "inventory" && !inventoryReport && !inventoryReportLoading) loadInventoryReport();
   }, [view, inventoryReport, inventoryReportLoading, loadInventoryReport]);
@@ -2535,16 +2538,21 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   return (
     <>
       {navHost && createPortal(
-              <nav className="pos-inventory-subnav" aria-label="Inventory sections">
+              <nav className="pos-inventory-subnav" aria-label={view === "suppliers" ? "Supplier management sections" : "Inventory sections"}>
                 <div className="pos-inventory-subnav-inner">
-                  {[
+                  {(view === "suppliers" ? [
+                    { id: "supplier-management", label: "Supplier Management", icon: Truck },
+                    { id: "supplier-stock-receiving", label: "Stock Receiving (GRN)", icon: Package },
+                    ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Supplier Accounts Payable", icon: FileText }] : []),
+                    { id: "supplier-procurement-reports", label: "Procurement Reports", icon: BarChart3 },
+                  ] : [
                     { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-products", label: "Product Management", icon: Package },
                     { id: "inventory-archived-products", label: "Archived Products", icon: Package },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
                     { id: "inventory-reports", label: "Inventory Reports", icon: BarChart3 },
                     { id: "inventory-movements", label: "Stock Movement History", icon: History },
-                  ].map((item, index, items) => {
+                  ]).map((item, index, items) => {
                     const Icon = item.icon;
                     return <span key={item.id} className="pos-inventory-subnav-item"><button type="button"
                       className={`pos-inventory-subnav-link ${activeInventorySection === item.id ? "active" : ""}`}
@@ -2630,10 +2638,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       </section>
 
       <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
-        <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage suppliers, direct goods receipts, supplier invoices, payments and procurement reporting. No purchase orders are used.</p></div>
-          <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
-        </div>
-        <div className="pos-procurement-grid">
+        <div id="supplier-management-directory" style={{ display: activeInventorySection === "supplier-management" ? undefined : "none" }}>
+          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage supplier profiles and contact details.</p></div>
+            <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
+          </div>
+          <div className="pos-procurement-grid">
           <form className="pos-procurement-form" onSubmit={createSupplier}>
             <h4>Suppliers · {supplierEditId ? "Edit supplier" : "Register supplier"}</h4>
             <label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} required placeholder="Supplier business name" /></label>
@@ -2672,9 +2681,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </div>
             </article>)}
           </section>
+          </div>
         </div>
 
-        <section className="pos-inventory-card">
+        <section id="supplier-stock-receiving" style={{ display: activeInventorySection === "supplier-stock-receiving" ? undefined : "none" }} className="pos-inventory-card">
           <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Stock Receiving (GRN)</h3><p>Product classification and variant creation are managed only in Admin → Products. Select an existing active variant here.</p></div></div>
           <form onSubmit={submitDirectGoodsReceipt} className="pos-inventory-form">
             <label>Supplier<select value={directGrnForm.supplierId} onChange={(e) => setDirectGrnForm(v => ({ ...v, supplierId: e.target.value }))} disabled={Boolean(directGrnDraft || directGrnPendingPayload) || procurementLoading} required>
@@ -2778,7 +2788,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </div>}
           </section>
         </section>
-        {staffRole === "ADMIN" && <section id="inventory-payables" className="pos-supplier-accounting">
+        {staffRole === "ADMIN" && <section id="inventory-payables" style={{ display: activeInventorySection === "supplier-accounts-payable" ? undefined : "none" }} className="pos-supplier-accounting">
           <div className="pos-panel-heading"><div><h4>Supplier accounts payable</h4><p>Post supplier invoices, record authorized payments and inspect receipt-level landed-cost allocations.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); loadSupplierPayablesAging(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
@@ -2916,7 +2926,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </section>}
           <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Supplier credit notes can be recorded against unpaid bill balances; unallocated supplier credits on fully paid bills and bank-statement reconciliation are not yet supported.</p>
         </section>}
-        <section className="pos-inventory-card pos-procurement-card">
+        <section id="supplier-procurement-reports" style={{ display: activeInventorySection === "supplier-procurement-reports" ? undefined : "none" }} className="pos-inventory-card pos-procurement-card">
           <div className="pos-panel-heading"><div><h4>Procurement Reports</h4><p>Direct GRN receipts, damaged/missing quantities, supplier returns and recorded accepted-stock cost.</p></div></div>
           <div className="pos-report-filters">
             <label>From<input type="date" value={procurementReportFrom} onChange={e=>setProcurementReportFrom(e.target.value)} /></label>
@@ -3329,6 +3339,7 @@ export default function PosTerminal() {
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
   const [inventoryNavHost, setInventoryNavHost] = useState(null);
+  const [supplierNavHost, setSupplierNavHost] = useState(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [selectedVariants, setSelectedVariants] = useState({});
@@ -4789,6 +4800,12 @@ export default function PosTerminal() {
         <div className="pos-inventory-subnav-host" ref={setInventoryNavHost} />
         <div className="pos-sidebar-footer"><span>LOCATION</span><small>{locationId || "No location selected"}</small></div>
       </aside>}
+      {activeTab === "supplier-management" && <aside className="pos-main-sidebar pos-inventory-sidebar" aria-label="Supplier management subsections">
+        <div className="pos-sidebar-caption">PROCUREMENT & SUPPLIERS</div>
+        <div className="pos-sidebar-title">Supplier Terminals</div>
+        <div className="pos-inventory-subnav-host" ref={setSupplierNavHost} />
+        <div className="pos-sidebar-footer"><span>LOCATION</span><small>{locationId || "No location selected"}</small></div>
+      </aside>}
 
       <div className="pos-page">
 
@@ -5025,7 +5042,7 @@ export default function PosTerminal() {
         ) : activeTab === "inventory" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0" }); setProductModalOpen(true); }} onOpenVariantEditor={(product) => { setVariantForm({ size: "", color: "", stockQuantity: "0" }); setCatalogReceiptPassword(""); setVariantModalProduct({ productId: product.id, name: product.name }); }} />
         ) : activeTab === "supplier-management" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={null} view="suppliers" navHost={supplierNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
