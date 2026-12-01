@@ -2570,10 +2570,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       , navHost)}
     <section className="pos-inventory-workspace">
 
-      <div className="pos-inventory-intro">
-        <div><span className="pos-eyebrow">CATALOGUE & STOCK CONTROL</span><h2>Inventory setup</h2><p>Create sellable variants and receive physical stock into the selected store location.</p></div>
-        <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); onRefreshCatalog(); }} disabled={productsLoading || variantsLoading}><RefreshCw size={15} /> Refresh inventory</button>
-      </div>
 
       <section id="inventory-stock-count" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-stock-count" ? "none" : undefined }} className="pos-inventory-card pos-stock-count-card">
         <div className="pos-inventory-card-heading"><ClipboardCheck size={18} /><div><h3>Physical stock count</h3><p>Freeze stock movements, count every sellable variant and post verified variances to the stock ledger.</p></div></div>
@@ -4795,14 +4791,10 @@ export default function PosTerminal() {
       </header>
 
       {activeTab === "inventory" && <aside className="pos-main-sidebar pos-inventory-sidebar" aria-label="Inventory subsections">
-        <div className="pos-sidebar-caption">CATALOGUE & STOCK CONTROL</div>
-        <div className="pos-sidebar-title">Inventory Terminals</div>
         <div className="pos-inventory-subnav-host" ref={setInventoryNavHost} />
         
       </aside>}
       {activeTab === "supplier-management" && <aside className="pos-main-sidebar pos-inventory-sidebar" aria-label="Supplier management subsections">
-        <div className="pos-sidebar-caption">PROCUREMENT & SUPPLIERS</div>
-        <div className="pos-sidebar-title">Supplier Terminals</div>
         <div className="pos-inventory-subnav-host" ref={setSupplierNavHost} />
         
       </aside>}
