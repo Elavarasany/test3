@@ -5969,7 +5969,7 @@ function StaffManagementPage({ api, onNotice }) {
   };
 
   return (
-    <section className="admin-content">
+    <section className="admin-content admin-staff-page">
       <PageHeading
         title="Staff & permissions"
         description="Create cashier and manager logins. Existing administrator accounts remain administrators."
@@ -5977,14 +5977,14 @@ function StaffManagementPage({ api, onNotice }) {
       />
       <ErrorMessage>{error}</ErrorMessage>
 
-      <div className="admin-table-card" style={{ marginBottom: 22 }}>
+      <div className="admin-table-card admin-staff-card">
         <div className="admin-table-heading">
           <div>
             <h3>Create staff account</h3>
             <p>Passwords are stored as BCrypt hashes and are never shown again.</p>
           </div>
         </div>
-        <form className="admin-form-grid" style={{ padding: "0 22px 22px" }} onSubmit={createStaff}>
+        <form className="admin-form-grid admin-staff-create-form" onSubmit={createStaff}>
           <FormGroup id="staff-username" label="Username" required>
             <input id="staff-username" autoComplete="off" value={form.username}
               onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
@@ -6012,7 +6012,7 @@ function StaffManagementPage({ api, onNotice }) {
         </form>
       </div>
 
-      <div className="admin-table-card">
+      <div className="admin-table-card admin-staff-card">
         <div className="admin-table-heading">
           <div>
             <h3>Staff accounts</h3>
@@ -6041,36 +6041,44 @@ function StaffManagementPage({ api, onNotice }) {
                         {account.role === "ADMIN" ? (
                           <span className="admin-help-text">All active locations</span>
                         ) : (
-                          <div style={{ display: "grid", gap: 8, minWidth: 220 }}>
-                            <select
-                              aria-label={`Assigned locations for ${account.username}`}
-                              multiple
-                              size={Math.min(4, Math.max(2, locations.length))}
-                              value={(assignmentDrafts[account.id] || []).map(String)}
-                              disabled={saving || locations.length === 0}
-                              onChange={(event) => setAssignmentDrafts((current) => ({
-                                ...current,
-                                [account.id]: Array.from(event.target.selectedOptions, (option) => Number(option.value)),
-                              }))}
-                            >
-                              {locations.map((location) => (
-                                <option key={location.id} value={location.id}>
-                                  {location.code} · {location.name}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              className="admin-secondary-button"
-                              disabled={saving || locations.length === 0}
-                              onClick={() => saveLocationAssignments(account)}
-                            >
-                              Save locations
-                            </button>
+                          <div className="admin-staff-location-editor">
+                            <div className="admin-staff-location-options" aria-label={`Location access for ${account.username}`}>
+                              {locations.map((location) => {
+                                const selected = (assignmentDrafts[account.id] || []).map(Number).includes(Number(location.id));
+                                return (
+                                  <label className="admin-staff-location-option" key={location.id}>
+                                    <input
+                                      type="checkbox"
+                                      checked={selected}
+                                      disabled={saving}
+                                      onChange={(event) => setAssignmentDrafts((current) => {
+                                        const existing = (current[account.id] || []).map(Number);
+                                        const next = event.target.checked
+                                          ? [...new Set([...existing, Number(location.id)])]
+                                          : existing.filter((id) => id !== Number(location.id));
+                                        return { ...current, [account.id]: next };
+                                      })}
+                                    />
+                                    <span>{location.code} · {location.name}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                            <div className="admin-staff-location-actions">
+                              <span className="admin-help-text">{(assignmentDrafts[account.id] || []).length} selected</span>
+                              <button
+                                type="button"
+                                className="admin-secondary-button"
+                                disabled={saving || locations.length === 0}
+                                onClick={() => saveLocationAssignments(account)}
+                              >
+                                Save locations
+                              </button>
+                            </div>
                           </div>
                         )}
                       </td>
-                      <td><span className={account.enabled ? "admin-status available" : "admin-status inactive"}>
+                      <td className="admin-staff-status-cell"><span className={account.enabled ? "admin-status available" : "admin-status inactive"}>
                         {account.enabled ? "Active" : "Disabled"}
                       </span></td>
                       <td>{formatDate(account.createdAt)}</td>
@@ -6087,7 +6095,7 @@ function StaffManagementPage({ api, onNotice }) {
           </table>
         </div>
       </div>
-      <p className="admin-help-text" style={{ marginTop: 14 }}>
+      <p className="admin-help-text admin-staff-footnote">
         Cashiers can create sales only. Managers can use POS inventory and sales history. Only administrators can manage staff and the rest of the admin portal.
       </p>
     </section>
