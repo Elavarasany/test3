@@ -150,8 +150,8 @@ const PRODUCT_CATEGORIES = [
   "Accessories",
 ];
 const PRODUCT_GENDERS = ["Men", "Women", "Unisex", "Kids"];
-const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large", "Custom"];
-const createEmptyVariant = () => ({ size: "", customSize: "", color: "", sku: "", barcode: "", sellingPriceOverride: "" });
+const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large"];
+const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "", stockQuantity: "0" };
 
 const PRODUCT_SPECIFICATIONS = {
   Eyeglasses: [
@@ -378,6 +378,7 @@ const EMPTY_PRODUCT = {
   stockQuantity: "",
   imageUrl: "",
   active: true,
+  websiteVisible: true,
   specifications: {},
 };
 
@@ -587,6 +588,7 @@ const buildProductPayload = (data) => {
     stockQuantity: Number(data.stockQuantity || 0),
     imageUrl: (data.imageUrl || "").trim(),
     active: data.active,
+    websiteVisible: data.websiteVisible ?? true,
     specifications,
   };
 };
@@ -604,7 +606,7 @@ const sortValue = (product, key) => {
     case "stock":
       return Number(product.stockQuantity ?? 0);
     case "status":
-      return product.active ? 1 : 0;
+      return product.websiteVisible ? 1 : 0;
     case "category":
       return product.category ?? "";
     case "recent": {
@@ -1804,16 +1806,69 @@ const [importingCsv, setImportingCsv] = useState(false);
 
   const [modal, setModal] = useState(null); // null | { mode: "add" } | { mode: "edit", id }
   const [form, setForm] = useState(EMPTY_PRODUCT);
-  const [variants, setVariants] = useState([]);
-  const [variantDrafts, setVariantDrafts] = useState([createEmptyVariant()]);
+  const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
+  const [variantTarget, setVariantTarget] = useState(null);
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
+  const [inventoryLocations, setInventoryLocations] = useState([]);
+  const [inventoryLocationId, setInventoryLocationId] = useState("");
+  const [inventoryBalances, setInventoryBalances] = useState([]);
+  const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
+  const [inventoryPassword, setInventoryPassword] = useState("");
+  const [variantSaving, setVariantSaving] = useState(false);
+  const [variantError, setVariantError] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [searchingImages, setSearchingImages] = useState(false);
   const [imageSuggestions, setImageSuggestions] = useState([]);
-  const [keepDetails, setKeepDetails] = useState(false);
   const [rowBusyId, setRowBusyId] = useState(null);
   const [pageError, setPageError] = useState("");
+  useEffect(() => {
+    let active = true;
+    api.getJson(`${API_BASE_URL}/admin/pos/locations`, "Unable to load inventory locations")
+      .then((rows) => {
+        if (!active) return;
+        const list = Array.isArray(rows) ? rows : [];
+        setInventoryLocations(list);
+        setInventoryLocationId((current) => current && list.some((item) => String(item.id) === String(current)) ? current : String(list[0]?.id || ""));
+      })
+      .catch((error) => { if (active) setPageError(error.message); });
+    return () => { active = false; };
+  }, [api]);
+
+  useEffect(() => {
+    if (!inventoryLocationId) {
+      setInventoryBalances([]);
+      return undefined;
+    }
+    let active = true;
+    setInventoryBalancesLoading(true);
+    api.getJson(
+      `${API_BASE_URL}/admin/inventory/balances?locationId=${encodeURIComponent(inventoryLocationId)}`,
+      "Unable to load inventory stock"
+    )
+      .then((rows) => {
+        if (active) setInventoryBalances(Array.isArray(rows) ? rows : []);
+      })
+      .catch((error) => {
+        if (active) setPageError(error.message || "Unable to load inventory stock");
+      })
+      .finally(() => {
+        if (active) setInventoryBalancesLoading(false);
+      });
+    return () => { active = false; };
+  }, [api, inventoryLocationId]);
+
+  const stockByProductId = useMemo(() => {
+    const totals = new Map();
+    inventoryBalances.forEach((balance) => {
+      const productId = Number(balance.productId);
+      totals.set(productId, (totals.get(productId) || 0) + Number(balance.onHandQuantity || 0));
+    });
+    return totals;
+  }, [inventoryBalances]);
+
+  const getAdminProductStock = (productId) => stockByProductId.get(Number(productId)) ?? 0;
 
   const categories = useMemo(
     () => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(),
@@ -1827,12 +1882,13 @@ const [importingCsv, setImportingCsv] = useState(false);
     return products
       .filter(
         (p) =>
+          p.active &&
           matchesTerm(term, getProductTitle(p), p.category) &&
 matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           (categoryFilter === "ALL" || p.category === categoryFilter) &&
           String(p.price ?? "").includes(priceFilter.trim()) &&
-          String(p.stockQuantity ?? "").includes(stockFilter.trim()) &&
-          (statusFilter === "ALL" || (statusFilter === "ACTIVE") === Boolean(p.active))
+          String(getAdminProductStock(p.id)).includes(stockFilter.trim()) &&
+          (statusFilter === "ALL" || (statusFilter === "ACTIVE") === Boolean(p.websiteVisible))
       )
       .sort((a, b) => {
         if (sort.key === "recent") {
@@ -1851,8 +1907,8 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           return idResult * direction;
         }
 
-        const x = sortValue(a, sort.key);
-        const y = sortValue(b, sort.key);
+        const x = sort.key === "stock" ? getAdminProductStock(a.id) : sortValue(a, sort.key);
+        const y = sort.key === "stock" ? getAdminProductStock(b.id) : sortValue(b, sort.key);
         const result =
           typeof x === "number" && typeof y === "number"
             ? x - y
@@ -1860,7 +1916,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
         return result * direction;
       });
-    }, [products, search, productNameFilter, categoryFilter, priceFilter, stockFilter, statusFilter, sort]);
+    }, [products, search, productNameFilter, categoryFilter, priceFilter, stockFilter, statusFilter, sort, stockByProductId]);
 
   const handleSort = (key) =>
     setSort((current) => ({
@@ -1871,20 +1927,18 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
   const closeModal = useCallback(() => {
     setModal(null);
     setFormError("");
-    setKeepDetails(false);
   }, []);
 
   const openAdd = () => {
     setForm(EMPTY_PRODUCT);
-    setVariants([]);
-    setVariantDrafts([createEmptyVariant()]);
+    setInitialVariant({ size: "", color: "", stockQuantity: "0" });
     setImageSuggestions([]);
     setFormError("");
-    setKeepDetails(false);
     setModal({ mode: "add" });
   };
 
   const openEdit = async (product) => {
+    setInitialVariant({ size: "", color: "", stockQuantity: "0" });
     setForm({
       version: product.version,
       name: product.name ?? "",
@@ -1895,26 +1949,13 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       stockQuantity: product.stockQuantity ?? "",
       imageUrl: product.imageUrl ?? "",
       active: product.active ?? true,
+      websiteVisible: product.websiteVisible ?? true,
       specifications: product.specifications || {},
     });
     setFormError("");
-    setVariants([]);
-    setVariantDrafts([]);
     setImageSuggestions([]);
     setModal({ mode: "edit", id: product.id });
-    try {
-      const existing = await api.getJson(`${ENDPOINTS.products}/${product.id}/variants`, "Unable to load product variants");
-      setVariants(Array.isArray(existing) ? existing : []);
-    } catch (error) {
-      setFormError(`Product loaded, but variants could not be loaded: ${error.message}`);
-    }
   };
-
-  const updateVariantDraft = (index, field, value) => {
-    setVariantDrafts((current) => current.map((item, i) => i === index ? { ...item, [field]: value } : item));
-  };
-
-  const removeVariantDraft = (index) => setVariantDrafts((current) => current.filter((_, i) => i !== index));
 
   // Changing the category clears specifications that belong to the old category
   const handleChange = (e) => {
@@ -1932,12 +1973,11 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     setSearchingImages(true);
     setFormError("");
     try {
-      const firstVariant = variantDrafts.find((item) => item.color.trim());
       const params = new URLSearchParams({
         brand: form.specifications?.brand || form.specifications?.productType || "",
         category: form.category || "",
         shape: form.specifications?.shape || "",
-        color: firstVariant?.color || "",
+        color: form.specifications?.frameColor || form.specifications?.lensColor || "",
         gender: form.gender || "",
       });
       const results = await api.getJson(
@@ -1992,32 +2032,18 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     }
 
     const isEdit = modal?.mode === "edit";
-    const pendingVariants = variantDrafts.filter((item) =>
-      item.size || item.customSize.trim() || item.color.trim() || item.sku.trim() || item.barcode.trim() || item.sellingPriceOverride.trim()
-    );
-    if (!isEdit && pendingVariants.length === 0) pendingVariants.push(createEmptyVariant());
-    if (pendingVariants.some((item) => item.size === "Custom" && !item.customSize.trim())) {
-      setFormError("Enter the custom size for every variant marked Custom.");
+    if (!isEdit && (!initialVariant.size || !initialVariant.color.trim())) {
+      setFormError("Enter the first variant size and colour before creating the product.");
       return;
     }
-    if (pendingVariants.some((item) => item.sellingPriceOverride.trim() && (!Number.isFinite(Number(item.sellingPriceOverride)) || Number(item.sellingPriceOverride) <= 0))) {
-      setFormError("Variant price overrides must be greater than zero.");
-      return;
+    if (!isEdit && (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0)) {
+      setFormError("Opening stock must be a whole number of 0 or more."); return;
     }
-    if (pendingVariants.length > 0 && !form.active) {
-      setFormError("Activate the product before creating active variants for POS and online sales.");
-      return;
+    if (!isEdit && Number(initialVariant.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) {
+      setFormError("Choose an inventory location and enter your admin password to receive opening stock."); return;
     }
-    if (!isEdit && pendingVariants.length === 0) {
-      setFormError("Add at least one variant. Every product needs a variant for POS stock and online availability.");
-      return;
-    }
-
     setSaving(true);
     setFormError("");
-    let productId = isEdit ? modal.id : null;
-    let createdVariantsCount = 0;
-
     try {
       if (isEdit) {
         const saved = await api.saveRecord({
@@ -2028,68 +2054,46 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         });
         if (!saved) return;
       } else {
-        const savedProduct = await api.postJson(
-          ENDPOINTS.products,
-          buildProductPayload(form),
-          null,
-          "Unable to create product"
-        );
+        const savedProduct = await api.postJson(ENDPOINTS.products, buildProductPayload(form), null, "Unable to create product");
         if (!savedProduct) return;
-        productId = savedProduct.id;
-        if (!productId) throw new Error("Product was saved, but the server did not return its ID. Reopen the product and add its variants.");
-        setModal({ mode: "edit", id: productId });
+        if (!savedProduct.id) throw new Error("Product was created, but the server did not return its ID. Reopen the product and create its first variant.");
+        const variantName = `${initialVariant.size} / ${initialVariant.color.trim()}`;
+        const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
+        const sku = `NMK-${savedProduct.id}-${slug(initialVariant.size)}-${slug(initialVariant.color)}-${Date.now()}`.slice(0, 100);
+        try {
+          const createdVariant = await api.postJson(`${API_BASE_URL}/admin/products/${savedProduct.id}/variants`, { sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }, null, "Unable to create the first variant");
+          if (!createdVariant) return;
+          if (Number(initialVariant.stockQuantity) > 0) {
+            try {
+              const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
+              const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+              try {
+                await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), idempotencyKey, reason: "Opening stock during product creation" }, authorizationToken, "Unable to receive opening stock");
+              } catch (stockError) {
+                closeModal();
+                await onReload();
+                setPageError(`Product and first variant were created, but opening stock was not recorded. Do not create the product again; receive stock for the variant from POS inventory. ${stockError.message}`);
+                return;
+              }
+            } catch (stockError) {
+              throw new Error(`Product and first variant were created, but opening stock was not recorded: ${stockError.message}`);
+            }
+          }
+        } catch (variantError) {
+          closeModal();
+          await onReload();
+          setPageError(`Product was created, but its first variant or opening-stock receipt did not finish. Check the product before retrying to avoid duplicates. If the variant exists, receive its stock from POS inventory. ${variantError.message}`);
+          return;
+        }
       }
-
-      for (let index = 0; index < pendingVariants.length; index++) {
-        const item = pendingVariants[index];
-        const size = item.size === "Custom" ? item.customSize.trim() : item.size;
-        const attributes = {};
-        if (size) attributes.size = size;
-        if (item.color.trim()) attributes.color = item.color.trim();
-        const variantName = [size, item.color.trim()].filter(Boolean).join(" / ") || "Standard";
-        const sku = item.sku.trim() || `NMK-${productId}-${Date.now()}-${index + 1}`;
-        const createdVariant = await api.postJson(
-          `${API_BASE_URL}/admin/products/${productId}/variants`,
-          {
-            sku,
-            barcode: item.barcode.trim() || null,
-            variantName,
-            attributes,
-            ...(item.sellingPriceOverride.trim() ? { sellingPriceOverride: Number(item.sellingPriceOverride) } : {}),
-          },
-          null,
-          `Unable to create variant ${variantName}`
-        );
-        // A null result means the API hook ended the session (401). Do not
-        // count an uncreated variant as saved or show a false success state.
-        if (!createdVariant) return;
-        createdVariantsCount += 1;
-      }
-
-      if (!isEdit && keepDetails) {
-        setForm((prev) => ({ ...prev, name: "", imageUrl: "", price: "", stockQuantity: "" }));
-        setVariants([]);
-        setVariantDrafts([createEmptyVariant()]);
-        onNotice("Product and variants added. Enter the next product's details.");
-        await onReload();
-        setTimeout(() => document.getElementById("product-gender")?.focus(), 0);
-        return;
-      }
-
       closeModal();
-      onNotice(isEdit ? "Product and variants saved." : "Product and variants added.");
+      setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+      setInventoryPassword("");
+      onNotice(isEdit ? "Product details saved." : Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected inventory location." : "Product and first variant created. Opening stock is zero.");
       await onReload();
     } catch (err) {
       setFormError(err.message);
-      if (productId) {
-        try {
-          const existing = await api.getJson(`${ENDPOINTS.products}/${productId}/variants`, "Unable to reload variants");
-          setVariants(Array.isArray(existing) ? existing : []);
-          const remaining = pendingVariants.slice(createdVariantsCount);
-          setVariantDrafts(remaining.length ? remaining : [createEmptyVariant()]);
-        } catch { /* keep the original save error visible */ }
-        await onReload();
-      }
+      await onReload();
     } finally {
       setSaving(false);
     }
@@ -2248,13 +2252,13 @@ const handleProductCsvImport = async (e) => {
     }
   };
 
-  const toggleActive = (product) =>
+  const toggleWebsiteVisibility = (product) =>
     runRowAction(product.id, async () => {
       const saved = await api.saveRecord({
         url: `${ENDPOINTS.products}/${product.id}`,
         method: "PUT",
-        payload: buildProductPayload({ ...product, active: !product.active }),
-        fallbackMessage: "Unable to update product status",
+        payload: buildProductPayload({ ...product, websiteVisible: !product.websiteVisible }),
+        fallbackMessage: "Unable to update customer website visibility",
       });
       if (saved) await onReload();
     });
@@ -2328,7 +2332,7 @@ const handleProductCsvImport = async (e) => {
           value={search}
           onChange={setSearch}
         />
-        <RefreshButton onClick={onReload} loading={loading} />
+        <RefreshButton onClick={() => { onReload(); if (inventoryLocationId) { setInventoryBalancesLoading(true); api.getJson(`${API_BASE_URL}/admin/inventory/balances?locationId=${encodeURIComponent(inventoryLocationId)}`, "Unable to load inventory stock").then((rows) => setInventoryBalances(Array.isArray(rows) ? rows : [])).catch((error) => setPageError(error.message)).finally(() => setInventoryBalancesLoading(false)); } }} loading={loading || inventoryBalancesLoading} />
       </div>
 
       
@@ -2347,18 +2351,19 @@ const handleProductCsvImport = async (e) => {
               <tr>
                 <SortableTh label="Product" sortKey="recent" sort={sort} onSort={handleSort} />
                 <SortableTh label="Category" sortKey="category" sort={sort} onSort={handleSort} />
+                <th>Gender</th>
                 <SortableTh label="Price" sortKey="price" sort={sort} onSort={handleSort} />
                 <SortableTh label="Stock" sortKey="stock" sort={sort} onSort={handleSort} />
-                <SortableTh label="Status" sortKey="status" sort={sort} onSort={handleSort} />
+                <SortableTh label="Website" sortKey="status" sort={sort} onSort={handleSort} />
                 <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {loading && <EmptyRow colSpan={6}>Loading products...</EmptyRow>}
+              {loading && <EmptyRow colSpan={7}>Loading products...</EmptyRow>}
 
               {!loading && visibleProducts.length === 0 && (
-                <EmptyRow colSpan={6}>
+                <EmptyRow colSpan={7}>
                   {products.length === 0
                     ? "No products found. Add your first product."
                     : "No products match your search or filters."}
@@ -2377,28 +2382,29 @@ const handleProductCsvImport = async (e) => {
                   </td>
 
                   <td data-label="Category">{product.category || "-"}</td>
+                  <td data-label="Gender">{product.gender || product.specifications?.gender || "-"}</td>
 
                   <td data-label="Price">
                     {formatINR(product.price, true)}
                   </td>
 
-                  <td data-label="Legacy stock">
-                    {product.stockQuantity ?? 0}
+                  <td data-label="Stock">
+                    {inventoryBalancesLoading ? "…" : getAdminProductStock(product.id)}
                   </td>
 
                   <td data-label="Status">
   <button
     type="button"
-    className={`admin-status-badge ${product.active ? "is-active" : "is-inactive"}`}
-    onClick={() => toggleActive(product)}
+    className={`admin-status-action-button ${product.websiteVisible ? "is-active" : "is-inactive"}`}
+    onClick={() => toggleWebsiteVisibility(product)}
     disabled={rowBusyId === product.id}
-    title="Click to change product status"
+    title={product.websiteVisible ? "Deactivate this product on the customer store" : "Activate this product on the customer store"}
   >
     {rowBusyId === product.id
       ? "Updating..."
-      : product.active
-        ? "Active"
-        : "Inactive"}
+      : product.websiteVisible
+        ? "Deactivate"
+        : "Activate"}
   </button>
 </td>
 
@@ -2412,17 +2418,6 @@ const handleProductCsvImport = async (e) => {
   aria-label="Edit product"
 >
   <Pencil size={16} aria-hidden="true" />
-</button>
-
-                      <button
-  type="button"
-  className="admin-clear-button"
-  onClick={() => deleteProduct(product)}
-  disabled={rowBusyId === product.id}
-  title="Deactivate product"
-  aria-label="Deactivate product"
->
-  <Trash2 size={16} aria-hidden="true" />
 </button>
                     </div>
                   </td>
@@ -2440,7 +2435,6 @@ const handleProductCsvImport = async (e) => {
           </button>
         </div>
       )}
-
       {modal && (
 
         <Modal
@@ -2450,197 +2444,146 @@ const handleProductCsvImport = async (e) => {
           closable={!saving}
         >
           <form onSubmit={handleSubmit}>
-            <div className="admin-form-grid">
-              <FormGroup id="product-gender" label="Gender" required>
-                <select id="product-gender" name="gender" value={form.gender} onChange={handleChange} required>
-                  <option value="">Select gender</option>
-                  {PRODUCT_GENDERS.map((gender) => (
-                    <option key={gender} value={gender}>
-                      {gender}
-                    </option>
-                  ))}
-                </select>
-              </FormGroup>
-
-              <FormGroup id="product-category" label="Category" required>
-                <select id="product-category" name="category" value={form.category} onChange={handleChange} required>
-                  <option value="">Select category</option>
-                  {form.category && !PRODUCT_CATEGORIES.includes(form.category) && (
-                    <option value={form.category}>{form.category}</option>
-                  )}
-                  {PRODUCT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </FormGroup>
-
-              {specFields.map((field) => (
-                <SpecField
-                  key={field.key}
-                  field={field}
-                  value={form.specifications?.[field.key]}
-                  onChange={(value) => handleSpecChange(field.key, value)}
-                />
-              ))}
-
-              <section className="admin-form-group admin-form-full" aria-labelledby="product-variants-title">
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div>
-                    <strong id="product-variants-title">Product Variants</strong>
-                    <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Size and colour belong to each variant, not the base product.</small>
-                  </div>
-                  <button type="button" className="admin-secondary-button" onClick={() => setVariantDrafts((current) => [...current, createEmptyVariant()])} disabled={saving}>
-                    <Plus size={16} /> Add Variant
-                  </button>
-                </div>
-
-                {variants.length > 0 && (
-                  <div style={{ marginTop: 12, border: "1px solid #e2e8f0", borderRadius: 10, overflow: "hidden" }}>
-                    <div style={{ padding: "9px 12px", background: "#f8fafc", fontWeight: 600 }}>Existing variants</div>
-                    {variants.map((variant) => (
-                      <div key={variant.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "9px 12px", borderTop: "1px solid #e2e8f0", flexWrap: "wrap" }}>
-                        <span><strong>{variant.variantName}</strong><small style={{ display: "block", color: "#64748b" }}>{variant.sku}</small></span>
-                        <span style={{ color: variant.active ? "#15803d" : "#64748b" }}>{variant.active ? "Active" : "Inactive"}</span>
+            {modal.mode === "edit" ? (
+              <div className="admin-form-grid">
+                <section className="admin-form-group admin-form-full" aria-labelledby="product-details-title">
+                  <strong id="product-details-title">Product details (view only)</strong>
+                  <p className="admin-help-text" style={{ margin: "4px 0 12px" }}>
+                    Product information is managed in POS. These details cannot be changed from the admin dashboard.
+                  </p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                    {[
+                      ["Product", getProductTitle(form)],
+                      ["Category", form.category],
+                      ["Gender", form.gender],
+                      ["Price", formatINR(form.price, true)],
+                      ["Stock", inventoryBalancesLoading ? "Loading…" : getAdminProductStock(modal?.id)],
+                      ["POS availability", form.active ? "Active" : "Inactive"],
+                      ["Store status", form.websiteVisible ? "Active" : "Inactive"],
+                    ].map(([label, value]) => (
+                      <div key={label} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
+                        <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>{label}</small>
+                        <strong>{value || "—"}</strong>
+                      </div>
+                    ))}
+                    {Object.entries(form.specifications || {}).map(([key, value]) => (
+                      <div key={key} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
+                        <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>
+                          {key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}
+                        </small>
+                        <strong>{Array.isArray(value) ? value.join(", ") : String(value ?? "—")}</strong>
                       </div>
                     ))}
                   </div>
-                )}
+                </section>
 
-                {variantDrafts.map((variant, index) => (
-                  <div key={index} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))", gap: 10, padding: 12, marginTop: 12, border: "1px solid #e2e8f0", borderRadius: 10 }}>
-                    <FormGroup id={`variant-size-${index}`} label="Size">
-                      <select value={variant.size} onChange={(event) => updateVariantDraft(index, "size", event.target.value)}>
-                        <option value="">Select size</option>
-                        {VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
-                      </select>
-                    </FormGroup>
-                    {variant.size === "Custom" && (
-                      <FormGroup id={`variant-custom-size-${index}`} label="Custom size" required>
-                        <input value={variant.customSize} onChange={(event) => updateVariantDraft(index, "customSize", event.target.value)} placeholder="Enter custom size" />
-                      </FormGroup>
-                    )}
-                    <FormGroup id={`variant-color-${index}`} label="Colour">
-                      <input value={variant.color} onChange={(event) => updateVariantDraft(index, "color", event.target.value)} placeholder="Type colour (optional)" />
-                    </FormGroup>
-                    <FormGroup id={`variant-sku-${index}`} label="SKU (optional)">
-                      <input value={variant.sku} onChange={(event) => updateVariantDraft(index, "sku", event.target.value)} placeholder="Auto-generated if blank" />
-                    </FormGroup>
-                    <FormGroup id={`variant-barcode-${index}`} label="Barcode (optional)">
-                      <input value={variant.barcode} onChange={(event) => updateVariantDraft(index, "barcode", event.target.value)} placeholder="Barcode" />
-                    </FormGroup>
-                    <FormGroup id={`variant-price-${index}`} label="Price override (optional)">
-                      <input type="number" min="0.01" step="0.01" value={variant.sellingPriceOverride} onChange={(event) => updateVariantDraft(index, "sellingPriceOverride", event.target.value)} placeholder="Use base price" />
-                    </FormGroup>
-                    <div style={{ display: "flex", alignItems: "end" }}>
-                      <button type="button" className="admin-secondary-button" onClick={() => removeVariantDraft(index)} disabled={saving || variantDrafts.length === 1}>Remove</button>
-                    </div>
+                <FormGroup id="product-image" label="Customer website product image" full>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
+                      {searchingImages ? "Searching images..." : "Find similar images online"}
+                    </button>
+                    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion or upload the product photo customers should see.</small>
                   </div>
-                ))}
-                <small style={{ display: "block", color: "#64748b", marginTop: 8 }}>Stock is managed separately in POS inventory after variants are created. Existing variants are retained; new variants can be added here.</small>
-              </section>
+                  {imageSuggestions.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
+                      {imageSuggestions.map((suggestion, index) => (
+                        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
+                          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
+                          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <input id="product-image" type="url" name="imageUrl" value={form.imageUrl} onChange={handleChange} placeholder="Paste image URL" disabled={uploadingImage} />
+                  <label htmlFor="product-image-file">Or choose image file</label>
+                  <input id="product-image-file" type="file" accept={IMAGE_ACCEPT} onChange={handleProductImageUpload} disabled={saving || uploadingImage} />
+                  <small>{uploadingImage ? "Uploading image..." : "JPG, PNG or WEBP. Maximum 5 MB."}</small>
+                  {form.imageUrl && isValidHttpUrl(form.imageUrl) && (
+                    <img src={form.imageUrl} alt="Customer website product preview" style={{ width: 120, height: 120, objectFit: "contain", marginTop: 10 }} />
+                  )}
+                </FormGroup>
 
-              <FormGroup id="product-price" label="Price (₹)" required>
-                <input
-                  id="product-price"
-                  type="number"
-                  name="price"
-                  min="0"
-                  step="0.01"
-                  value={form.price}
-                  onChange={handleChange}
-                  placeholder="Enter price"
-                  required
-                />
-              </FormGroup>
-
-              <FormGroup id="product-image" label="Product Image URL" full>
-  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
-      {searchingImages ? "Searching images..." : "Find similar images online"}
-    </button>
-    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion, or upload your own exact product photo.</small>
-  </div>
-  {imageSuggestions.length > 0 && (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
-      {imageSuggestions.map((suggestion, index) => (
-        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
-          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
-          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
-        </button>
-      ))}
-    </div>
-  )}
-  <input
-    id="product-image"
-    type="url"
-    name="imageUrl"
-    value={form.imageUrl}
-    onChange={handleChange}
-    placeholder="Paste image URL or choose a file"
-    disabled={uploadingImage}
-  />
-
-  <label htmlFor="product-image-file">
-    Or Choose Image File
-  </label>
-
-  <input
-    id="product-image-file"
-    type="file"
-    accept={IMAGE_ACCEPT}
-    onChange={handleProductImageUpload}
-    disabled={saving || uploadingImage}
-  />
-
-  <small>
-    {uploadingImage
-      ? "Uploading image..."
-      : "JPG, PNG or WEBP. Maximum 5 MB."}
-  </small>
-
-  {form.imageUrl && isValidHttpUrl(form.imageUrl) && (
-    <img
-      src={form.imageUrl}
-      alt="Product preview"
-      style={{
-        width: "120px",
-        height: "120px",
-        objectFit: "contain",
-        marginTop: "10px",
-      }}
-    />
-  )}
-</FormGroup>
-
-              <FormGroup id="product-description" label="Description" full>
-                <textarea
-                  id="product-description"
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  placeholder="Enter product description"
-                  rows={3}
-                />
-              </FormGroup>
-
-              <div className="admin-form-group admin-form-full">
-                <label className="admin-checkbox-label">
-                  <input type="checkbox" name="active" checked={form.active} onChange={handleChange} />
-                  Make this product visible in the store
-                </label>
+                <FormGroup id="product-description" label="Customer website description" full>
+                  <textarea id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Enter product description" rows={4} />
+                </FormGroup>
               </div>
+            ) : (
+              <div className="admin-form-grid">
+                <FormGroup id="product-gender" label="Gender" required>
+                  <select id="product-gender" name="gender" value={form.gender} onChange={handleChange} required>
+                    <option value="">Select gender</option>
+                    {PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
+                  </select>
+                </FormGroup>
 
-              {modal.mode === "add" && (
-                <div className="admin-form-group admin-form-full">
-                  <label className="admin-checkbox-label">
-                    <input type="checkbox" checked={keepDetails} onChange={(e) => setKeepDetails(e.target.checked)} />
-                    Keep same details for the next product (only name, image, price and stock are cleared)
-                  </label>
-                </div>
-              )}
-            </div>
+                <FormGroup id="product-category" label="Category" required>
+                  <select id="product-category" name="category" value={form.category} onChange={handleChange} required>
+                    <option value="">Select category</option>
+                    {form.category && !PRODUCT_CATEGORIES.includes(form.category) && <option value={form.category}>{form.category}</option>}
+                    {PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                  </select>
+                </FormGroup>
+
+                {specFields.map((field) => (
+                  <SpecField key={field.key} field={field} value={form.specifications?.[field.key]} onChange={(value) => handleSpecChange(field.key, value)} />
+                ))}
+
+                <section className="admin-form-group admin-form-full" aria-labelledby="initial-variant-title">
+                  <strong id="initial-variant-title">First variant (required)</strong>
+                  <small style={{ display: "block", color: "#64748b", margin: "4px 0 12px" }}>Every new product needs one size and colour variant before it can be stocked or sold.</small>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                    <FormGroup id="initial-variant-size" label="Size" required>
+                      <select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={saving}><option value="">Select size</option>{VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}</select>
+                    </FormGroup>
+                    <FormGroup id="initial-variant-color" label="Colour" required>
+                      <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
+                    </FormGroup>
+                    <FormGroup id="initial-variant-stock" label="Opening stock" required>
+                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
+                    </FormGroup>
+                    <FormGroup id="initial-variant-location" label="Inventory location" required>
+                      <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required={Number(initialVariant.stockQuantity) > 0} disabled={saving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+                    </FormGroup>
+                    <FormGroup id="initial-variant-password" label="Admin password (required when stock is greater than zero)" required={Number(initialVariant.stockQuantity) > 0}>
+                      <input type="password" autoComplete="current-password" value={inventoryPassword} onChange={(event) => setInventoryPassword(event.target.value)} disabled={saving} />
+                    </FormGroup>
+                  </div>
+                </section>
+
+                <FormGroup id="product-price" label="Price (₹)" required>
+                  <input id="product-price" type="number" name="price" min="0" step="0.01" value={form.price} onChange={handleChange} placeholder="Enter price" required />
+                </FormGroup>
+
+                <FormGroup id="product-image" label="Product Image URL" full>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                    <button type="button" className="admin-secondary-button" onClick={searchProductImages} disabled={saving || searchingImages || !form.category}>
+                      {searchingImages ? "Searching images..." : "Find similar images online"}
+                    </button>
+                    <small style={{ alignSelf: "center", color: "#64748b" }}>Choose a suggestion, or upload your own exact product photo.</small>
+                  </div>
+                  {imageSuggestions.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(125px, 1fr))", gap: 10, marginBottom: 12 }}>
+                      {imageSuggestions.map((suggestion, index) => (
+                        <button key={suggestion.imageUrl || index} type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: suggestion.imageUrl }))} style={{ border: form.imageUrl === suggestion.imageUrl ? "2px solid #b68a35" : "1px solid #e2e8f0", borderRadius: 10, padding: 6, background: "#fff", cursor: "pointer", textAlign: "left" }}>
+                          <img src={suggestion.imageUrl} alt={suggestion.alt || "Suggested eyewear"} loading="lazy" style={{ width: "100%", height: 105, objectFit: "cover", borderRadius: 6 }} />
+                          <small style={{ display: "block", color: "#64748b", marginTop: 4 }}>Photo: {suggestion.photographer || "Pexels"}</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <input id="product-image" type="url" name="imageUrl" value={form.imageUrl} onChange={handleChange} placeholder="Paste image URL or choose a file" disabled={uploadingImage} />
+                  <label htmlFor="product-image-file">Or Choose Image File</label>
+                  <input id="product-image-file" type="file" accept={IMAGE_ACCEPT} onChange={handleProductImageUpload} disabled={saving || uploadingImage} />
+                  <small>{uploadingImage ? "Uploading image..." : "JPG, PNG or WEBP. Maximum 5 MB."}</small>
+                  {form.imageUrl && isValidHttpUrl(form.imageUrl) && <img src={form.imageUrl} alt="Product preview" style={{ width: 120, height: 120, objectFit: "contain", marginTop: 10 }} />}
+                </FormGroup>
+
+                <FormGroup id="product-description" label="Description" full>
+                  <textarea id="product-description" name="description" value={form.description} onChange={handleChange} placeholder="Enter product description" rows={3} />
+                </FormGroup>
+
+              </div>
+            )}
 
             <ErrorMessage>{formError}</ErrorMessage>
 
@@ -6386,7 +6329,7 @@ export default function AdminDashboard() {
         ? `${url}?page=${page}&size=50`
         : key === "orders" ? `${url}?page=${page}&size=25`
         : key === "customers" ? `${url}?page=${page}&size=50`
-        : key === "products" ? `${url}?page=${page}&size=50` : url;
+        : key === "products" ? `${url}?page=${page}&size=50&activeOnly=true` : url;
 
       setLoading((prev) => ({ ...prev, [key]: true }));
       try {
