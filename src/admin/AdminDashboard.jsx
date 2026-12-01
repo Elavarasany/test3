@@ -1823,12 +1823,6 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [imageSuggestions, setImageSuggestions] = useState([]);
   const [rowBusyId, setRowBusyId] = useState(null);
   const [pageError, setPageError] = useState("");
-  const [showArchived, setShowArchived] = useState(false);
-  const [archivedProducts, setArchivedProducts] = useState([]);
-  const [archivedLoading, setArchivedLoading] = useState(false);
-  const [archivedVariants, setArchivedVariants] = useState({});
-
-
   useEffect(() => {
     let active = true;
     api.getJson(`${API_BASE_URL}/admin/pos/locations`, "Unable to load inventory locations")
@@ -2258,51 +2252,6 @@ const handleProductCsvImport = async (e) => {
     }
   };
 
-  const loadArchivedProducts = async () => {
-    setArchivedLoading(true);
-    setPageError("");
-    try {
-      const response = await api.getJson(`${ENDPOINTS.products}/archived?page=0&size=100`, "Unable to load archived products");
-      const rows = Array.isArray(response) ? response : response?.content || [];
-      setArchivedProducts(rows);
-      const entries = await Promise.all(rows.map(async (product) => {
-        try {
-          const variants = await api.getJson(`${ENDPOINTS.products}/${product.id}/variants`, "Unable to load variants");
-          return [product.id, Array.isArray(variants) ? variants : []];
-        } catch {
-          return [product.id, []];
-        }
-      }));
-      setArchivedVariants(Object.fromEntries(entries));
-    } catch (error) {
-      setPageError(error.message || "Unable to load archived products");
-    } finally {
-      setArchivedLoading(false);
-    }
-  };
-
-  const restoreArchivedProduct = async (product) => {
-    const ok = await confirm({
-      title: "Restore product",
-      message: `Restore "${getProductTitle(product)}" to the active catalogue? Its stock will remain at zero and must be added separately.`,
-      confirmLabel: "Restore product",
-    });
-    if (!ok) return;
-    runRowAction(product.id, async () => {
-      const restored = await api.saveRecord({
-        url: `${ENDPOINTS.products}/${product.id}/restore`,
-        method: "POST",
-        payload: {},
-        fallbackMessage: "Unable to restore product",
-      });
-      if (restored) {
-        onNotice("Product restored. Add stock separately before selling.");
-        await loadArchivedProducts();
-        await onReload();
-      }
-    });
-  };
-
   const toggleWebsiteVisibility = (product) =>
     runRowAction(product.id, async () => {
       const saved = await api.saveRecord({
@@ -2376,14 +2325,6 @@ const handleProductCsvImport = async (e) => {
 
       <ErrorMessage>{pageError}</ErrorMessage>
 
-      <div className="admin-product-view-tabs" role="group" aria-label="Product catalogue view">
-        <button type="button" className={`admin-secondary-button ${!showArchived ? "is-selected" : ""}`} onClick={() => setShowArchived(false)}>Active products</button>
-        <button type="button" className={`admin-secondary-button ${showArchived ? "is-selected" : ""}`} onClick={() => {
-          setShowArchived(true);
-          if (!archivedProducts.length) loadArchivedProducts();
-        }}>Archived products</button>
-      </div>
-
       <div className="admin-product-toolbar">
         <SearchBox
           label="Search products"
@@ -2397,23 +2338,12 @@ const handleProductCsvImport = async (e) => {
       
       <CsvColumnsGuide />
 
-      {!showArchived && (
       <div className="admin-product-toolbar">
         <span aria-live="polite">
           {visibleProducts.length} shown · {products.length} loaded of {pageInfo?.totalElements ?? products.length} products
         </span>
       </div>
 
-      )}
-      {showArchived && (
-        <div className="admin-product-toolbar">
-          <span aria-live="polite">{archivedProducts.length} archived products loaded</span>
-          <button type="button" className="admin-secondary-button" onClick={loadArchivedProducts} disabled={archivedLoading}>{archivedLoading ? "Refreshing..." : "Refresh archived"}</button>
-        </div>
-      )}
-
-      {!showArchived && (
-      <>
       <div className="admin-table-card">
         <div className="admin-table-scroll">
           <table className="admin-table">
@@ -2505,51 +2435,6 @@ const handleProductCsvImport = async (e) => {
           </button>
         </div>
       )}
-      </>
-      )}
-
-      {showArchived && (
-        <div className="admin-table-card">
-          <div className="admin-table-scroll">
-            <table className="admin-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Variants</th><th>Stock removed</th><th>Removed on</th><th>Reason</th><th>Action</th></tr></thead>
-              <tbody>
-                {archivedLoading && <EmptyRow colSpan={9}>Loading archived products...</EmptyRow>}
-                {!archivedLoading && archivedProducts.length === 0 && <EmptyRow colSpan={9}>No archived products found.</EmptyRow>}
-                {!archivedLoading && archivedProducts.map((product) => {
-                  const variants = archivedVariants[product.id] || [];
-                  return (
-                    <tr key={product.id}>
-                      <td data-label="Product">
-                        <div className="order-cell-name">{getProductTitle(product)}</div>
-                        <small className="order-cell-sub">ID: {product.id}</small>
-                        {product.specifications?.brand && <small className="order-cell-sub">Brand: {product.specifications.brand}</small>}
-                      </td>
-                      <td data-label="Category">{product.category || "-"}</td>
-                      <td data-label="Gender">{product.gender || "-"}</td>
-                      <td data-label="Price">{formatINR(product.price, true)}</td>
-                      <td data-label="Variants">{variants.length ? variants.map((variant) => variant.variantName || `Variant #${variant.id}`).join(", ") : "No variant details"}</td>
-                      <td data-label="Stock removed">{Number(product.archivedStockQuantity || 0)}</td>
-                      <td data-label="Removed on">{product.archivedAt ? formatDateTime(product.archivedAt) : "Not recorded"}</td>
-                      <td data-label="Reason">{product.archiveReason || "Not recorded"}</td>
-                      <td data-label="Action">
-                        <button type="button" className="admin-primary-button" onClick={() => restoreArchivedProduct(product)} disabled={rowBusyId === product.id}>
-                          {rowBusyId === product.id ? "Restoring..." : "Restore"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="admin-help-text" style={{ padding: "12px 16px" }}>
-            Restoring a product reactivates its catalogue record only. It does not recreate removed stock; add inventory separately.
-          </p>
-        </div>
-      )}
-
-
       {modal && (
 
         <Modal
