@@ -6338,7 +6338,7 @@ export default function AdminDashboard() {
         ? `${url}?page=${page}&size=50`
         : key === "orders" ? `${url}?page=${page}&size=25`
         : key === "customers" ? `${url}?page=${page}&size=50`
-        : key === "products" ? `${url}?page=${page}&size=50` : url;
+        : key === "products" ? `${url}?page=${page}&size=50&activeOnly=true` : url;
 
       setLoading((prev) => ({ ...prev, [key]: true }));
       try {
