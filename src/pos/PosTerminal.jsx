@@ -876,6 +876,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
   const [productStatusUpdatingId, setProductStatusUpdatingId] = useState(null);
+  const [removeProductTarget, setRemoveProductTarget] = useState(null);
+  const [removeProductReason, setRemoveProductReason] = useState("");
+  const [removeProductPassword, setRemoveProductPassword] = useState("");
+  const [removeProductSaving, setRemoveProductSaving] = useState(false);
   const [productEditVariants, setProductEditVariants] = useState([]);
   const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
@@ -1935,6 +1939,46 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   };
 
+
+  const openProductRemoval = (product) => {
+    if (!product?.id || product.active === false || stockCountActive || removeProductSaving) return;
+    setRemoveProductTarget(product);
+    setRemoveProductReason("Product discontinued");
+    setRemoveProductPassword("");
+    onError("");
+  };
+
+  const confirmProductRemoval = async (event) => {
+    event.preventDefault();
+    if (!removeProductTarget?.id || removeProductSaving) return;
+    if (stockCountActive) { onError("Cancel or post the active stock count before removing a product."); return; }
+    if (!removeProductReason.trim()) { onError("Enter a reason for removing this product."); return; }
+    if (!removeProductPassword.trim()) { onError("Enter your staff password to authorize product removal."); return; }
+
+    setRemoveProductSaving(true);
+    setProductStatusUpdatingId(removeProductTarget.id);
+    onError("");
+    try {
+      const authorizationToken = await authorizePosAction("INVENTORY_ADJUSTMENT", removeProductPassword);
+      const result = await apiRequest("/admin/inventory/products/" + removeProductTarget.id + "/remove", {
+        method: "POST",
+        headers: { "X-Admin-Action-Authorization": authorizationToken },
+        body: JSON.stringify({ idempotencyKey: newIdempotencyKey(), reason: removeProductReason.trim() }),
+      });
+      const removedName = removeProductTarget.name || "Product";
+      setRemoveProductTarget(null);
+      setRemoveProductPassword("");
+      setRemoveProductReason("");
+      await Promise.all([loadProducts(), loadInventoryBalances(), onRefreshCatalog()]);
+      onNotice(removedName + " archived. " + Number(result.removedQuantity || 0) + " unit(s) removed and " + Number(result.movementCount || 0) + " stock movement(s) recorded.");
+    } catch (err) {
+      onError(err.message || "Unable to remove product from inventory.");
+    } finally {
+      setRemoveProductSaving(false);
+      setProductStatusUpdatingId(null);
+    }
+  };
+
   const adjustProductEditStock = async (event) => {
     event.preventDefault();
     onError("");
@@ -2849,11 +2893,43 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
+                {product.active !== false && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
                 
               </div></td>
             </tr>)}
           </tbody></table></div>}
       </section>
+
+      {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !removeProductSaving) {
+          setRemoveProductTarget(null);
+          setRemoveProductPassword("");
+        }
+      }}>
+        <section className="pos-procurement-modal pos-product-removal-modal" role="dialog" aria-modal="true" aria-labelledby="pos-remove-product-title">
+          <div className="pos-modal-toolbar">
+            <div><span className="pos-eyebrow">INVENTORY CONTROL</span><h2 id="pos-remove-product-title">Remove Product</h2></div>
+            <button type="button" className="pos-icon-button" onClick={() => { setRemoveProductTarget(null); setRemoveProductPassword(""); }} disabled={removeProductSaving} aria-label="Close remove product"><X /></button>
+          </div>
+          <div className="pos-product-removal-warning">
+            <AlertTriangle size={18} />
+            <div><strong>{removeProductTarget.name}</strong><p>This removes all on-hand stock for every variant across inventory locations, records stock movements, and archives the product. Sales and purchase history will remain.</p></div>
+          </div>
+          <p className="pos-product-removal-stock">Current selected location stock: <strong>{getProductOnHandStock(removeProductTarget.id)}</strong>. Reserved stock at any location will block removal.</p>
+          <form className="pos-inventory-form" onSubmit={confirmProductRemoval}>
+            <label>Removal reason
+              <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being removed?" />
+            </label>
+            <label>Staff password
+              <input type="password" value={removeProductPassword} onChange={(event) => setRemoveProductPassword(event.target.value)} autoComplete="current-password" required disabled={removeProductSaving} placeholder="Enter password to authorize" />
+            </label>
+            <div className="pos-procurement-form-actions">
+              <button type="button" className="pos-button secondary" onClick={() => { setRemoveProductTarget(null); setRemoveProductPassword(""); }} disabled={removeProductSaving}>Cancel</button>
+              <button type="submit" className="pos-button danger" disabled={removeProductSaving || !removeProductReason.trim() || !removeProductPassword.trim()}>{removeProductSaving ? "Removing…" : "Confirm Remove Product"}</button>
+            </div>
+          </form>
+        </section>
+      </div>}
       {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
         <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
