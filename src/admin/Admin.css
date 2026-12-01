@@ -5036,3 +5036,335 @@
   background: var(--admin-primary, #1d4ed8);
   color: #fff;
 }
+
+
+/* =========================================================
+   ADMIN DASHBOARD EXPERIENCE POLISH
+   Shared layout, motion, focus and responsive behavior.
+   Scoped to admin surfaces; API and page workflows untouched.
+========================================================= */
+.admin-layout {
+  --admin-motion-fast: 140ms;
+  --admin-motion-base: 190ms;
+  --admin-motion-ease: cubic-bezier(.2,.7,.2,1);
+  --admin-content-gutter: clamp(16px, 2.4vw, 35px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.admin-layout .admin-sidebar {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.24) transparent;
+}
+.admin-layout .admin-sidebar::-webkit-scrollbar { width: 6px; }
+.admin-layout .admin-sidebar::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgba(255,255,255,.22);
+}
+.admin-layout .admin-navigation {
+  min-height: 0;
+  padding-bottom: 14px;
+}
+.admin-layout .admin-nav-section,
+.admin-layout .admin-nav-section-items {
+  min-width: 0;
+}
+.admin-layout .admin-nav-item {
+  min-height: 42px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-layout .admin-nav-item:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.admin-layout .admin-logout-button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border-radius: var(--admin-radius-sm);
+  transition: background-color var(--admin-motion-fast) var(--admin-motion-ease),
+    color var(--admin-motion-fast) var(--admin-motion-ease),
+    transform var(--admin-motion-fast) var(--admin-motion-ease);
+}
+.admin-layout .admin-logout-button:hover {
+  background: rgba(255,255,255,.07);
+}
+.admin-layout .admin-main {
+  min-width: 0;
+  width: 0;
+}
+.admin-layout .admin-topbar {
+  min-width: 0;
+  padding-inline: var(--admin-content-gutter);
+  backdrop-filter: saturate(1.15);
+}
+.admin-layout .admin-topbar > div:first-of-type {
+  min-width: 0;
+}
+.admin-layout .admin-topbar h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-layout .admin-topbar p {
+  line-height: 1.4;
+}
+.admin-layout .admin-profile {
+  min-width: 0;
+}
+.admin-layout .admin-profile span {
+  max-width: min(24vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-layout .admin-avatar {
+  flex: 0 0 37px;
+}
+.admin-layout .admin-page-messages {
+  padding-inline: var(--admin-content-gutter);
+}
+.admin-layout .admin-content {
+  min-width: 0;
+  width: 100%;
+  padding: clamp(18px, 2.4vw, 35px) var(--admin-content-gutter);
+  animation: admin-page-enter 180ms var(--admin-motion-ease) both;
+}
+.admin-layout .admin-content > * {
+  min-width: 0;
+}
+.admin-layout .admin-page-heading,
+.admin-layout .admin-section-header {
+  min-width: 0;
+}
+.admin-layout .admin-page-heading > *,
+.admin-layout .admin-section-header > * {
+  min-width: 0;
+}
+.admin-layout :is(.admin-table-card,.admin-table-wrapper,.admin-placeholder,
+  .admin-order-card,.admin-stat-card,.customer-history) {
+  min-width: 0;
+}
+.admin-layout :is(.admin-table-scroll,.admin-table-responsive,.table-responsive,
+  .settlement-table-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.admin-layout :is(.admin-table-scroll,.admin-table-responsive,.table-responsive,
+  .settlement-table-scroll)::-webkit-scrollbar {
+  height: 7px;
+}
+.admin-layout :is(.admin-table-scroll,.admin-table-responsive,.table-responsive,
+  .settlement-table-scroll)::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #cbd2dc;
+}
+.admin-layout :is(.admin-table,.settlement-table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.admin-layout .admin-table tbody tr {
+  transition: background-color var(--admin-motion-fast) var(--admin-motion-ease);
+}
+.admin-layout .admin-table tbody tr:hover {
+  background-color: var(--admin-row-hover);
+}
+.admin-layout :is(button,a,[role="button"],input,select,textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-layout :is(button,a,[role="button"]):focus-visible,
+.admin-layout :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 2px;
+}
+.admin-layout :is(button,a,[role="button"]):focus:not(:focus-visible) {
+  outline: none;
+}
+.admin-layout :is(.admin-primary-button,.admin-secondary-button,
+  .admin-danger-button,.admin-clear-button,.admin-login-button,
+  .admin-nav-item,.admin-mobile-menu,.admin-icon-button,
+  .admin-action-button,.modal-actions button,.admin-modal-actions button,
+  .admin-top-popup-actions button,.admin-logout-button) {
+  transition:
+    background-color var(--admin-motion-fast) var(--admin-motion-ease),
+    color var(--admin-motion-fast) var(--admin-motion-ease),
+    border-color var(--admin-motion-fast) var(--admin-motion-ease),
+    box-shadow var(--admin-motion-fast) var(--admin-motion-ease),
+    transform var(--admin-motion-fast) var(--admin-motion-ease),
+    opacity var(--admin-motion-fast) var(--admin-motion-ease);
+}
+.admin-layout :is(.admin-primary-button,.admin-secondary-button,
+  .admin-danger-button,.admin-clear-button,.admin-login-button,
+  .admin-icon-button,.admin-action-button,.modal-actions button,
+  .admin-modal-actions button,.admin-top-popup-actions button):active:not(:disabled) {
+  transform: translateY(1px);
+}
+.admin-layout :is(button,input,select,textarea):disabled {
+  cursor: not-allowed;
+}
+.admin-layout :is(.admin-primary-button,.admin-secondary-button,
+  .admin-danger-button,.admin-clear-button,.admin-login-button):disabled {
+  transform: none;
+  box-shadow: none;
+}
+.admin-layout :is(input,select,textarea,.admin-search-box) {
+  min-width: 0;
+  transition: border-color var(--admin-motion-fast) var(--admin-motion-ease),
+    box-shadow var(--admin-motion-fast) var(--admin-motion-ease),
+    background-color var(--admin-motion-fast) var(--admin-motion-ease);
+}
+.admin-layout :is(.admin-stat-card,.admin-order-card,.admin-placeholder,
+  .admin-table-card,.admin-table-wrapper,.customer-history) {
+  scroll-margin-top: 104px;
+}
+.admin-layout .admin-sidebar-overlay {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.admin-layout :is(.admin-modal-overlay,.modal-overlay) {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-layout :is(.admin-modal,.modal,.admin-confirm-popup,.admin-top-popup) {
+  max-width: min(900px, calc(100vw - 32px));
+  max-height: min(90dvh, 920px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.admin-layout :is(.admin-page-heading h1,.admin-section-header h2,
+  .admin-table-heading h3,.admin-modal h2,.admin-modal h3) {
+  overflow-wrap: anywhere;
+}
+.admin-layout :is(.admin-error-message,.admin-success-message,.admin-help-text) {
+  overflow-wrap: anywhere;
+}
+.admin-layout .admin-page-messages > :is(.admin-error-message,.admin-success-message) {
+  animation: admin-message-enter 160ms var(--admin-motion-ease) both;
+}
+@keyframes admin-page-enter {
+  from { opacity: .01; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes admin-message-enter {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 1100px) {
+  .admin-layout .admin-content {
+    padding-inline: 22px;
+  }
+  .admin-layout .admin-topbar,
+  .admin-layout .admin-page-messages {
+    padding-inline: 22px;
+  }
+}
+@media (max-width: 700px) {
+  .admin-layout {
+    display: block;
+  }
+  .admin-layout .admin-sidebar {
+    padding: 24px 16px;
+    overscroll-behavior: contain;
+    box-shadow: 14px 0 36px rgba(11,31,58,.16);
+    will-change: transform;
+  }
+  .admin-layout .admin-main {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .admin-layout .admin-topbar {
+    min-height: 72px;
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .admin-layout .admin-mobile-menu {
+    flex: 0 0 42px;
+    width: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    margin: 0;
+    border-radius: 9px;
+    background: #f4f6f9;
+    transition: background-color var(--admin-motion-fast) var(--admin-motion-ease);
+  }
+  .admin-layout .admin-mobile-menu:hover {
+    background: #e9edf3;
+  }
+  .admin-layout .admin-topbar > div:first-of-type {
+    flex: 1 1 auto;
+  }
+  .admin-layout .admin-topbar h2 {
+    font-size: 16px;
+  }
+  .admin-layout .admin-topbar p {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .admin-layout .admin-profile {
+    flex: 0 0 auto;
+  }
+  .admin-layout .admin-page-messages {
+    padding-inline: 14px;
+  }
+  .admin-layout .admin-content {
+    padding: 18px 14px 28px;
+  }
+  .admin-layout :is(.admin-page-heading,.admin-section-header) {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .admin-layout :is(.admin-page-heading h1,.admin-section-header h2) {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .admin-layout :is(.admin-page-heading p,.admin-section-header p) {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+}
+@media (max-width: 480px) {
+  .admin-layout .admin-topbar {
+    min-height: 66px;
+    padding-inline: 9px;
+  }
+  .admin-layout .admin-topbar h2 {
+    max-width: 48vw;
+    font-size: 15px;
+  }
+  .admin-layout .admin-content {
+    padding: 15px 10px 24px;
+  }
+  .admin-layout .admin-page-messages {
+    padding-inline: 10px;
+  }
+  .admin-layout :is(.admin-page-heading h1,.admin-section-header h2) {
+    font-size: 18px;
+  }
+  .admin-layout :is(.admin-page-heading > button,.admin-section-header > button) {
+    max-width: 100%;
+  }
+  .admin-layout :is(.admin-table-card,.admin-table-wrapper) {
+    border-radius: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout *,
+  .admin-layout *::before,
+  .admin-layout *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
