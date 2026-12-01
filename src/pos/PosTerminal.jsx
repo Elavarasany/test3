@@ -2926,7 +2926,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Current stock (read only)<input type="number" value={getProductOnHandStock(productEditTarget.id)} readOnly disabled /></label>
             </div>
             <label>Description<textarea rows={3} maxLength={1000} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} disabled={productEditSaving} /></label>
-            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} disabled={productEditSaving} /> Make this product visible in the store</label>
+            <label className="pos-checkbox-label"><input type="checkbox" checked={productEditForm.active} onChange={(e) => setProductEditForm(v => ({ ...v, active: e.target.checked }))} disabled={productEditSaving} /> Make this product available in POS</label>
             <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving || !productEditForm.category || !productEditForm.gender || !productEditForm.price || (productEditStockVariantId && (!productEditVariantForm.size || !productEditVariantForm.color.trim()))}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
           <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
@@ -5311,7 +5311,7 @@ export default function PosTerminal() {
                 <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
               </div>
               <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || locationStockCountLocked} /></label>
-              <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product visible in the store</label>
+              <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product available in POS</label>
               <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} /></label>
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
