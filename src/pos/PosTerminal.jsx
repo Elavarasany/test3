@@ -2576,12 +2576,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <nav className="pos-inventory-subnav" aria-label="Inventory sections">
                 <div className="pos-inventory-subnav-inner">
                   {[
+                    { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-products", label: "Product Management", icon: Package },
                     { id: "inventory-archived-products", label: "Archived Products", icon: Package },
-                    { id: "inventory-movements", label: "Stock Movements", icon: History },
-                    { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
                     { id: "inventory-reports", label: "Inventory Reports", icon: BarChart3 },
+                    { id: "inventory-movements", label: "Stock Movement History", icon: History },
                   ].map((item, index, items) => {
                     const Icon = item.icon;
                     return <span key={item.id} className="pos-inventory-subnav-item"><button type="button"
