@@ -2695,10 +2695,10 @@
 }
 
 
-/* Unified POS visual system — navy #00010e on a clean white base.
+/* Unified POS visual system — navy #01040e on a clean white base.
    Shared across checkout, customers, inventory, suppliers, history and reports. */
 .pos-app {
-  --pos-navy: #00010e;
+  --pos-navy: #01040e;
   --pos-navy-2: #171827;
   --pos-ink: #11121a;
   --pos-muted: #626575;
