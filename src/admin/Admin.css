@@ -6063,3 +6063,71 @@
 @media (max-width: 700px) {
   .admin-staff-create-form .admin-form-group small { min-height: 0; }
 }
+
+
+/* Staff create form — refined field treatment */
+.admin-staff-create-form .admin-form-group {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 9px;
+  min-width: 0;
+}
+.admin-staff-create-form .admin-form-group label {
+  margin: 0;
+  color: #20283a;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .02em;
+}
+.admin-staff-create-form #staff-username,
+.admin-staff-create-form #staff-password,
+.admin-staff-create-form #staff-role {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 15px;
+  border: 1px solid #d9deea;
+  border-radius: 11px;
+  background: #f9fafc;
+  color: #101828;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal;
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, .025);
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.admin-staff-create-form #staff-username::placeholder,
+.admin-staff-create-form #staff-password::placeholder {
+  color: #9aa3b2;
+  font-weight: 400;
+  opacity: 1;
+}
+.admin-staff-create-form #staff-username:hover,
+.admin-staff-create-form #staff-password:hover,
+.admin-staff-create-form #staff-role:hover {
+  border-color: #aeb9cc;
+  background: #fff;
+}
+.admin-staff-create-form #staff-username:focus,
+.admin-staff-create-form #staff-password:focus,
+.admin-staff-create-form #staff-role:focus {
+  border-color: #263b70;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(38, 59, 112, .12);
+}
+.admin-staff-create-form #staff-role {
+  cursor: pointer;
+}
+.admin-staff-create-form #staff-role option {
+  color: #101828;
+  background: #fff;
+}
+@media (max-width: 700px) {
+  .admin-staff-create-form #staff-username,
+  .admin-staff-create-form #staff-password,
+  .admin-staff-create-form #staff-role { height: 48px; }
+}
