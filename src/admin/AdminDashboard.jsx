@@ -378,6 +378,7 @@ const EMPTY_PRODUCT = {
   stockQuantity: "",
   imageUrl: "",
   active: true,
+  websiteVisible: true,
   specifications: {},
 };
 
@@ -587,6 +588,7 @@ const buildProductPayload = (data) => {
     stockQuantity: Number(data.stockQuantity || 0),
     imageUrl: (data.imageUrl || "").trim(),
     active: data.active,
+    websiteVisible: data.websiteVisible ?? true,
     specifications,
   };
 };
@@ -604,7 +606,7 @@ const sortValue = (product, key) => {
     case "stock":
       return Number(product.stockQuantity ?? 0);
     case "status":
-      return product.active ? 1 : 0;
+      return product.websiteVisible ? 1 : 0;
     case "category":
       return product.category ?? "";
     case "recent": {
@@ -1881,12 +1883,13 @@ const [importingCsv, setImportingCsv] = useState(false);
     return products
       .filter(
         (p) =>
+          p.active &&
           matchesTerm(term, getProductTitle(p), p.category) &&
 matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
           (categoryFilter === "ALL" || p.category === categoryFilter) &&
           String(p.price ?? "").includes(priceFilter.trim()) &&
           String(getAdminProductStock(p.id)).includes(stockFilter.trim()) &&
-          (statusFilter === "ALL" || (statusFilter === "ACTIVE") === Boolean(p.active))
+          (statusFilter === "ALL" || (statusFilter === "ACTIVE") === Boolean(p.websiteVisible))
       )
       .sort((a, b) => {
         if (sort.key === "recent") {
@@ -1947,6 +1950,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
       stockQuantity: product.stockQuantity ?? "",
       imageUrl: product.imageUrl ?? "",
       active: product.active ?? true,
+      websiteVisible: product.websiteVisible ?? true,
       specifications: product.specifications || {},
     });
     setFormError("");
@@ -2249,13 +2253,13 @@ const handleProductCsvImport = async (e) => {
     }
   };
 
-  const toggleActive = (product) =>
+  const toggleWebsiteVisibility = (product) =>
     runRowAction(product.id, async () => {
       const saved = await api.saveRecord({
         url: `${ENDPOINTS.products}/${product.id}`,
         method: "PUT",
-        payload: buildProductPayload({ ...product, active: !product.active }),
-        fallbackMessage: "Unable to update product status",
+        payload: buildProductPayload({ ...product, websiteVisible: !product.websiteVisible }),
+        fallbackMessage: "Unable to update customer website visibility",
       });
       if (saved) await onReload();
     });
@@ -2351,7 +2355,7 @@ const handleProductCsvImport = async (e) => {
                 <th>Gender</th>
                 <SortableTh label="Price" sortKey="price" sort={sort} onSort={handleSort} />
                 <SortableTh label="Stock" sortKey="stock" sort={sort} onSort={handleSort} />
-                <SortableTh label="Status" sortKey="status" sort={sort} onSort={handleSort} />
+                <SortableTh label="Website" sortKey="status" sort={sort} onSort={handleSort} />
                 <th>Actions</th>
               </tr>
             </thead>
@@ -2392,16 +2396,16 @@ const handleProductCsvImport = async (e) => {
                   <td data-label="Status">
   <button
     type="button"
-    className={`admin-status-badge ${product.active ? "is-active" : "is-inactive"}`}
-    onClick={() => toggleActive(product)}
+    className={`admin-status-badge ${product.websiteVisible ? "is-active" : "is-inactive"}`}
+    onClick={() => toggleWebsiteVisibility(product)}
     disabled={rowBusyId === product.id}
-    title="Click to change product status"
+    title="Toggle whether customers can see this product"
   >
     {rowBusyId === product.id
       ? "Updating..."
-      : product.active
-        ? "Active"
-        : "Inactive"}
+      : product.websiteVisible
+        ? "Shown on website"
+        : "Hidden from website"}
   </button>
 </td>
 
@@ -2457,7 +2461,8 @@ const handleProductCsvImport = async (e) => {
                       ["Gender", form.gender],
                       ["Price", formatINR(form.price, true)],
                       ["Stock", inventoryBalancesLoading ? "Loading…" : getAdminProductStock(modal?.id)],
-                      ["Catalogue status", form.active ? "Visible / Active" : "Hidden / Inactive"],
+                      ["POS availability", form.active ? "Active" : "Inactive"],
+                      ["Website visibility", form.websiteVisible ? "Shown to customers" : "Hidden from customers"],
                     ].map(([label, value]) => (
                       <div key={label} style={{ padding: 10, border: "1px solid var(--admin-border, #e5e7eb)", borderRadius: 8 }}>
                         <small style={{ display: "block", color: "#64748b", marginBottom: 4 }}>{label}</small>
