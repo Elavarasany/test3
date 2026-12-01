@@ -875,6 +875,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
+  const [productStatusUpdatingId, setProductStatusUpdatingId] = useState(null);
   const [productEditVariants, setProductEditVariants] = useState([]);
   const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
@@ -1903,6 +1904,37 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   };
 
+  const togglePosProductStatus = async (product) => {
+    if (!product?.id || productStatusUpdatingId != null) return;
+    const nextActive = product.active === false;
+    setProductStatusUpdatingId(product.id);
+    onError("");
+    try {
+      await apiRequest(`/admin/products/${product.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: product.name,
+          category: product.category,
+          gender: product.gender || product.specifications?.gender || "",
+          description: product.description || "",
+          price: Number(product.price || 0),
+          active: nextActive,
+          version: product.version,
+          imageUrl: product.imageUrl || null,
+          stockQuantity: product.stockQuantity || 0,
+          specifications: product.specifications || {},
+        }),
+      });
+      await loadProducts();
+      await onRefreshCatalog();
+      onNotice(nextActive ? "Product activated for POS." : "Product deactivated for POS. Website visibility was not changed.");
+    } catch (err) {
+      onError(err.message || "Unable to update POS product status.");
+    } finally {
+      setProductStatusUpdatingId(null);
+    }
+  };
+
   const adjustProductEditStock = async (event) => {
     event.preventDefault();
     onError("");
@@ -2807,7 +2839,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
           <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
             {filteredProducts.map((product) => <tr key={product.id}>
-              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : getProductOnHandStock(product.id)}</td><td>{product.active === false ? "Inactive" : "Active"}</td>
+              <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : getProductOnHandStock(product.id)}</td><td><button
+                type="button"
+                className={`pos-product-status-button ${product.active === false ? "is-inactive" : "is-active"}`}
+                onClick={() => togglePosProductStatus(product)}
+                disabled={productStatusUpdatingId != null || stockCountActive}
+                aria-label={`${product.active === false ? "Activate" : "Deactivate"} ${product.name} in POS`}
+              >{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button></td>
               <td><div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
