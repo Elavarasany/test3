@@ -2915,7 +2915,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         <div className="pos-inventory-card-heading"><Package size={18} /><div><h3>Product Management</h3><p>View, add, edit and deactivate products. Variant creation is available on each product.</p></div>
           <div className="pos-procurement-form-actions">
             <button type="button" className="pos-button secondary compact" onClick={() => { loadProducts(); loadInventoryBalances(); }} disabled={productsLoading || inventoryBalancesLoading}><RefreshCw size={14} /> Refresh</button>
-            {!showArchivedProducts && <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>}
+            <button type="button" className="pos-button primary compact" onClick={() => onOpenProductEditor()} disabled={stockCountActive}><Plus size={14} /> Add Product</button>
           </div>
         </div>
         <>
@@ -2934,7 +2934,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </tr>)}
             </tbody></table></div>}
         </>}
-
+      </section>
 
       <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
           <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Removed products are kept here for audit history. Restoring a product does not recreate its stock.</p></div>
@@ -2953,7 +2953,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </tr>)}</tbody>
             </table></div>}
           <p className="pos-retry-note">Restored products return to active inventory with zero stock. Add stock separately before selling.</p>
-      </section>
       </section>
 
       {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
