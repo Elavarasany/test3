@@ -2510,10 +2510,10 @@ const handleProductCsvImport = async (e) => {
         <div className="admin-table-card">
           <div className="admin-table-scroll">
             <table className="admin-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Variants</th><th>Created</th><th>Action</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Variants</th><th>Stock removed</th><th>Removed on</th><th>Reason</th><th>Action</th></tr></thead>
               <tbody>
-                {archivedLoading && <EmptyRow colSpan={7}>Loading archived products...</EmptyRow>}
-                {!archivedLoading && archivedProducts.length === 0 && <EmptyRow colSpan={7}>No archived products found.</EmptyRow>}
+                {archivedLoading && <EmptyRow colSpan={9}>Loading archived products...</EmptyRow>}
+                {!archivedLoading && archivedProducts.length === 0 && <EmptyRow colSpan={9}>No archived products found.</EmptyRow>}
                 {!archivedLoading && archivedProducts.map((product) => {
                   const variants = archivedVariants[product.id] || [];
                   return (
@@ -2526,8 +2526,10 @@ const handleProductCsvImport = async (e) => {
                       <td data-label="Category">{product.category || "-"}</td>
                       <td data-label="Gender">{product.gender || "-"}</td>
                       <td data-label="Price">{formatINR(product.price, true)}</td>
-                      <td data-label="Variants">{variants.length ? variants.map((variant) => variant.variantName || [variant.size, variant.color].filter(Boolean).join(" / ") || `Variant #${variant.id}`).join(", ") : "No variant details"}</td>
-                      <td data-label="Created">{formatDate(product.createdAt)}</td>
+                      <td data-label="Variants">{variants.length ? variants.map((variant) => variant.variantName || `Variant #${variant.id}`).join(", ") : "No variant details"}</td>
+                      <td data-label="Stock removed">{Number(product.archivedStockQuantity || 0)}</td>
+                      <td data-label="Removed on">{product.archivedAt ? formatDateTime(product.archivedAt) : "Not recorded"}</td>
+                      <td data-label="Reason">{product.archiveReason || "Not recorded"}</td>
                       <td data-label="Action">
                         <button type="button" className="admin-primary-button" onClick={() => restoreArchivedProduct(product)} disabled={rowBusyId === product.id}>
                           {rowBusyId === product.id ? "Restoring..." : "Restore"}
