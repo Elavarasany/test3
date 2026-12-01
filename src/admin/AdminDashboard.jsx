@@ -6011,23 +6011,26 @@ function StaffManagementPage({ api, onNotice }) {
         </div>
         <form className="admin-form-grid admin-staff-create-form" onSubmit={createStaff}>
           <FormGroup id="staff-username" label="Username" required>
-            <input id="staff-username" autoComplete="off" value={form.username}
+            <input id="staff-username" className="staff-create-control" autoComplete="off" value={form.username}
               onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
-              maxLength={50} placeholder="e.g. store.cashier" required />
+              maxLength={50} placeholder="e.g. store.cashier" aria-describedby="staff-username-hint" required />
+            <small id="staff-username-hint">Use a unique login name for this team member.</small>
           </FormGroup>
           <FormGroup id="staff-password" label="Temporary password (12+ characters)" required>
-            <input id="staff-password" type="password" autoComplete="new-password"
+            <input id="staff-password" className="staff-create-control" type="password" autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-              minLength={12} placeholder="Enter a secure password" required />
+              minLength={12} placeholder="At least 12 characters" aria-describedby="staff-password-hint" required />
+            <small id="staff-password-hint">Share it securely. The password cannot be viewed again after creation.</small>
           </FormGroup>
           <FormGroup id="staff-role" label="Access role" required>
-            <select id="staff-role" value={form.role}
+            <select id="staff-role" className="staff-create-control" value={form.role}
               onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}>
               <option value="CASHIER">Cashier</option>
               <option value="MANAGER">Manager</option>
               <option value="ADMIN">Administrator</option>
             </select>
+            <small>Choose the permissions this account should receive.</small>
           </FormGroup>
           <div className="admin-form-actions">
             <button type="submit" className="admin-primary-button" disabled={saving}>
