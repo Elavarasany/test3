@@ -6001,3 +6001,65 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-staff-account-card { transition: none; }
 }
+
+
+/* Staff account creation: clearer, consistent field hierarchy */
+.admin-staff-create-form .admin-form-group {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-staff-create-form .admin-form-group label {
+  margin: 0;
+  color: #20283a;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .015em;
+}
+.admin-staff-create-form .admin-form-group label::after {
+  content: "";
+}
+.admin-staff-create-form .staff-create-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #d8deea;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.admin-staff-create-form .staff-create-control::placeholder {
+  color: #98a1b2;
+  opacity: 1;
+}
+.admin-staff-create-form .staff-create-control:hover {
+  border-color: #aeb9cc;
+}
+.admin-staff-create-form .staff-create-control:focus {
+  border-color: #263b70;
+  box-shadow: 0 0 0 3px rgba(38, 59, 112, .12);
+  background: #fff;
+}
+.admin-staff-create-form .admin-form-group small {
+  min-height: 30px;
+  margin: 0;
+  color: #778196;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.admin-staff-create-form #staff-role {
+  cursor: pointer;
+  appearance: auto;
+}
+@media (max-width: 700px) {
+  .admin-staff-create-form .admin-form-group small { min-height: 0; }
+}
