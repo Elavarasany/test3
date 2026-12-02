@@ -4343,7 +4343,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     <section className="admin-content">
       <PageHeading
         title="Customer Accounts"
-        description="One customer profile for online orders and in-store POS purchases."
+        description="Customers who have placed orders through the online store."
         action={<RefreshButton onClick={onReload} loading={loading} />}
       />
 
@@ -4376,8 +4376,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                   <th scope="col">Customer</th>
                   <th scope="col">Email</th>
                   <th scope="col">Phone</th>
-                  <th scope="col">Online</th>
-                  <th scope="col">In-store</th>
+                  <th scope="col">Online Orders</th>
                   <th scope="col">Total Spent</th>
                 </tr>
               </thead>
@@ -4404,15 +4403,14 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                       </td>
                       <td>{customer.email || "-"}</td>
                       <td>{customer.phone || "-"}</td>
-                      <td>{customer.onlineOrders || 0}</td>
-                      <td>{customer.inStoreSales || 0}</td>
+                      <td>{customer.onlineOrders || customer.totalOrders || 0}</td>
                       <td>{formatINR(customer.totalSpent, true)}</td>
                     </tr>
                   );
                 })}
 
                 {visibleCustomers.length === 0 && (
-                  <EmptyRow colSpan={6}>
+                  <EmptyRow colSpan={5}>
                     {customers.length === 0 ? "No customers found." : "No matching customers found."}
                   </EmptyRow>
                 )}
@@ -4434,7 +4432,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                 <div>
                   <h2>{selected.customerName}</h2>
                   <p>{selected.email || "No email"}</p>
-                  <p>{selected.phone || "No phone"} · {selected.channel === "BOTH" ? "Online + In-store" : selected.channel === "ONLINE" ? "Online" : "In-store"}</p>
+                  <p>{selected.phone || "No phone"} · Online customer</p>
                 </div>
 
                 <button type="button" className="admin-secondary-button" onClick={() => setSelectedKey(null)}>
@@ -4445,7 +4443,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
 
               <h3>Purchase History</h3>
               <p className="admin-help-text">
-                {historyOrders.length} purchases across online and in-store channels.
+                {historyOrders.length} online order(s) found for this customer.
               </p>
 
               {historyLoading && historyOrders.length === 0 ? (
@@ -4461,7 +4459,6 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                       <tr>
                         <th scope="col">Reference</th>
                         <th scope="col">Date</th>
-                        <th scope="col">Channel</th>
                         <th scope="col">Amount</th>
                         <th scope="col">Status</th>
                       </tr>
@@ -4472,7 +4469,6 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                         <tr key={order.id}>
                           <td>{order.reference}</td>
                           <td>{formatDate(order.date)}</td>
-                          <td>{order.channel === "IN_STORE" ? "In-store POS" : "Online"}</td>
                           <td>{formatINR(order.total, true)}</td>
                           <td>{order.status || order.paymentStatus || "-"}</td>
                         </tr>
