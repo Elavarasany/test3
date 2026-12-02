@@ -5328,3 +5328,32 @@
 }
 .pos-wallet-toggle input { width: 16px; height: 16px; accent-color: #4f46e5; }
 .pos-reward-group small { display: block; margin-top: 6px; color: #64748b; font-size: 11px; }
+
+
+/* Invoice prescription details occupy the full invoice table width */
+.pos-receipt-table .pos-receipt-power-row > td {
+  width: 100%;
+  padding: 0 !important;
+  border-top: 0;
+  border-bottom: 1px solid #d7dde5;
+}
+.pos-receipt-table .pos-receipt-power-row .pos-receipt-power-details {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 0;
+}
+.pos-receipt-table .pos-receipt-power-row .pos-receipt-detail-table {
+  width: 100%;
+  table-layout: fixed;
+}
+@media print {
+  .pos-receipt-table .pos-receipt-power-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pos-receipt-table .pos-receipt-power-row > td {
+    padding: 0 !important;
+  }
+}
