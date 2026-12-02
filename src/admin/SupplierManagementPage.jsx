@@ -93,7 +93,17 @@ function SupplierManagementPage({ api, onNotice }) {
         api.getJson(API_BASE_URL + "/admin/procurement/suppliers?page=0&size=100", "Unable to load registered suppliers"),
         api.getJson(API_BASE_URL + "/admin/pos/locations", "Unable to load inventory locations")
       ]);
-      setSuppliers(Array.isArray(supplierPage?.content) ? supplierPage.content : Array.isArray(supplierPage) ? supplierPage : []);
+      let supplierRows = Array.isArray(supplierPage?.content) ? [...supplierPage.content] : Array.isArray(supplierPage) ? supplierPage : [];
+      if (Array.isArray(supplierPage?.content)) {
+        for (let pageNumber = 1; pageNumber < Number(supplierPage.totalPages || 0); pageNumber += 1) {
+          const nextPage = await api.getJson(
+            API_BASE_URL + "/admin/procurement/suppliers?page=" + pageNumber + "&size=100",
+            "Unable to load registered suppliers"
+          );
+          if (Array.isArray(nextPage?.content)) supplierRows.push(...nextPage.content);
+        }
+      }
+      setSuppliers(supplierRows);
       const activeLocations = (Array.isArray(locationRows) ? locationRows : []).filter((row) => row.active !== false);
       setLocations(activeLocations);
       setLocationId((current) => current && activeLocations.some((row) => String(row.id) === String(current))
