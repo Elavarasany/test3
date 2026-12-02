@@ -4383,6 +4383,7 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
+      if (walletCreditAmount > 0 && pendingBalance > 0.001) { setError("Wallet rewards can be credited only when the bill is fully paid."); return; }
       if (paymentTotal <= 0 && grandTotal > 0) {
         setError("Enter the amount the customer is paying now, or apply an available wallet balance."); return;
       }
