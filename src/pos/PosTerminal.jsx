@@ -5074,7 +5074,6 @@ export default function PosTerminal() {
                       <button type="button" disabled={retryPending || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 10))}>+10%</button>
                       <button type="button" className="pos-reward-reset" disabled={retryPending || walletCreditPercent === 0} onClick={() => setWalletCreditPercent(0)}>Reset</button>
                     </div>
-                    <small>Does not reduce the bill. The selected percentage is credited to the customer's wallet after this sale. Enter a valid 10-digit customer mobile number before checkout.</small>
                   </section>
                   <section className="pos-reward-group pos-wallet-use-group">
                     <div className="pos-reward-heading"><strong>Use wallet</strong><span>Available: {money(walletBalance)}</span></div>
