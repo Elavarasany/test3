@@ -428,7 +428,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
     <button type="button" className="pos-button secondary compact" onClick={addCoating}><Plus size={15}/> Add another coating</button>
     <div className="pos-power-price-breakdown"><div><span>Frame price</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>Item total</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
    </div>}
-   {step===3 && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
+   {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
     <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
     <div className="pos-power-eye-grid">{["right","left"].filter(e=>eyes[e]).map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
      <label>SPH<select value={contactRx[e].sph} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -454,9 +454,10 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    </>)}
    {error&&<p className="pos-return-error" role="alert">{error}</p>}
    <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={step===1?onClose:()=>setStep(value=>value-1)} disabled={uploading}>{step===1?"Cancel":"Back"}</button>
-    {step===1 && <button type="button" className="pos-button primary" onClick={()=>setStep(2)}>Next: Coatings</button>}
-    {step===2 && <button type="button" className="pos-button primary" onClick={()=>{setError("");if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>}
-    {step===3 && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Confirm power details"}</button>}
+    {contact && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Save power details"}</button>}
+    {!contact && step===1 && <button type="button" className="pos-button primary" onClick={()=>setStep(2)}>Next: Coatings</button>}
+    {!contact && step===2 && <button type="button" className="pos-button primary" onClick={()=>{setError("");if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>}
+    {!contact && step===3 && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Confirm power details"}</button>}
    </div>
   </section>
  </div>;
