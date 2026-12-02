@@ -5095,3 +5095,41 @@
 
 /* Stable mobile-linked customer identifier */
 .pos-customer-id { color: #1e40af; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .035em; white-space: nowrap; }
+
+
+/* POS customer directory sortable column headers */
+.pos-customer-directory-table th {
+  white-space: nowrap;
+}
+.pos-customer-sort-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 5px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.pos-customer-sort-button:hover,
+.pos-customer-sort-button:focus-visible {
+  color: var(--pos-accent, #2563eb);
+}
+.pos-customer-sort-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.pos-customer-sort-button svg {
+  flex: 0 0 auto;
+  opacity: .62;
+}
+.pos-customer-sort-direction {
+  display: inline-block;
+  min-width: 9px;
+  font-weight: 800;
+}
