@@ -2307,3 +2307,19 @@
     padding:11px 16px !important;
   }
 }
+
+
+/* POS power workflow: staged coating and prescription entry */
+.pos-power-steps{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid #e6e8ee;background:#f8f9fc}
+.pos-power-steps span{padding:8px 12px;border-radius:999px;background:#eef0f5;color:#697184;font-size:12px;font-weight:700}
+.pos-power-steps span.active{background:#030613;color:#fff}
+.pos-power-step-panel{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.pos-coating-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,.65fr) 38px;gap:12px;align-items:end;padding:14px;border:1px solid #e2e5ec;border-radius:12px;background:#fff}
+.pos-coating-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#343b4b}
+.pos-coating-row input{width:100%;min-width:0;box-sizing:border-box}
+.pos-power-price-breakdown{margin-top:6px;padding:16px;border:1px solid #e2e5ec;border-radius:12px;background:#f8f9fc}
+.pos-power-price-breakdown>div,.pos-cart-coatings>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;color:#626b7b;font-size:13px}
+.pos-power-price-breakdown .grand,.pos-cart-coatings .pos-cart-coatings-total{margin-top:8px;padding-top:12px;border-top:1px solid #dfe3eb;color:#030613;font-size:15px;font-weight:800}
+.pos-cart-coatings{margin:8px 0 2px;padding:10px 12px;border:1px solid #e3e6ed;border-radius:10px;background:#f8f9fc}
+.pos-cart-coatings-title{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#697184}
+@media(max-width:640px){.pos-coating-row{grid-template-columns:1fr 1fr}.pos-coating-row label:nth-child(3){grid-column:1}.pos-power-step-panel{padding:16px}.pos-power-steps{padding:10px 16px}.pos-power-steps span{font-size:11px}}
