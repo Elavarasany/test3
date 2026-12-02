@@ -4349,8 +4349,8 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
 
       <div className="admin-stats-grid">
         <StatCard label="Total Customers" value={pageInfo?.totalElements ?? customers.length} />
-        <StatCard label="Loaded Customer Orders" value={totals.orders} />
-        <StatCard label="Loaded Customer Spending" value={formatINR(totals.spent, true)} />
+        <StatCard label="Loaded Online Orders" value={totals.orders} />
+        <StatCard label="Loaded Online Spending" value={formatINR(totals.spent, true)} />
       </div>
 
       <div className="admin-product-toolbar">
