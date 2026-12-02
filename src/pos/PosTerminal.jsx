@@ -548,21 +548,24 @@ function PosCustomerTerminal() {
     const prescription = item?.prescription;
     if (!prescription) return <span className="pos-customer-muted">No prescription saved for this item</span>;
     if (prescription.mode === "image") {
-      const canOpenPosFile = channel === "offline" && purchase?.id && item?.id;
+      const canOpenFile = purchase?.id && item?.id;
       return <div className="pos-customer-prescription-file">
         <span>{prescription.imageName || "Uploaded prescription"}</span>
-        {canOpenPosFile && <button type="button" className="pos-button secondary compact"
-          disabled={prescriptionLoading === String(purchase.id) + ":" + String(item.id)}
+        {canOpenFile && <button type="button" className="pos-button secondary compact"
+          disabled={prescriptionLoading === channel + ":" + String(purchase.id) + ":" + String(item.id)}
           onClick={async () => {
-            const key = String(purchase.id) + ":" + String(item.id);
+            const key = channel + ":" + String(purchase.id) + ":" + String(item.id);
             setPrescriptionLoading(key); setPrescriptionError("");
             try {
-              const result = await apiRequest("/admin/pos/sales/" + purchase.id + "/items/" + item.id + "/prescription");
+              const endpoint = channel === "online"
+                ? "/admin/orders/" + purchase.id + "/items/" + item.id + "/prescription"
+                : "/admin/pos/sales/" + purchase.id + "/items/" + item.id + "/prescription";
+              const result = await apiRequest(endpoint);
               if (result?.url) window.open(result.url, "_blank", "noopener,noreferrer");
               else throw new Error("The prescription file link was not returned.");
             } catch (err) { setPrescriptionError(err.message || "Unable to open prescription file."); }
             finally { setPrescriptionLoading(""); }
-          }}>{prescriptionLoading === String(purchase.id) + ":" + String(item.id) ? "Preparing…" : "View file"}</button>}
+          }}>{prescriptionLoading === channel + ":" + String(purchase.id) + ":" + String(item.id) ? "Preparing…" : "View file"}</button>}
       </div>;
     }
     return <div className="pos-customer-power-grid">
