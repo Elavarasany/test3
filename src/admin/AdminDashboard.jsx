@@ -6590,7 +6590,7 @@ export default function AdminDashboard() {
           />
         );
       case "Supplier Management":
-        return <SupplierManagementPage api={api} onNotice={setNotice} />;
+        return <SupplierManagementPage api={api} onNotice={setNotice} onProductCreated={() => loadList("products", 0, false)} />;
       case "Payment Settlements":
         return isAdmin ? <SettlementReconciliationPage api={api} /> : null;
       case "Payment Disputes":
