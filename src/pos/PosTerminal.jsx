@@ -477,6 +477,7 @@ function PosCustomerTerminal() {
   const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [history, setHistory] = useState({ online: [], offline: [] });
+  const [historyTab, setHistoryTab] = useState("online");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
@@ -508,6 +509,7 @@ function PosCustomerTerminal() {
   const openCustomerDetails = async (customer) => {
     setSelectedCustomer(customer);
     setHistory({ online: [], offline: [] });
+    setHistoryTab("online");
     setHistoryError("");
     setPrescriptionError("");
     setHistoryLoading(true);
@@ -675,21 +677,29 @@ function PosCustomerTerminal() {
               <div><span>POS sales</span><strong>{selectedCustomer.inStoreSales || 0}</strong></div>
               <div><span>Combined spend</span><strong>{money(selectedCustomer.totalSpent)}</strong></div>
             </div>
-            {historyError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{historyError}</span></div>}
-            {prescriptionError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{prescriptionError}</span></div>}
-            {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading online orders and POS sales…</span></div> : <>
-              <section className="pos-customer-history-section">
-                <div className="pos-panel-heading"><div><h3>Online order history</h3><p>{history.online.length} order(s) loaded</p></div></div>
-                {history.online.length ? history.online.map((purchase) => renderPurchase(purchase, "online"))
-                  : <div className="pos-customer-history-empty">No online orders found for this customer.</div>}
-              </section>
-              <section className="pos-customer-history-section">
-                <div className="pos-panel-heading"><div><h3>In-store POS sale history</h3><p>{history.offline.length} sale(s) loaded</p></div></div>
-                {history.offline.length ? history.offline.map((purchase) => renderPurchase(purchase, "offline"))
-                  : <div className="pos-customer-history-empty">No completed POS sales found for this customer.</div>}
-              </section>
-            </>}
-            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setSelectedCustomer(null)}>Close</button></div>
+            {historyError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{historyError}</span><button type="button" className="pos-icon-button" onClick={() => openCustomerDetails(selectedCustomer)} aria-label="Retry purchase history"><RefreshCw size={15} /></button></div>}
+            {prescriptionError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{prescriptionError}</span><button type="button" className="pos-icon-button" onClick={() => setPrescriptionError("")} aria-label="Dismiss prescription error"><X size={15} /></button></div>}
+            <div className="pos-customer-history-tabs" role="tablist" aria-label="Purchase history type">
+              <button type="button" role="tab" aria-selected={historyTab === "online"} className={historyTab === "online" ? "active" : ""}
+                onClick={() => setHistoryTab("online")}>Online orders <span>{history.online.length}</span></button>
+              <button type="button" role="tab" aria-selected={historyTab === "offline"} className={historyTab === "offline" ? "active" : ""}
+                onClick={() => setHistoryTab("offline")}>In-store POS <span>{history.offline.length}</span></button>
+            </div>
+            <div className="pos-customer-history-content">
+              {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading purchase history…</span></div> : (
+                <section className="pos-customer-history-section" role="tabpanel">
+                  <div className="pos-customer-history-section-heading">
+                    <div><h3>{historyTab === "online" ? "Online order history" : "In-store POS sale history"}</h3>
+                      <p>{historyTab === "online" ? "Orders placed through the NMK customer website" : "Completed sales recorded at the shop counter"}</p></div>
+                    <strong>{historyTab === "online" ? history.online.length : history.offline.length} records</strong>
+                  </div>
+                  {(historyTab === "online" ? history.online : history.offline).length
+                    ? (historyTab === "online" ? history.online : history.offline).map((purchase) => renderPurchase(purchase, historyTab))
+                    : <div className="pos-customer-history-empty"><UserRound size={22} /><strong>No {historyTab === "online" ? "online orders" : "in-store sales"} found</strong><span>This customer has no records in this channel.</span></div>}
+                </section>
+              )}
+            </div>
+            <div className="pos-modal-actions pos-customer-details-footer"><span>Customer records are read-only in this view.</span><button type="button" className="pos-button primary" onClick={() => setSelectedCustomer(null)}>Done</button></div>
           </section>
         </div>
       )}
