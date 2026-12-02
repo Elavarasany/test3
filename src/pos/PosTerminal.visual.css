@@ -5074,3 +5074,20 @@
     min-height: 38px !important;
   }
 }
+
+
+/* Customer credit balances are deliberately prominent in the POS directory. */
+.pos-app .pos-customer-balance-due {
+  color: #b42318 !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+.pos-app .pos-customer-history-summary .pos-customer-balance-due {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 8px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff1f2;
+}
