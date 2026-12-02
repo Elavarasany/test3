@@ -4383,6 +4383,7 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
+      if (walletCreditAmount > 0 && customerPhone.replace(/[^0-9]/g, "").length < 10) { setError("Enter a valid customer mobile number before adding money to their wallet."); return; }
       if (walletCreditAmount > 0 && pendingBalance > 0.001) { setError("Wallet rewards can be credited only when the bill is fully paid."); return; }
       if (paymentTotal <= 0 && grandTotal > 0) {
         setError("Enter the amount the customer is paying now, or apply an available wallet balance."); return;
@@ -5049,11 +5050,11 @@ export default function PosTerminal() {
                   <section className="pos-reward-group pos-wallet-earn-group">
                     <div className="pos-reward-heading"><strong>Add to wallet</strong><span>{walletCreditPercent}% · + {money(walletCreditAmount)}</span></div>
                     <div className="pos-quick-values">
-                      <button type="button" disabled={retryPending || !customerPhone || customerPhone.replace(/[^0-9]/g, "").length < 10 || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 5))}>+5%</button>
-                      <button type="button" disabled={retryPending || !customerPhone || customerPhone.replace(/[^0-9]/g, "").length < 10 || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 10))}>+10%</button>
+                      <button type="button" disabled={retryPending || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 5))}>+5%</button>
+                      <button type="button" disabled={retryPending || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 10))}>+10%</button>
                       <button type="button" className="pos-reward-reset" disabled={retryPending || walletCreditPercent === 0} onClick={() => setWalletCreditPercent(0)}>Reset</button>
                     </div>
-                    <small>Credited after this sale to the registered customer's wallet.</small>
+                    <small>Does not reduce the bill. The selected percentage is credited to the customer's wallet after this sale. Enter a valid 10-digit customer mobile number before checkout.</small>
                   </section>
                   <section className="pos-reward-group pos-wallet-use-group">
                     <div className="pos-reward-heading"><strong>Use wallet</strong><span>Available: {money(walletBalance)}</span></div>
