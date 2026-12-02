@@ -4848,6 +4848,7 @@ export default function PosTerminal() {
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
                 <small>{cart.length ? "Review items and collect payment" : "Add products to start this bill"}</small>
               </div>
+              <div className="pos-bill-left-section">
               {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span></div> :
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
@@ -4878,7 +4879,9 @@ export default function PosTerminal() {
                 </div>
                 {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
               </div>
+              </div>
 
+              <div className="pos-bill-right-section">
               <div className="pos-totals">
                 <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
                 <div><span>Discount</span><strong className="discount-value">− {money(discountValue)}</strong></div>
@@ -4912,6 +4915,7 @@ export default function PosTerminal() {
                 {payments.length < 3 && <button type="button" className="pos-add-split" onClick={addSplitPayment} disabled={retryPending}><Plus size={15} /> Add split payment</button>}
                 <div className={Math.abs(paymentTotal - grandTotal) < 0.001 ? "pos-payment-match" : "pos-payment-mismatch"}><span>Payment total</span><strong>{money(paymentTotal)}</strong></div>
                 {cashChange > 0 && <div className="pos-change-row"><span>Change to return</span><strong>{money(cashChange)}</strong></div>}
+              </div>
               </div>
 
               <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || Math.abs(paymentTotal - grandTotal) > 0.001}>
