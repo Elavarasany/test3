@@ -2257,3 +2257,53 @@
   .pos-customer-power-grid { grid-template-columns:1fr; }
   .pos-customer-details-footer > span { max-width:58%; line-height:1.4; }
 }
+
+
+/* Full-screen POS customer workspace — intentionally overrides shared modal sizing. */
+.pos-customer-details-backdrop {
+  position:fixed !important; inset:0 !important; z-index:1200 !important;
+  display:block !important; width:100vw !important; height:100vh !important;
+  height:100dvh !important; max-height:none !important; padding:0 !important;
+  margin:0 !important; overflow:hidden !important; background:#f4f6f9 !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal {
+  position:relative !important; display:flex !important; flex-direction:column !important;
+  width:100% !important; min-width:0 !important; max-width:none !important;
+  height:100% !important; min-height:0 !important; max-height:none !important;
+  margin:0 !important; padding:0 !important; overflow:hidden !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  background:#fff !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal > .pos-modal-toolbar {
+  padding:20px clamp(20px,3vw,48px) 16px !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal > .pos-customer-history-summary {
+  margin:16px clamp(20px,3vw,48px) 14px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-tabs {
+  margin-left:clamp(20px,3vw,48px) !important;
+  margin-right:clamp(20px,3vw,48px) !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-content {
+  padding:8px clamp(20px,3vw,48px) 28px !important;
+}
+.pos-customer-details-backdrop .pos-customer-details-footer {
+  padding:14px clamp(20px,3vw,48px) !important;
+}
+@media(max-width:760px) {
+  .pos-customer-details-backdrop > .pos-customer-details-modal > .pos-modal-toolbar {
+    padding:14px 16px 12px !important;
+  }
+  .pos-customer-details-backdrop > .pos-customer-details-modal > .pos-customer-history-summary {
+    margin:10px 16px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-history-tabs {
+    margin-left:16px !important; margin-right:16px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-history-content {
+    padding:5px 16px 18px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-details-footer {
+    padding:11px 16px !important;
+  }
+}
