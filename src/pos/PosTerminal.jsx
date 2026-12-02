@@ -4334,7 +4334,7 @@ export default function PosTerminal() {
         category: product.category || "",
       }];
     });
-    setCartToast(`${product.name} added to cart`);
+    setCartToast({ message: `${product.name} added to cart` });
   };
 
   const changeQuantity = (variantId, delta) => {
@@ -5638,7 +5638,7 @@ export default function PosTerminal() {
       {cartToast && createPortal(
         <div className="pos-cart-toast" role="status" aria-live="polite">
           <CheckCircle2 size={18} />
-          <span>{cartToast}</span>
+          <span>{cartToast.message}</span>
         </div>,
         document.body
       )}
