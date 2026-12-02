@@ -3413,6 +3413,18 @@ export default function PosTerminal() {
   const procurementCostReportRequestRef = useRef(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [cartToast, setCartToast] = useState("");
+  const cartToastTimer = useRef(null);
+
+  useEffect(() => {
+    if (!cartToast) return undefined;
+    if (cartToastTimer.current) window.clearTimeout(cartToastTimer.current);
+    cartToastTimer.current = window.setTimeout(() => setCartToast(""), 2200);
+    return () => {
+      if (cartToastTimer.current) window.clearTimeout(cartToastTimer.current);
+      cartToastTimer.current = null;
+    };
+  }, [cartToast]);
   const [receipt, setReceipt] = useState(null);
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
@@ -4322,7 +4334,7 @@ export default function PosTerminal() {
         category: product.category || "",
       }];
     });
-    setNotice(`${product.name} added to cart`);
+    setCartToast(`${product.name} added to cart`);
   };
 
   const changeQuantity = (variantId, delta) => {
@@ -5621,6 +5633,14 @@ export default function PosTerminal() {
             </form>
           </section>
         </div>
+      )}
+
+      {cartToast && createPortal(
+        <div className="pos-cart-toast" role="status" aria-live="polite">
+          <CheckCircle2 size={18} />
+          <span>{cartToast}</span>
+        </div>,
+        document.body
       )}
 
       <ReceiptView sale={receipt} onClose={() => setReceipt(null)} />
