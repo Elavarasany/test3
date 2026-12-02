@@ -4761,3 +4761,90 @@
     gap: 4px !important;
   }
 }
+
+
+/* Final expanded Current Bill composition.
+   The compact bill-status strip remains in the normal cart, but is removed
+   from zoom mode so there is exactly one heading and more checkout space. */
+.pos-app .pos-cart-panel.is-expanded {
+  grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+  grid-template-areas:
+    "heading heading"
+    "left right"
+    "complete complete"
+    "shift-note shift-note"
+    "secure-note secure-note" !important;
+  gap: 10px 16px !important;
+  padding: clamp(12px, 1.35vw, 20px) !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-status {
+  display: none !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-panel-heading {
+  min-height: 42px !important;
+  padding: 0 2px 8px !important;
+  border-bottom: 1px solid #dce3ed !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-panel-heading > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-panel-heading h2 {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  font-size: clamp(20px, 1.7vw, 26px) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.025em !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-bill-heading-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section,
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+  min-height: 0 !important;
+  padding: clamp(12px, 1.25vw, 18px) !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
+  grid-area: left !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+  grid-area: right !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-cart-form {
+  max-height: min(36%, 260px) !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-totals {
+  padding-bottom: 10px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-section {
+  padding-top: 10px !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-complete-button {
+  min-height: 48px !important;
+}
+@media (max-width: 900px) {
+  .pos-app .pos-cart-panel.is-expanded {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(240px, auto) minmax(260px, auto) auto auto auto !important;
+    grid-template-areas:
+      "heading"
+      "left"
+      "right"
+      "complete"
+      "shift-note"
+      "secure-note" !important;
+  }
+}
+@media (max-width: 560px) {
+  .pos-app .pos-cart-panel.is-expanded > .pos-panel-heading {
+    min-height: 38px !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-panel-heading h2 {
+    font-size: 19px !important;
+  }
+}
