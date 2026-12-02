@@ -5001,3 +5001,93 @@
     border-radius: 0 0 12px 12px;
   }
 }
+
+
+/* Structural two-panel layout for expanded Current Bill. */
+.pos-app .pos-cart-panel.is-expanded {
+  grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr) !important;
+  grid-template-areas:
+    "heading heading"
+    "status status"
+    "left right"
+    "complete complete"
+    "shift-note shift-note"
+    "secure-note secure-note" !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
+  grid-area: left;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(14px, 1.7vw, 22px);
+  border: 1px solid #dfe6ef;
+  border-radius: 14px;
+  background: #fff;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+  grid-area: right;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: clamp(14px, 1.7vw, 22px);
+  border: 1px solid #dfe6ef;
+  border-radius: 14px;
+  background: #f9fbfe;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-items,
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-empty,
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-form,
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section > .pos-totals,
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section > .pos-payment-section {
+  display: block !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-items {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-form {
+  padding: 16px 0 0 !important;
+  border: 0 !important;
+  border-top: 1px solid #e8edf4 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section > .pos-totals {
+  padding: 4px 0 18px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e1e7ef !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section > .pos-payment-section {
+  padding: 18px 0 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+@media (max-width: 900px) {
+  .pos-app .pos-cart-panel.is-expanded {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "heading"
+      "status"
+      "left"
+      "right"
+      "complete"
+      "shift-note"
+      "secure-note" !important;
+  }
+}
