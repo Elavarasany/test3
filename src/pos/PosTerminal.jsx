@@ -4240,6 +4240,10 @@ export default function PosTerminal() {
     setCustomerName(pendingPayload.customerName || "");
     setCustomerPhone(pendingPayload.customerPhone || "");
     setDiscount(amount(pendingPayload.discountAmount));
+    const recoveredSubtotal = restoredItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 0), 0);
+    setDiscountPercent(recoveredSubtotal > 0 ? Number((Number(pendingPayload.discountAmount || 0) / recoveredSubtotal * 100).toFixed(2)) : 0);
+    setWalletCreditPercent(Number(pendingPayload.walletCreditPercent || 0));
+    setUseWalletBalance(Number(pendingPayload.walletRedeemAmount || 0) > 0);
     setPayments(pendingPayload.payments.map((payment) => ({
       paymentMethod: payment.paymentMethod,
       amount: amount(payment.amount),
