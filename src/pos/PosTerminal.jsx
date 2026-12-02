@@ -5010,7 +5010,7 @@ export default function PosTerminal() {
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
                   </button>
-                {cart.length > 0 && <button type="button" className="pos-text-button pos-clear-all-button" onClick={() => { setCart([]); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={retryPending}>Clear all</button>}
+                {cart.length > 0 && <button type="button" className="pos-text-button pos-clear-all-button" onClick={() => { setCart([]); setDiscountPercent(0); setWalletCreditPercent(0); setUseWalletBalance(false); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={retryPending}>Clear all</button>}
                 </div>
               </div>
               <div className="pos-bill-status">
