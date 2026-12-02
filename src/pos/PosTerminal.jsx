@@ -515,7 +515,7 @@ function PosCustomerTerminal() {
           <h2>Customer Details Terminal</h2>
           <p>All registered customers from online orders and in-store POS sales.</p>
         </div>
-        <button type="button" className="pos-button secondary compact" onClick={loadCustomers} disabled={loading}>
+        <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0, false)} disabled={loading}>
           <RefreshCw size={15} className={loading ? "pos-spin" : ""} /> Refresh
         </button>
       </div>
