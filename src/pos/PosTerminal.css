@@ -2323,3 +2323,45 @@
 .pos-cart-coatings{margin:8px 0 2px;padding:10px 12px;border:1px solid #e3e6ed;border-radius:10px;background:#f8f9fc}
 .pos-cart-coatings-title{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#697184}
 @media(max-width:640px){.pos-coating-row{grid-template-columns:1fr 1fr}.pos-coating-row label:nth-child(3){grid-column:1}.pos-power-step-panel{padding:16px}.pos-power-steps{padding:10px 16px}.pos-power-steps span{font-size:11px}}
+
+
+/* Power Details must sit above the Current Bill fullscreen layer. Rendered
+   through a body portal so the POS page/workspace stacking contexts cannot
+   trap the dialog underneath the zoomed bill. */
+.pos-power-modal-backdrop {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: clamp(8px, 2vh, 20px) !important;
+  overflow: auto !important;
+  overscroll-behavior: contain !important;
+  background: rgba(3, 6, 19, .62) !important;
+}
+.pos-power-modal-backdrop > .pos-power-modal {
+  width: min(820px, calc(100vw - 24px)) !important;
+  max-width: 100% !important;
+  max-height: calc(100dvh - 24px) !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  box-sizing: border-box !important;
+}
+.pos-power-modal-backdrop .pos-power-step-panel {
+  min-width: 0;
+}
+.pos-power-modal-backdrop .pos-coating-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, .65fr) 36px;
+}
+@media (max-width: 640px) {
+  .pos-power-modal-backdrop > .pos-power-modal {
+    width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 14px !important;
+  }
+  .pos-power-modal-backdrop .pos-coating-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
