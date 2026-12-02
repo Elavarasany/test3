@@ -4322,3 +4322,52 @@
 .pos-app:has(.pos-cart-panel.is-expanded) .pos-cart-panel.is-expanded {
   transform: none !important;
 }
+
+
+/* Current Bill fullscreen: keep the overlay from painting above its own
+   page content. The old app-level pseudo backdrop sat above the animated
+   .pos-page stacking context and made the bill appear completely blank. */
+.pos-app:has(.pos-cart-panel.is-expanded) {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+.pos-app:has(.pos-cart-panel.is-expanded)::before {
+  content: none !important;
+  display: none !important;
+}
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-page {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+}
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-page > .pos-workspace {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  overflow: visible !important;
+}
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-cart-panel.is-expanded {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  inset: 12px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: #fff !important;
+}
+@media (max-width: 600px) {
+  .pos-app:has(.pos-cart-panel.is-expanded) .pos-cart-panel.is-expanded {
+    inset: 6px !important;
+  }
+}
