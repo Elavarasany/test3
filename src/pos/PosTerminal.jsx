@@ -364,6 +364,14 @@ const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase(
 function PosPowerDetailsModal({item,onClose,onSave}) {
  const contact=String(item.category||"").toLowerCase().includes("contact lens"),old=item.prescription||{};
  const [powerType,setPowerType]=useState(item.prescriptionType||(contact?"Contact Lens":"Single Vision"));
+ const [step,setStep]=useState(1);
+ const [coatings,setCoatings]=useState(Array.isArray(item.coatings)?item.coatings:[]);
+ const framePrice=Number(item.framePrice ?? item.unitPrice ?? 0);
+ const coatingTotal=coatings.reduce((sum,row)=>sum+(Number(row.price)||0),0);
+ const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:""}]);
+ const updateCoating=(index,field,value)=>setCoatings(rows=>rows.map((row,i)=>i===index?{...row,[field]:value}:row));
+ const removeCoating=index=>setCoatings(rows=>rows.filter((_,i)=>i!==index));
+ const commit=details=>commit({...details,coatings,framePrice,unitPrice:framePrice+coatingTotal});
  const [mode,setMode]=useState(old.mode==="image"?"image":"manual"),[same,setSame]=useState(Boolean(old.sameForBothEyes));
  const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
  const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
@@ -404,7 +412,23 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  return <div className="pos-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
   <section className="pos-power-modal" role="dialog" aria-modal="true" aria-labelledby="pos-power-title">
    <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER PRESCRIPTION</span><h2 id="pos-power-title">Power details</h2><p>{item.productName} · {item.variantName||item.sku}</p></div><button type="button" className="pos-icon-button" onClick={onClose} disabled={uploading} aria-label="Close power details"><X/></button></div>
-   {contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
+   {!contact && <div className="pos-power-steps"><span className={step===1?"active":""}>1. Power type</span><span className={step===2?"active":""}>2. Coatings</span><span className={step===3?"active":""}>3. Prescription & confirm</span></div>}
+   {!contact && step===1 && <div className="pos-power-step-panel">
+    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}><option>Frame Only</option><option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
+    <p className="pos-power-help">Choose the lens / power category for this frame.</p>
+   </div>}
+   {!contact && step===2 && <div className="pos-power-step-panel">
+    <p className="pos-power-help">Add each coating or lens option separately. The price entered here is added to the frame price.</p>
+    {coatings.map((row,index)=><div className="pos-coating-row" key={index}>
+      <label>Coating type<input value={row.type} maxLength={100} placeholder="e.g. Anti-reflective" onChange={e=>updateCoating(index,"type",e.target.value)}/></label>
+      <label>Lens brand<input value={row.brand} maxLength={100} placeholder="e.g. Crizal" onChange={e=>updateCoating(index,"brand",e.target.value)}/></label>
+      <label>Price (₹)<input type="number" min="0" step="0.01" value={row.price} placeholder="0.00" onChange={e=>updateCoating(index,"price",e.target.value)}/></label>
+      <button type="button" className="pos-icon-button" onClick={()=>removeCoating(index)} aria-label="Remove coating"><X size={16}/></button>
+    </div>)}
+    <button type="button" className="pos-button secondary compact" onClick={addCoating}><Plus size={15}/> Add another coating</button>
+    <div className="pos-power-price-breakdown"><div><span>Frame price</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>Item total</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
+   </div>}
+   {step===3 && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
     <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
     <div className="pos-power-eye-grid">{["right","left"].filter(e=>eyes[e]).map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
      <label>SPH<select value={contactRx[e].sph} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -427,9 +451,13 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
      </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
      <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
     </>}
-   </>}
+   </>)}
    {error&&<p className="pos-return-error" role="alert">{error}</p>}
-   <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={onClose} disabled={uploading}>Cancel</button><button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Save power details"}</button></div>
+   <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={step===1?onClose:()=>setStep(value=>value-1)} disabled={uploading}>{step===1?"Cancel":"Back"}</button>
+    {step===1 && <button type="button" className="pos-button primary" onClick={()=>setStep(2)}>Next: Coatings</button>}
+    {step===2 && <button type="button" className="pos-button primary" onClick={()=>{setError("");if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>}
+    {step===3 && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Confirm power details"}</button>}
+   </div>
   </section>
  </div>;
 }
@@ -4117,6 +4145,8 @@ export default function PosTerminal() {
         sku: variant.sku,
         imageUrl: product.imageUrl,
         unitPrice: Number(variant.sellingPrice),
+        framePrice: Number(variant.sellingPrice),
+        coatings: [],
         quantity: 1,
         availableQuantity: variant.availableQuantity,
         category: product.category || "",
@@ -4211,6 +4241,7 @@ export default function PosTerminal() {
         prescriptionType: item.prescriptionType || null, lensType: item.lensType || null,
         photochromic: item.photochromic ?? null, lensKind: item.lensKind || null,
         prescriptionFileName: item.prescriptionFileName || null, prescription: item.prescription || null,
+        coatings: item.coatings || [],
       })),
       payments: payments.map((payment) => ({
         paymentMethod: payment.paymentMethod,
