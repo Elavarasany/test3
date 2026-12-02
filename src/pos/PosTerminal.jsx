@@ -833,6 +833,7 @@ function ReceiptView({ sale, onClose }) {
             <div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
             <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
             <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div>
+            {sale.customerId && <div><span>Customer ID</span><strong>{sale.customerId}</strong></div>}
             {sale.customerPhone && <div><span>Phone</span><strong>{sale.customerPhone}</strong></div>}
           </div>
           <table className="pos-receipt-table">
