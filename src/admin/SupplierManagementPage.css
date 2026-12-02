@@ -104,3 +104,6 @@
  .supplier-review-actions>div { flex-wrap:wrap; }
  .supplier-review-actions>div button { flex:1; }
 }
+
+.supplier-management-page .supplier-pos-checkbox { display:flex; flex-direction:row; align-items:center; gap:9px; font-size:12px; }
+.supplier-management-page .supplier-pos-checkbox input { width:auto; margin:0; }
