@@ -663,7 +663,7 @@ function PosCustomerTerminal() {
         ) : (
           <div className="pos-history-table-wrap">
             <table className="pos-history-table pos-customer-directory-table">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Action</th></tr></thead>
+              <thead><tr><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Pending balance</th><th>Action</th></tr></thead>
               <tbody>{visibleCustomers.map((customer) => {
                 const mode = String(customer.channel || "").toUpperCase();
                 const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
@@ -674,6 +674,7 @@ function PosCustomerTerminal() {
                   <td>{Number(customer.onlineOrders || 0)}</td>
                   <td>{Number(customer.inStoreSales || 0)}</td>
                   <td><strong>{money(customer.totalSpent)}</strong></td>
+                  <td><strong className={Number(customer.pendingBalance || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(customer.pendingBalance || 0)}</strong></td>
                   <td><button type="button" className="pos-button secondary compact"
                     onClick={() => openCustomerDetails(customer)}>View details</button></td>
                 </tr>;
@@ -706,6 +707,7 @@ function PosCustomerTerminal() {
               <div><span>Online orders</span><strong>{selectedCustomer.onlineOrders || 0}</strong></div>
               <div><span>POS sales</span><strong>{selectedCustomer.inStoreSales || 0}</strong></div>
               <div><span>Combined spend</span><strong>{money(selectedCustomer.totalSpent)}</strong></div>
+              <div><span>Pending balance</span><strong className={Number(selectedCustomer.pendingBalance || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(selectedCustomer.pendingBalance || 0)}</strong></div>
             </div>
             {historyError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{historyError}</span><button type="button" className="pos-icon-button" onClick={() => openCustomerDetails(selectedCustomer)} aria-label="Retry purchase history"><RefreshCw size={15} /></button></div>}
             {prescriptionError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{prescriptionError}</span><button type="button" className="pos-icon-button" onClick={() => setPrescriptionError("")} aria-label="Dismiss prescription error"><X size={15} /></button></div>}
@@ -782,6 +784,8 @@ function ReceiptView({ sale, onClose }) {
             <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
             <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
             <div className="grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
+            <div><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
+            {Number(sale.balanceDue || 0) > 0 && <div className="grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
           </div>
           <div className="pos-receipt-payments">
             <strong>Payment details</strong>
@@ -4037,6 +4041,7 @@ export default function PosTerminal() {
   const discountValue = Math.max(0, Number((Number(discount) || 0).toFixed(2)));
   const grandTotal = Math.max(0, subtotal - discountValue);
   const paymentTotal = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const pendingBalance = Math.max(0, Number((grandTotal - paymentTotal).toFixed(2)));
   const cashChange = payments.filter((p) => p.paymentMethod === "CASH")
     .reduce((sum, p) => sum + Math.max(0, (Number(p.tenderedAmount) || 0) - (Number(p.amount) || 0)), 0);
 
@@ -4248,8 +4253,14 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
-      if (Math.abs(paymentTotal - grandTotal) > 0.001) {
-        setError("Payment amounts must add up exactly to the grand total."); return;
+      if (paymentTotal <= 0) {
+        setError("Enter the amount the customer is paying now."); return;
+      }
+      if (paymentTotal - grandTotal > 0.001) {
+        setError("Collected payment cannot exceed the grand total."); return;
+      }
+      if (pendingBalance > 0.001 && customerPhone.replace(/[^0-9]/g, "").length < 10) {
+        setError("A valid customer mobile number is required to save the pending balance to their account."); return;
       }
       if (payments.some((p) => p.paymentMethod === "CASH" && (Number(p.tenderedAmount) || 0) < (Number(p.amount) || 0))) {
         setError("Cash received must be at least the cash payment amount."); return;
@@ -4939,16 +4950,17 @@ export default function PosTerminal() {
                   <p className="pos-retry-note">For UPI or card, collect payment using the shop's QR code or card terminal, verify it succeeded, and enter its UTR / terminal reference. This POS records the tender; it does not initiate or independently verify provider settlement.</p>
                 )}
                 {payments.length < 3 && <button type="button" className="pos-add-split" onClick={addSplitPayment} disabled={retryPending}><Plus size={15} /> Add split payment</button>}
-                <div className={Math.abs(paymentTotal - grandTotal) < 0.001 ? "pos-payment-match" : "pos-payment-mismatch"}><span>Payment total</span><strong>{money(paymentTotal)}</strong></div>
+                <div className="pos-payment-match"><span>Collected now</span><strong>{money(paymentTotal)}</strong></div>
+                {pendingBalance > 0.001 && <div className="pos-payment-mismatch"><span>Pending from customer</span><strong>{money(pendingBalance)}</strong></div>}
                 {cashChange > 0 && <div className="pos-change-row"><span>Change to return</span><strong>{money(cashChange)}</strong></div>}
               </div>
               </div>
 
-              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || Math.abs(paymentTotal - grandTotal) > 0.001}>
+              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || paymentTotal <= 0 || paymentTotal - grandTotal > 0.001}>
                 {checkoutLoading ? <><RefreshCw className="pos-spin" size={18} /> Processing sale…</> : retryPending ? <><RefreshCw size={18} /> Retry same checkout · {money(pendingPayload ? pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : grandTotal)}</> : <><Receipt size={18} /> Complete sale · {money(grandTotal)}</>}
               </button>
               {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened above.</p>}
-              <p className="pos-secure-note">Prices and stock are verified by the server. Completed sales are recorded with an audit trail.</p>
+              <p className="pos-secure-note">Prices and stock are verified by the server. Any unpaid balance is recorded against the customer's mobile number.</p>
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
