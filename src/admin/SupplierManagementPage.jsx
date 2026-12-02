@@ -50,6 +50,15 @@ const POS_PRODUCT_SPECIFICATIONS = {
 };
 
 const SIZES = ["Extra Small", "Small", "Medium", "Large"];
+const PENDING_DRAFT_KEY = "nmk.admin.pending-direct-grn.v1";
+const readPendingDraft = () => {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(PENDING_DRAFT_KEY) || "null");
+    return value?.request?.idempotencyKey && Array.isArray(value.request.items) ? value : null;
+  } catch {
+    return null;
+  }
+};
 const makeKey = () => (typeof crypto !== "undefined" && crypto.randomUUID
   ? crypto.randomUUID()
   : "nmk-grn-" + Date.now() + "-" + Math.random().toString(36).slice(2));
@@ -76,14 +85,15 @@ function SupplierManagementPage({ api, onNotice }) {
   const [activeTab, setActiveTab] = useState("receiving");
   const [suppliers, setSuppliers] = useState([]);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
+  const [locationId, setLocationId] = useState(() => readPendingDraft()?.locationId || "");
   const [loadingMaster, setLoadingMaster] = useState(true);
   const [pageError, setPageError] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
 
-  const [supplierId, setSupplierId] = useState("");
-  const [reason, setReason] = useState("Supplier delivery");
-  const [lines, setLines] = useState([]);
+  const [pendingDraftPayload, setPendingDraftPayload] = useState(readPendingDraft);
+  const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
+  const [reason, setReason] = useState(() => readPendingDraft()?.reason || "Supplier delivery");
+  const [lines, setLines] = useState(() => readPendingDraft()?.lines || []);
   const [savingDraft, setSavingDraft] = useState(false);
 
   const [receipts, setReceipts] = useState([]);
@@ -278,44 +288,65 @@ function SupplierManagementPage({ api, onNotice }) {
   const saveDraft = async (event) => {
     event.preventDefault();
     setPageError("");
-    if (!supplierId) { setPageError("Choose a registered supplier."); return; }
-    if (!locationId) { setPageError("Choose an active inventory location."); return; }
-    if (!lines.length) { setPageError("Add at least one product variant."); return; }
-    if (!reason.trim()) { setPageError("Enter a receipt reason."); return; }
-    const items = [];
-    for (const line of lines) {
-      const expected = Number(line.expectedQuantity);
-      const received = Number(line.receivedQuantity);
-      const accepted = Number(line.acceptedQuantity);
-      const damaged = Number(line.damagedQuantity);
-      const cost = Number(line.unitCost || 0);
-      if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
-          received > expected || !Number.isInteger(accepted) || accepted < 0 ||
-          !Number.isInteger(damaged) || damaged < 0 || received !== accepted + damaged ||
-          !Number.isFinite(cost) || cost < 0) {
-        setPageError("Check quantities and unit cost for " + line.productName + " — " + line.variantName + ". Received must equal accepted plus damaged and cannot exceed expected.");
-        return;
+    let pending = pendingDraftPayload;
+    if (!pending) {
+      if (!supplierId) { setPageError("Choose a registered supplier."); return; }
+      if (!locationId) { setPageError("Choose an active inventory location."); return; }
+      if (!lines.length) { setPageError("Add at least one product variant."); return; }
+      if (!reason.trim()) { setPageError("Enter a receipt reason."); return; }
+      const items = [];
+      for (const line of lines) {
+        const expected = Number(line.expectedQuantity);
+        const received = Number(line.receivedQuantity);
+        const accepted = Number(line.acceptedQuantity);
+        const damaged = Number(line.damagedQuantity);
+        const cost = Number(line.unitCost || 0);
+        if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
+            received > expected || !Number.isInteger(accepted) || accepted < 0 ||
+            !Number.isInteger(damaged) || damaged < 0 || received !== accepted + damaged ||
+            !Number.isFinite(cost) || cost < 0) {
+          setPageError("Check quantities and unit cost for " + line.productName + " — " + line.variantName + ". Received must equal accepted plus damaged and cannot exceed expected.");
+          return;
+        }
+        items.push({
+          variantId: Number(line.variantId), expectedQuantity: expected, receivedQuantity: received,
+          acceptedQuantity: accepted, damagedQuantity: damaged, unitCost: cost,
+          batchNumber: line.batchNumber.trim() || null, serialNumber: line.serialNumber.trim() || null
+        });
       }
-      items.push({
-        variantId: Number(line.variantId), expectedQuantity: expected, receivedQuantity: received,
-        acceptedQuantity: accepted, damagedQuantity: damaged, unitCost: cost,
-        batchNumber: line.batchNumber.trim() || null, serialNumber: line.serialNumber.trim() || null
-      });
+      pending = {
+        supplierId: String(supplierId), locationId: String(locationId), reason: reason.trim(), lines,
+        request: {
+          supplierId: Number(supplierId), locationId: Number(locationId), reason: reason.trim(),
+          idempotencyKey: makeKey(), items
+        }
+      };
+      try { sessionStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(pending)); } catch { /* the request still runs for this page session */ }
+      setPendingDraftPayload(pending);
     }
     setSavingDraft(true);
     try {
-      const created = await api.postJson(API_BASE_URL + "/admin/procurement/direct-receipts", {
-        supplierId: Number(supplierId), locationId: Number(locationId), reason: reason.trim(),
-        idempotencyKey: makeKey(), items
-      }, null, "Unable to save the goods receipt draft");
+      const created = await api.postJson(
+        API_BASE_URL + "/admin/procurement/direct-receipts",
+        pending.request, null, "Unable to save the goods receipt draft"
+      );
       if (!created) return;
+      sessionStorage.removeItem(PENDING_DRAFT_KEY);
+      setPendingDraftPayload(null);
       setLines([]);
       setReason("Supplier delivery");
+      setSupplierId("");
       setActiveTab("drafts");
       await loadReceipts();
       onNotice("Draft " + (created.receiptNumber || "") + " saved. No inventory has changed.");
     } catch (error) {
-      setPageError(error.message || "Unable to save the goods receipt draft.");
+      if (error.status && error.status < 500 && error.status !== 409) {
+        sessionStorage.removeItem(PENDING_DRAFT_KEY);
+        setPendingDraftPayload(null);
+        setPageError(error.message || "Unable to save the goods receipt draft.");
+      } else {
+        setPageError((error.message || "Unable to save the goods receipt draft.") + " Retry the exact same draft; its idempotency key is retained.");
+      }
     } finally {
       setSavingDraft(false);
     }
@@ -480,6 +511,8 @@ function SupplierManagementPage({ api, onNotice }) {
             <div><h2>Create Stock Receipt</h2><p>Choose a registered supplier, select products and save the delivery for review.</p></div>
             <span className="supplier-draft-note"><Clock3 size={15} /> Drafts do not update stock</span>
           </div>
+          {pendingDraftPayload && <div className="supplier-pending-retry"><AlertCircle size={16} /> A previous save response was interrupted. The next save will retry the exact same receipt and idempotency key; its contents are locked to prevent duplicate drafts.</div>}
+          <fieldset className="supplier-form-fieldset" disabled={Boolean(pendingDraftPayload)}>
           <div className="supplier-receiving-meta">
             <label>Registered supplier
               <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required disabled={loadingMaster}>
@@ -528,10 +561,11 @@ function SupplierManagementPage({ api, onNotice }) {
             </div>
           )}
 
+          </fieldset>
           <div className="supplier-form-footer">
             <span><MapPin size={15} /> {selectedLocation?.name || selectedLocation?.locationName || "Select an inventory location"}</span>
-            <button type="submit" className="admin-primary-button" disabled={savingDraft || loadingMaster || !activeSuppliers.length || !locations.length || !lines.length}>
-              {savingDraft ? "Saving draft..." : "Save as Draft"}
+            <button type="submit" className="admin-primary-button" disabled={savingDraft || loadingMaster || !activeSuppliers.length || !locations.length || (!pendingDraftPayload && !lines.length)}>
+              {savingDraft ? "Saving draft..." : pendingDraftPayload ? "Retry Same Draft" : "Save as Draft"}
             </button>
           </div>
         </form>
