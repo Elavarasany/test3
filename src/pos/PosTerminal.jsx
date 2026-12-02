@@ -4840,7 +4840,7 @@ export default function PosTerminal() {
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
                   </button>
-                {cart.length > 0 && <button type="button" className="pos-text-button" onClick={() => { setCart([]); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={retryPending}>Clear all</button>}
+                {cart.length > 0 && <button type="button" className="pos-text-button pos-clear-all-button" onClick={() => { setCart([]); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={retryPending}>Clear all</button>}
                 </div>
               </div>
               <div className="pos-bill-status">
@@ -4851,7 +4851,7 @@ export default function PosTerminal() {
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
-                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
+                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
                   {Array.isArray(item.coatings) && item.coatings.length > 0 && <div className="pos-cart-coatings">
                     <div className="pos-cart-coatings-title">Lens / coating breakdown</div>
                     <div><span>Frame</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
