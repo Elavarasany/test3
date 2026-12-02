@@ -108,7 +108,7 @@ function SupplierManagementPage({ api, onNotice }) {
   const [newProductError, setNewProductError] = useState("");
   const [newProduct, setNewProduct] = useState({
     category: "", gender: "", description: "", price: "", imageUrl: "",
-    active: true, specifications: {}, size: "", color: ""
+    specifications: {}, size: "", color: ""
   });
 
   const activeSuppliers = useMemo(
@@ -386,7 +386,7 @@ function SupplierManagementPage({ api, onNotice }) {
     setNewProductError("");
     setNewProduct({
       category: "", gender: "", description: "", price: "", imageUrl: "",
-      active: true, specifications: {}, size: "", color: ""
+      specifications: {}, size: "", color: ""
     });
     setNewProductOpen(true);
   };
@@ -409,7 +409,7 @@ function SupplierManagementPage({ api, onNotice }) {
       name: productName, category: newProduct.category, gender: newProduct.gender,
       description: newProduct.description.trim() || null, price: Number(newProduct.price),
       imageUrl: newProduct.imageUrl.trim() || null, stockQuantity: 0,
-      specifications, active: newProduct.active !== false, websiteVisible: true
+      specifications, active: true, websiteVisible: true
     };
     setNewProductSaving(true);
     try {
@@ -607,7 +607,6 @@ function SupplierManagementPage({ api, onNotice }) {
                 <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label>
                 <label>Product image URL<input type="url" value={newProduct.imageUrl} onChange={(event) => setNewProduct((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://..." /></label>
                 <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} maxLength={1000} /></label>
-                <label className="supplier-new-product-full supplier-pos-checkbox"><input type="checkbox" checked={newProduct.active} onChange={(event) => setNewProduct((current) => ({ ...current, active: event.target.checked }))} /> Make this product available in POS</label>
               </div>
               <div className="supplier-new-product-stock-note"><AlertCircle size={16} /> Opening stock is forced to zero. The receipt confirmation is the only action that adds accepted stock.</div>
               <footer><button type="button" className="admin-secondary-button" onClick={() => setNewProductOpen(false)} disabled={newProductSaving}>Cancel</button><button type="submit" className="admin-primary-button" disabled={newProductSaving}>{newProductSaving ? "Creating..." : "Create Product & Add Variant"}</button></footer>
