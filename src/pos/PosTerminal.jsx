@@ -3360,7 +3360,6 @@ export default function PosTerminal() {
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
   const [customerHistoryError, setCustomerHistoryError] = useState("");
   const [customerHistoryPhone, setCustomerHistoryPhone] = useState("");
-  const [discount, setDiscount] = useState("0.00");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [walletCreditPercent, setWalletCreditPercent] = useState(0);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -4239,7 +4238,6 @@ export default function PosTerminal() {
     setCart(restoredItems);
     setCustomerName(pendingPayload.customerName || "");
     setCustomerPhone(pendingPayload.customerPhone || "");
-    setDiscount(amount(pendingPayload.discountAmount));
     const recoveredSubtotal = restoredItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 0), 0);
     setDiscountPercent(recoveredSubtotal > 0 ? Number((Number(pendingPayload.discountAmount || 0) / recoveredSubtotal * 100).toFixed(2)) : 0);
     setWalletCreditPercent(Number(pendingPayload.walletCreditPercent || 0));
@@ -4359,7 +4357,6 @@ export default function PosTerminal() {
     setCustomerHistoryOpen(false);
     setCustomerHistoryData(null);
     setCustomerHistoryError("");
-    setDiscount("0.00");
     setDiscountPercent(0);
     setWalletCreditPercent(0);
     setWalletBalance(0);
