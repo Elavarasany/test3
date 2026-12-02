@@ -2068,3 +2068,52 @@
   font: inherit;
   font-size: 12px;
 }
+
+
+/* Supplier management embedded in the POS procurement workspace */
+.pos-supplier-management-embedded { padding: 0 !important; overflow: visible; }
+.pos-supplier-management-embedded .supplier-management-page {
+  max-width: none; padding: 20px; color: #101827; background: #fff; border-radius: 12px;
+}
+.pos-supplier-management-embedded .supplier-page-heading h1,
+.pos-supplier-management-embedded .supplier-section-heading h2,
+.pos-supplier-management-embedded .supplier-products-heading h3,
+.pos-supplier-management-embedded .supplier-summary-card strong,
+.pos-supplier-management-embedded .supplier-empty-products strong { color: #101827; }
+.pos-supplier-management-embedded .supplier-page-heading p,
+.pos-supplier-management-embedded .supplier-section-heading p,
+.pos-supplier-management-embedded .supplier-products-heading p,
+.pos-supplier-management-embedded .supplier-summary-card span,
+.pos-supplier-management-embedded .supplier-muted { color: #64748b; }
+.pos-supplier-management-embedded .supplier-summary-card,
+.pos-supplier-management-embedded .supplier-receiving-card,
+.pos-supplier-management-embedded .supplier-list-card,
+.pos-supplier-management-embedded .supplier-receipt-line,
+.pos-supplier-management-embedded .supplier-directory-card,
+.pos-supplier-management-embedded .supplier-receipt-row {
+  background: #fff; border-color: #dce2eb; box-shadow: none;
+}
+.pos-supplier-management-embedded .supplier-tabs { border-color: #dce2eb; }
+.pos-supplier-management-embedded .supplier-tabs button { color: #526176; }
+.pos-supplier-management-embedded .supplier-tabs button.active {
+  color: #071126; background: #eef1f6; border-color: #d5dce7;
+}
+.pos-supplier-management-embedded .admin-primary-button,
+.pos-supplier-management-embedded .admin-secondary-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 8px 12px; border: 1px solid #d5dce7;
+  border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.pos-supplier-management-embedded .admin-primary-button { background: #030613; color: #fff; border-color: #030613; }
+.pos-supplier-management-embedded .admin-secondary-button { background: #fff; color: #25334a; }
+.pos-supplier-management-embedded .admin-primary-button:disabled,
+.pos-supplier-management-embedded .admin-secondary-button:disabled { opacity: .55; cursor: not-allowed; }
+.pos-supplier-management-embedded .supplier-management-page input,
+.pos-supplier-management-embedded .supplier-management-page select,
+.pos-supplier-management-embedded .supplier-management-page textarea {
+  color: #101827; background: #fff; border-color: #d5dce7;
+}
+.pos-supplier-management-embedded .supplier-picker-panel,
+.pos-supplier-management-embedded .supplier-review-panel,
+.pos-supplier-management-embedded .supplier-new-product-panel { color: #101827; }
+@media(max-width:700px) { .pos-supplier-management-embedded .supplier-management-page { padding: 12px; } }
