@@ -775,14 +775,6 @@ function ProductImage({ src, name }) {
 function ReceiptView({ sale, onClose }) {
   if (!sale) return null;
   const print = () => window.print();
-  const formatInvoiceEye = (eye, mode) => {
-    if (!eye || typeof eye !== "object") return "";
-    const fields = mode === "contact"
-      ? [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["Boxes", "boxes"]]
-      : [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["ADD", "add"]];
-    return fields.filter(([, key]) => eye[key] !== undefined && eye[key] !== null && eye[key] !== "")
-      .map(([label, key]) => label + ": " + eye[key]).join(" · ");
-  };
   const renderInvoicePower = (item) => {
     const prescription = item.prescription || null;
     const mode = String(prescription?.mode || "").toLowerCase();
@@ -790,25 +782,57 @@ function ReceiptView({ sale, onClose }) {
     const powerType = item.prescriptionType || (mode === "contact" ? "Contact Lens" : "");
     const isOptical = Boolean(powerType || mode === "contact" || coatings.length);
     if (!isOptical) return null;
+
+    const eyeFields = mode === "contact"
+      ? [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["Boxes", "boxes"]]
+      : [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["ADD", "add"]];
+    const eyeRows = ["right", "left"]
+      .filter((side) => prescription?.[side] && typeof prescription[side] === "object")
+      .map((side) => ({
+        eye: side === "right" ? "Right (OD)" : "Left (OS)",
+        ...Object.fromEntries(eyeFields.map(([label, key]) => [
+          key,
+          prescription[side][key] === undefined || prescription[side][key] === null || prescription[side][key] === ""
+            ? "—" : prescription[side][key]
+        ]))
+      }));
+
     return (
       <div className="pos-receipt-power-details">
-        <strong>Power details{powerType ? " · " + powerType : ""}</strong>
+        <div className="pos-receipt-power-heading">
+          <strong>Power details</strong>
+          {powerType && <span>{powerType}</span>}
+        </div>
         {mode === "image" ? (
-          <small>Prescription: {prescription.imageName || "Uploaded prescription"}</small>
-        ) : mode === "manual" || mode === "contact" ? (
-          <div className="pos-receipt-power-eyes">
-            {prescription.right && <small><b>Right (OD):</b> {formatInvoiceEye(prescription.right, mode) || "—"}</small>}
-            {prescription.left && <small><b>Left (OS):</b> {formatInvoiceEye(prescription.left, mode) || "—"}</small>}
-          </div>
+          <table className="pos-receipt-detail-table">
+            <tbody><tr><th>Prescription</th><td>{prescription.imageName || "Uploaded prescription"}</td></tr></tbody>
+          </table>
+        ) : eyeRows.length > 0 ? (
+          <table className="pos-receipt-detail-table">
+            <thead><tr><th>Eye</th>{eyeFields.map(([label]) => <th key={label}>{label}</th>)}</tr></thead>
+            <tbody>{eyeRows.map((row) => (
+              <tr key={row.eye}>
+                <th>{row.eye}</th>
+                {eyeFields.map(([label, key]) => <td key={key}>{row[key]}</td>)}
+              </tr>
+            ))}</tbody>
+          </table>
         ) : mode === "none" && powerType !== "Frame Only" ? (
-          <small>Prescription details not recorded</small>
+          <p className="pos-receipt-power-empty">Prescription details not recorded</p>
         ) : null}
         {coatings.length > 0 && (
           <div className="pos-receipt-coatings">
-            <small><b>Lens coatings</b></small>
-            {coatings.map((coating, index) => (
-              <small key={index}>{coating.type} · {coating.brand} — {money(coating.price)}</small>
-            ))}
+            <strong>Lens coatings</strong>
+            <table className="pos-receipt-detail-table">
+              <thead><tr><th>Coating</th><th>Lens brand</th><th>Price</th></tr></thead>
+              <tbody>{coatings.map((coating, index) => (
+                <tr key={index}>
+                  <td>{coating.type || "—"}</td>
+                  <td>{coating.brand || "—"}</td>
+                  <td>{money(coating.price)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
         )}
       </div>
