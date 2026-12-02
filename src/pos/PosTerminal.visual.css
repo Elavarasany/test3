@@ -4305,3 +4305,20 @@
     border-radius: 10px !important;
   }
 }
+
+
+/* A transformed animated workspace becomes the containing block for fixed
+   descendants. Disable that transform while Current Bill is in full-screen
+   mode so the bill overlay is anchored to the viewport. */
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-page > .pos-workspace {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  overflow: visible !important;
+}
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-workspace,
+.pos-app:has(.pos-cart-panel.is-expanded) .pos-cart-panel.is-expanded {
+  transform: none !important;
+}
