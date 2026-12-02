@@ -4768,7 +4768,7 @@
    from zoom mode so there is exactly one heading and more checkout space. */
 .pos-app .pos-cart-panel.is-expanded {
   grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr) !important;
-  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto !important;
   grid-template-areas:
     "heading heading"
     "left right"
