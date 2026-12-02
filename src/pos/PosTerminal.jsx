@@ -4854,6 +4854,7 @@ export default function PosTerminal() {
                   {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
                   {Array.isArray(item.coatings) && item.coatings.length > 0 && <div className="pos-cart-coatings">
                     <div className="pos-cart-coatings-title">Lens / coating breakdown</div>
+                    <div><span>Frame</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
                     {item.coatings.map((coating,index)=><div key={index}><span>{coating.type} · {coating.brand}</span><strong>{money(coating.price)}</strong></div>)}
                     <div className="pos-cart-coatings-total"><span>Frame + coatings</span><strong>{money(item.unitPrice)}</strong></div>
                   </div>}
