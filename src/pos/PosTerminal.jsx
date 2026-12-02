@@ -392,7 +392,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    if(!res.ok||!data?.publicId||!data?.signature)throw new Error(data?.message||"Prescription upload failed.");
    setAsset(data);setFileName(data.imageName||file.name);
   }catch(e){setError(e.message||"Unable to upload prescription.");}finally{setUploading(false);}};
- const saveFrameOnly=()=>{setError("");commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
+ const saveFrameOnly=()=>{setError("");if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
  const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
   for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
