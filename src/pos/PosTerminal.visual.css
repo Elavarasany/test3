@@ -5394,3 +5394,216 @@
 @media (prefers-reduced-motion: reduce) {
   .pos-cart-toast { animation: none; }
 }
+
+
+/* Supplier Management > Add Product: dedicated, polished product editor. */
+.pos-app .pos-product-editor-modal {
+  width: min(860px, calc(100vw - 40px)) !important;
+  max-width: 860px !important;
+  max-height: min(90dvh, 940px) !important;
+  padding: 0 !important;
+  overflow: auto !important;
+  border: 1px solid #dce3ec !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 28px 90px rgba(15, 23, 42, .28) !important;
+  color: #172235;
+}
+.pos-app .pos-modal-backdrop:has(.pos-product-editor-modal) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(13, 24, 40, .58) !important;
+  backdrop-filter: blur(5px);
+}
+.pos-app .pos-product-editor-modal > .pos-modal-toolbar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 86px;
+  padding: 20px 26px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e8edf3 !important;
+  background: linear-gradient(120deg, #f8fafc 0%, #fff 72%) !important;
+}
+.pos-app .pos-product-editor-modal .pos-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.pos-app .pos-product-editor-modal .pos-modal-toolbar h2 {
+  margin: 0 !important;
+  color: #142238 !important;
+  font-size: 23px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+.pos-app .pos-product-editor-modal .pos-icon-button {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #e1e7ef;
+  border-radius: 10px;
+  background: #fff;
+  color: #475569;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.pos-app .pos-product-editor-modal .pos-icon-button:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.pos-app .pos-product-editor-modal > p {
+  margin: 0;
+  padding: 15px 26px 0;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.pos-app .pos-product-editor-modal > .pos-inventory-form {
+  display: grid;
+  gap: 19px !important;
+  padding: 20px 26px 25px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px !important;
+  align-items: start;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-fields:has(label:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form > label,
+.pos-app .pos-product-editor-modal .pos-inventory-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 7px !important;
+  color: #344256 !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  line-height: 1.4;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form :is(input:not([type="checkbox"]),select,textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px !important;
+  padding: 10px 12px !important;
+  border: 1px solid #d8e0ea !important;
+  border-radius: 9px !important;
+  outline: none;
+  background: #fbfcfe !important;
+  color: #172235 !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .025);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form textarea {
+  min-height: 88px !important;
+  resize: vertical;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form :is(input,select,textarea):hover:not(:disabled) {
+  border-color: #b8c5d5 !important;
+  background: #fff !important;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form :is(input,select,textarea):focus {
+  border-color: #476b9a !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px rgba(71, 107, 154, .13) !important;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 17px !important;
+  margin: 0;
+  accent-color: #1e3a5f;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px !important;
+  padding: 13px 15px;
+  border: 1px solid #e4eaf1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569 !important;
+}
+.pos-app .pos-product-editor-modal .pos-inventory-form > label:has(input[type="checkbox"]) input {
+  flex: 0 0 auto;
+}
+.pos-app .pos-product-editor-modal .pos-modal-actions {
+  position: sticky;
+  bottom: -25px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 3px -26px -25px;
+  padding: 16px 26px;
+  border-top: 1px solid #e8edf3;
+  background: rgba(255, 255, 255, .97);
+  backdrop-filter: blur(8px);
+}
+.pos-app .pos-product-editor-modal .pos-modal-actions .pos-button {
+  min-height: 42px !important;
+  padding: 0 19px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+}
+.pos-app .pos-product-editor-modal .pos-modal-actions .pos-button.primary {
+  min-width: 155px;
+  background: #17365d !important;
+  border-color: #17365d !important;
+  box-shadow: 0 4px 10px rgba(23, 54, 93, .16) !important;
+}
+.pos-app .pos-product-editor-modal .pos-modal-actions .pos-button.primary:hover:not(:disabled) {
+  background: #244a78 !important;
+  border-color: #244a78 !important;
+}
+@media (max-width: 640px) {
+  .pos-app .pos-modal-backdrop:has(.pos-product-editor-modal) {
+    align-items: flex-end;
+    padding: 8px;
+  }
+  .pos-app .pos-product-editor-modal {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 94dvh !important;
+    border-radius: 15px 15px 10px 10px !important;
+  }
+  .pos-app .pos-product-editor-modal > .pos-modal-toolbar {
+    min-height: 72px;
+    padding: 15px 17px !important;
+  }
+  .pos-app .pos-product-editor-modal .pos-modal-toolbar h2 { font-size: 20px !important; }
+  .pos-app .pos-product-editor-modal > p { padding: 12px 17px 0; }
+  .pos-app .pos-product-editor-modal > .pos-inventory-form { gap: 15px !important; padding: 16px 17px 20px !important; }
+  .pos-app .pos-product-editor-modal .pos-inventory-fields,
+  .pos-app .pos-product-editor-modal .pos-inventory-fields:has(label:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px !important;
+  }
+  .pos-app .pos-product-editor-modal .pos-modal-actions {
+    bottom: -20px;
+    margin: 0 -17px -20px;
+    padding: 13px 17px;
+  }
+  .pos-app .pos-product-editor-modal .pos-modal-actions > * { flex: 1 1 0; }
+}
