@@ -475,6 +475,12 @@ function PosCustomerTerminal() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [history, setHistory] = useState({ online: [], offline: [] });
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [prescriptionLoading, setPrescriptionLoading] = useState("");
+  const [prescriptionError, setPrescriptionError] = useState("");
 
   const loadCustomers = async (page = 0, append = false) => {
     setLoading(true);
@@ -497,9 +503,30 @@ function PosCustomerTerminal() {
     }
   };
 
-  useEffect(() => {
-    loadCustomers();
-  }, []);
+  useEffect(() => { loadCustomers(); }, []);
+
+  const openCustomerDetails = async (customer) => {
+    setSelectedCustomer(customer);
+    setHistory({ online: [], offline: [] });
+    setHistoryError("");
+    setPrescriptionError("");
+    setHistoryLoading(true);
+    try {
+      const phone = encodeURIComponent(customer.phone || customer.customerKey || "");
+      const [onlineResult, offlineResult] = await Promise.all([
+        apiRequest("/admin/pos/customers/online-history?phone=" + phone + "&page=0&size=100"),
+        apiRequest("/admin/pos/customers/history?phone=" + phone + "&page=0&size=100"),
+      ]);
+      setHistory({
+        online: Array.isArray(onlineResult?.content) ? onlineResult.content : [],
+        offline: Array.isArray(offlineResult?.content) ? offlineResult.content : [],
+      });
+    } catch (requestError) {
+      setHistoryError(requestError.message || "Unable to load this customer's purchase history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   const term = directorySearch.trim().toLowerCase();
   const visibleCustomers = customers.filter((customer) =>
@@ -507,13 +534,79 @@ function PosCustomerTerminal() {
       .some((value) => String(value || "").toLowerCase().includes(term))
   );
 
+  const formatDate = (value) => value
+    ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+    : "—";
+  const formatPower = (eye) => {
+    if (!eye || typeof eye !== "object") return "Not recorded";
+    const fields = [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["ADD", "add"], ["Boxes", "boxes"]];
+    const values = fields.filter(([, key]) => eye[key] !== undefined && eye[key] !== null && eye[key] !== "")
+      .map(([label, key]) => label + ": " + eye[key]);
+    return values.length ? values.join(" · ") : "Not recorded";
+  };
+  const renderPrescription = (item, channel, purchase) => {
+    const prescription = item?.prescription;
+    if (!prescription) return <span className="pos-customer-muted">No prescription saved for this item</span>;
+    if (prescription.mode === "image") {
+      const canOpenPosFile = channel === "offline" && purchase?.id && item?.id;
+      return <div className="pos-customer-prescription-file">
+        <span>{prescription.imageName || "Uploaded prescription"}</span>
+        {canOpenPosFile && <button type="button" className="pos-button secondary compact"
+          disabled={prescriptionLoading === String(purchase.id) + ":" + String(item.id)}
+          onClick={async () => {
+            const key = String(purchase.id) + ":" + String(item.id);
+            setPrescriptionLoading(key); setPrescriptionError("");
+            try {
+              const result = await apiRequest("/admin/pos/sales/" + purchase.id + "/items/" + item.id + "/prescription");
+              if (result?.url) window.open(result.url, "_blank", "noopener,noreferrer");
+              else throw new Error("The prescription file link was not returned.");
+            } catch (err) { setPrescriptionError(err.message || "Unable to open prescription file."); }
+            finally { setPrescriptionLoading(""); }
+          }}>{prescriptionLoading === String(purchase.id) + ":" + String(item.id) ? "Preparing…" : "View file"}</button>}
+      </div>;
+    }
+    return <div className="pos-customer-power-grid">
+      <div><strong>Right eye (OD)</strong><span>{formatPower(prescription.right)}</span></div>
+      <div><strong>Left eye (OS)</strong><span>{formatPower(prescription.left)}</span></div>
+    </div>;
+  };
+  const renderPurchase = (purchase, channel) => {
+    const isOnline = channel === "online";
+    const reference = isOnline ? "Online order #" + purchase.id : (purchase.invoiceNumber || "POS sale #" + purchase.id);
+    const date = isOnline ? purchase.orderDate : purchase.createdAt;
+    const total = isOnline ? purchase.totalAmount : purchase.grandTotal;
+    const status = isOnline
+      ? [purchase.orderStatus, purchase.paymentStatus].filter(Boolean).join(" · ")
+      : purchase.status;
+    return <article className="pos-customer-purchase" key={channel + "-" + purchase.id}>
+      <div className="pos-customer-purchase-heading">
+        <div><strong>{reference}</strong><small>{formatDate(date)}</small></div>
+        <div className="pos-customer-purchase-total"><strong>{money(total)}</strong><small>{status || "—"}</small></div>
+      </div>
+      <div className="pos-customer-purchase-items">
+        {(purchase.items || []).length ? purchase.items.map((item, index) => (
+          <div className="pos-customer-purchase-item" key={item.id || index}>
+            <div className="pos-customer-purchase-product">
+              <strong>{item.productName || "Product"}</strong>
+              <small>Qty {item.quantity || 1}{item.lensType ? " · " + item.lensType : ""}{item.prescriptionType ? " · " + item.prescriptionType : ""}</small>
+            </div>
+            <div className="pos-customer-prescription">
+              <span className="pos-customer-prescription-label">OPTICAL POWER / PRESCRIPTION</span>
+              {renderPrescription(item, channel, purchase)}
+            </div>
+          </div>
+        )) : <p className="pos-customer-muted">No item details were returned for this purchase.</p>}
+      </div>
+    </article>;
+  };
+
   return (
     <section className="pos-customer-terminal">
       <div className="pos-panel-heading">
         <div>
           <span className="pos-eyebrow">CUSTOMER MANAGEMENT</span>
           <h2>Customer Details Terminal</h2>
-          <p>All registered customers from online orders and in-store POS sales.</p>
+          <p>Combined directory of customers from online orders and completed in-store POS sales.</p>
         </div>
         <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0, false)} disabled={loading}>
           <RefreshCw size={15} className={loading ? "pos-spin" : ""} /> Refresh
@@ -528,19 +621,28 @@ function PosCustomerTerminal() {
         {loading && customers.length === 0 ? (
           <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading customers…</span></div>
         ) : error ? (
-          <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span></div>
+          <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span>
+            <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0, false)}>Retry</button></div>
         ) : visibleCustomers.length === 0 ? (
           <div className="pos-empty-state"><UserRound /><strong>No matching customers</strong><span>Customers with a valid mobile number appear here after an online order or completed POS sale.</span></div>
         ) : (
           <div className="pos-history-table-wrap">
-            <table className="pos-history-table">
-              <thead><tr><th>Customer</th><th>Phone</th></tr></thead>
-              <tbody>{visibleCustomers.map((customer) => (
-                <tr key={customer.id || customer.customerKey}>
+            <table className="pos-history-table pos-customer-directory-table">
+              <thead><tr><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Action</th></tr></thead>
+              <tbody>{visibleCustomers.map((customer) => {
+                const mode = String(customer.channel || "").toUpperCase();
+                const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
+                return <tr key={customer.id || customer.customerKey}>
                   <td><strong>{customer.customerName || "Customer"}</strong><small>{customer.email || "No email"}</small></td>
                   <td>{customer.phone || "—"}</td>
-                </tr>
-              ))}</tbody>
+                  <td><span className={"pos-customer-mode " + label.toLowerCase()}>{label}</span></td>
+                  <td>{Number(customer.onlineOrders || 0)}</td>
+                  <td>{Number(customer.inStoreSales || 0)}</td>
+                  <td><strong>{money(customer.totalSpent)}</strong></td>
+                  <td><button type="button" className="pos-button secondary compact"
+                    onClick={() => openCustomerDetails(customer)}>View details</button></td>
+                </tr>;
+              })}</tbody>
             </table>
           </div>
         )}
@@ -553,6 +655,41 @@ function PosCustomerTerminal() {
           </div>
         )}
       </div>
+      {selectedCustomer && (
+        <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSelectedCustomer(null);
+        }}>
+          <section className="pos-procurement-modal pos-customer-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
+            <div className="pos-modal-toolbar">
+              <div><span className="pos-eyebrow">CUSTOMER PURCHASE RECORD</span>
+                <h2 id="pos-customer-history-title">{selectedCustomer.customerName || "Customer"}</h2>
+                <p>{selectedCustomer.phone || "No phone"} · {selectedCustomer.email || "No email"}</p></div>
+              <button type="button" className="pos-icon-button" onClick={() => setSelectedCustomer(null)} aria-label="Close customer details"><X /></button>
+            </div>
+            <div className="pos-customer-history-summary">
+              <div><span>Purchase mode</span><strong>{String(selectedCustomer.channel || "").toUpperCase() === "BOTH" ? "Online + Offline" : String(selectedCustomer.channel || "").toUpperCase() === "ONLINE" ? "Online" : "Offline"}</strong></div>
+              <div><span>Online orders</span><strong>{selectedCustomer.onlineOrders || 0}</strong></div>
+              <div><span>POS sales</span><strong>{selectedCustomer.inStoreSales || 0}</strong></div>
+              <div><span>Combined spend</span><strong>{money(selectedCustomer.totalSpent)}</strong></div>
+            </div>
+            {historyError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{historyError}</span></div>}
+            {prescriptionError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{prescriptionError}</span></div>}
+            {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading online orders and POS sales…</span></div> : <>
+              <section className="pos-customer-history-section">
+                <div className="pos-panel-heading"><div><h3>Online order history</h3><p>{history.online.length} order(s) loaded</p></div></div>
+                {history.online.length ? history.online.map((purchase) => renderPurchase(purchase, "online"))
+                  : <div className="pos-customer-history-empty">No online orders found for this customer.</div>}
+              </section>
+              <section className="pos-customer-history-section">
+                <div className="pos-panel-heading"><div><h3>In-store POS sale history</h3><p>{history.offline.length} sale(s) loaded</p></div></div>
+                {history.offline.length ? history.offline.map((purchase) => renderPurchase(purchase, "offline"))
+                  : <div className="pos-customer-history-empty">No completed POS sales found for this customer.</div>}
+              </section>
+            </>}
+            <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setSelectedCustomer(null)}>Close</button></div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
