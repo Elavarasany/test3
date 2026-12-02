@@ -688,7 +688,7 @@ function PosCustomerTerminal() {
         ) : (
           <div className="pos-history-table-wrap">
             <table className="pos-history-table pos-customer-directory-table">
-              <thead><tr>{customerSortHeader("Customer ID", "customerId")}{customerSortHeader("Customer", "customerName")}{customerSortHeader("Phone", "phone")}{customerSortHeader("Purchase mode", "channel")}{customerSortHeader("Online orders", "onlineOrders")}{customerSortHeader("POS sales", "inStoreSales")}{customerSortHeader("Total spent", "totalSpent")}{customerSortHeader("Pending balance", "pendingBalance")}<th>Action</th></tr></thead>
+              <thead><tr>{customerSortHeader("Customer ID", "customerId")}{customerSortHeader("Customer", "customerName")}{customerSortHeader("Phone", "phone")}{customerSortHeader("Purchase mode", "channel")}{customerSortHeader("Online orders", "onlineOrders")}{customerSortHeader("POS sales", "inStoreSales")}{customerSortHeader("Total spent", "totalSpent")}{customerSortHeader("Pending balance", "pendingBalance")}{customerSortHeader("Wallet balance", "walletBalance")}<th>Action</th></tr></thead>
               <tbody>{visibleCustomers.map((customer) => {
                 const mode = String(customer.channel || "").toUpperCase();
                 const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
@@ -701,6 +701,7 @@ function PosCustomerTerminal() {
                   <td>{Number(customer.inStoreSales || 0)}</td>
                   <td><strong>{money(customer.totalSpent)}</strong></td>
                   <td><strong className={Number(customer.pendingBalance || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(customer.pendingBalance || 0)}</strong></td>
+                  <td><strong>{money(customer.walletBalance || 0)}</strong></td>
                   <td><button type="button" className="pos-button secondary compact"
                     onClick={() => openCustomerDetails(customer)}>View details</button></td>
                 </tr>;
@@ -735,6 +736,7 @@ function PosCustomerTerminal() {
               <div><span>POS sales</span><strong>{selectedCustomer.inStoreSales || 0}</strong></div>
               <div><span>Combined spend</span><strong>{money(selectedCustomer.totalSpent)}</strong></div>
               <div><span>Pending balance</span><strong className={Number(selectedCustomer.pendingBalance || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(selectedCustomer.pendingBalance || 0)}</strong></div>
+              <div><span>Wallet balance</span><strong>{money(selectedCustomer.walletBalance || 0)}</strong></div>
             </div>
             {historyError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{historyError}</span><button type="button" className="pos-icon-button" onClick={() => openCustomerDetails(selectedCustomer)} aria-label="Retry purchase history"><RefreshCw size={15} /></button></div>}
             {prescriptionError && <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{prescriptionError}</span><button type="button" className="pos-icon-button" onClick={() => setPrescriptionError("")} aria-label="Dismiss prescription error"><X size={15} /></button></div>}
