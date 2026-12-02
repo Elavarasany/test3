@@ -4,52 +4,9 @@ import {
   Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
+import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "../pos/productCatalogConfig";
 import "./SupplierManagementPage.css";
 
-const CATEGORIES = ["Eyeglasses", "Sunglasses", "Power Sunglasses", "Computer Glasses", "Contact Lenses", "Accessories"];
-const GENDERS = ["Men", "Women", "Unisex", "Kids"];
-const POS_PRODUCT_SPECIFICATIONS = {
-  Eyeglasses: [
-    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma", "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo"] },
-    { key: "shape", label: "Frame Shape", options: ["Rectangle", "Square", "Oval", "Aviator", "Cat Eye", "Geometric", "Round"] },
-    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
-    { key: "material", label: "Frame Material" }
-  ],
-  Sunglasses: [
-    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"] },
-    { key: "shape", label: "Frame Shape", options: ["Aviator", "Butterfly", "Phantos", "Pillow", "Sporty", "Teardrop", "Bugeye", "CatEye", "Clubmaster", "Geometric", "Navigator", "Oval", "Rectangle", "Round", "Square", "Wayfarer", "Wraparound", "Hexagon", "Irregular"] },
-    { key: "lensTechnology", label: "Lens Technology", options: ["Mirrored", "Polarized", "Gradient", "Transition", "UV-Protected"] },
-    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
-    { key: "material", label: "Frame Material" },
-    { key: "lensColor", label: "Lens Color" }
-  ],
-  "Power Sunglasses": [
-    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"] },
-    { key: "shape", label: "Frame Shape", options: ["Aviator", "Butterfly", "Phantos", "Pillow", "Sporty", "Teardrop", "Bugeye", "CatEye", "Clubmaster", "Geometric", "Navigator", "Oval", "Rectangle", "Round", "Square", "Wayfarer", "Wraparound", "Hexagon", "Irregular"] },
-    { key: "lensTechnology", label: "Lens Technology", options: ["Mirrored", "Polarized", "Gradient", "Transition", "UV-Protected"] },
-    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
-    { key: "material", label: "Frame Material" },
-    { key: "lensColor", label: "Lens Color" }
-  ],
-  "Computer Glasses": [
-    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma", "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo"] },
-    { key: "shape", label: "Frame Shape", options: ["Rectangle", "Square", "Oval", "Aviator", "Cat Eye", "Geometric", "Round"] },
-    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
-    { key: "material", label: "Frame Material" }
-  ],
-  "Contact Lenses": [
-    { key: "brand", label: "Brand", options: ["Bausch + Lomb", "CooperVision", "Johnson & Johnson"] },
-    { key: "disposability", label: "Disposability", options: ["Daily", "Fortnightly", "Monthly", "Yearly", "Quarterly"] },
-    { key: "lensType", label: "Lens Type", options: ["Non Toric", "Toric", "Multifocal", "Colour"] },
-    { key: "lensColor", label: "Lens Color" }
-  ],
-  Accessories: [
-    { key: "productType", label: "Product Type", options: ["Lens cleaner", "Contact lens solution", "Contact lens cases", "Spectacle box", "Spectacle cleaning cloth"] },
-    { key: "brand", label: "Brand" }
-  ]
-};
-
-const SIZES = ["Extra Small", "Small", "Medium", "Large"];
 const PENDING_DRAFT_KEY = "nmk.admin.pending-direct-grn.v1";
 const readPendingDraft = () => {
   try {
@@ -633,11 +590,11 @@ function SupplierManagementPage({ api, onNotice }) {
             <form onSubmit={createProductForReceipt}>
               {newProductError && <div className="supplier-inline-error"><AlertCircle size={16} />{newProductError}</div>}
               <div className="supplier-new-product-grid">
-                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value, specifications: {} }))} required><option value="">Choose category</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
-                <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>
+                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value, specifications: {} }))} required><option value="">Choose category</option>{POS_PRODUCT_CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
+                <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{POS_PRODUCT_GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>
                 {(POS_PRODUCT_SPECIFICATIONS[newProduct.category] || []).map((field) => <label key={field.key}>{field.label}<input list={"supplier-spec-" + field.key} value={newProduct.specifications[field.key] || ""} onChange={(event) => setNewProduct((current) => ({ ...current, specifications: { ...current.specifications, [field.key]: event.target.value } }))} placeholder={"Enter " + field.label.toLowerCase()} /><datalist id={"supplier-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
                 <label>Selling price (₹)<input type="number" min="0" step="0.01" value={newProduct.price} onChange={(event) => setNewProduct((current) => ({ ...current, price: event.target.value }))} required /></label>
-                <label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                <label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                 <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label>
                 <label>Product image URL<input type="url" value={newProduct.imageUrl} onChange={(event) => setNewProduct((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://..." /></label>
                 <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} maxLength={1000} /></label>
