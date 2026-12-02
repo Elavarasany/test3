@@ -4862,7 +4862,7 @@ export default function PosTerminal() {
 
             <aside className={`pos-cart-panel${billExpanded ? " is-expanded" : ""}`} aria-label="Current bill">
               <div className="pos-panel-heading">
-                <div><h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2><p>Items in this transaction</p></div>
+                <div><h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2></div>
                 <div className="pos-bill-heading-actions">
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
