@@ -770,7 +770,9 @@ function ReceiptView({ sale, onClose }) {
             <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
             <tbody>{(sale.items || []).map((item, index) => (
               <tr key={`${item.variantId}-${index}`}>
-                <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small></td>
+                <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small>
+                  {item.prescription?.coatings?.length > 0 && <small>{item.prescription.coatings.map(row => row.type + " · " + row.brand + " (" + money(row.price) + ")").join(" | ")}</small>}
+                </td>
                 <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
               </tr>
             ))}</tbody>
