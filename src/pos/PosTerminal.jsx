@@ -3357,6 +3357,11 @@ export default function PosTerminal() {
   const [customerHistoryError, setCustomerHistoryError] = useState("");
   const [customerHistoryPhone, setCustomerHistoryPhone] = useState("");
   const [discount, setDiscount] = useState("0.00");
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [walletCreditPercent, setWalletCreditPercent] = useState(0);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletBalanceLoading, setWalletBalanceLoading] = useState(false);
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
   const [payments, setPayments] = useState([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [pendingPayload, setPendingPayload] = useState(() => readPendingCheckout());
@@ -4128,8 +4133,10 @@ export default function PosTerminal() {
   }, [catalog, category, search]);
 
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const discountValue = Math.max(0, Number((Number(discount) || 0).toFixed(2)));
-  const grandTotal = Math.max(0, subtotal - discountValue);
+  const discountValue = Math.max(0, Number((subtotal * discountPercent / 100).toFixed(2)));
+  const walletCreditAmount = Math.max(0, Number((subtotal * walletCreditPercent / 100).toFixed(2)));
+  const walletRedeemAmount = useWalletBalance ? Math.min(walletBalance, Math.max(0, subtotal - discountValue)) : 0;
+  const grandTotal = Math.max(0, Number((subtotal - discountValue - walletRedeemAmount).toFixed(2)));
   const paymentTotal = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const pendingBalance = Math.max(0, Number((grandTotal - paymentTotal).toFixed(2)));
   const cashChange = payments.filter((p) => p.paymentMethod === "CASH")
@@ -4321,6 +4328,10 @@ export default function PosTerminal() {
     setCustomerHistoryData(null);
     setCustomerHistoryError("");
     setDiscount("0.00");
+    setDiscountPercent(0);
+    setWalletCreditPercent(0);
+    setWalletBalance(0);
+    setUseWalletBalance(false);
     setPayments([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
     pendingKey.current = null;
     sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
@@ -4366,6 +4377,8 @@ export default function PosTerminal() {
       customerName: customerName.trim() || null,
       customerPhone: customerPhone.trim() || null,
       discountAmount: Number(amount(discountValue)),
+      walletCreditPercent: Number(walletCreditPercent.toFixed(2)),
+      walletRedeemAmount: Number(amount(walletRedeemAmount)),
       idempotencyKey: pendingKey.current,
       items: cart.map((item) => ({
         productId: item.productId, variantId: item.variantId, quantity: item.quantity,
@@ -4993,16 +5006,34 @@ export default function PosTerminal() {
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Optional</span></div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone number" maxLength={30} inputMode="tel" /></div>
                 <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={openCustomerHistory} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length < 10}><History size={15}/> View customer purchase & power history</button>
-                <div className="pos-discount-row">
-                  <label htmlFor="pos-discount">Discount (₹)</label>
-                  <div className="pos-discount-controls">
+                <div className="pos-reward-controls">
+                  <section className="pos-reward-group">
+                    <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
                     <div className="pos-quick-values">
-                      <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal} onClick={() => setDiscount(amount(Math.min(subtotal, subtotal * 0.05)))}>5%</button>
-                      <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal} onClick={() => setDiscount(amount(Math.min(subtotal, subtotal * 0.10)))}>10%</button>
-                      <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal} onClick={() => setDiscount(amount(Math.min(subtotal, 100)))}>₹100</button>
+                      <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal || discountPercent >= 100} onClick={() => setDiscountPercent((value) => Math.min(100, value + 5))}>+5%</button>
+                      <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal || discountPercent >= 100} onClick={() => setDiscountPercent((value) => Math.min(100, value + 10))}>+10%</button>
+                      <button type="button" className="pos-reward-reset" disabled={retryPending || discountPercent === 0} onClick={() => setDiscountPercent(0)}>Reset</button>
                     </div>
-                    <input id="pos-discount" type="number" min="0" max={subtotal} step="0.01" value={discount} disabled={retryPending || !canApplyDiscount} onFocus={(e) => { if (Number(e.target.value) === 0) setDiscount(""); }} onBlur={() => { if (discount === "") setDiscount("0.00"); }} onChange={(e) => setDiscount(e.target.value)} />
-                  </div>
+                    {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
+                  </section>
+                  <section className="pos-reward-group pos-wallet-earn-group">
+                    <div className="pos-reward-heading"><strong>Add to wallet</strong><span>{walletCreditPercent}% · + {money(walletCreditAmount)}</span></div>
+                    <div className="pos-quick-values">
+                      <button type="button" disabled={retryPending || !customerPhone || customerPhone.replace(/[^0-9]/g, "").length < 10 || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 5))}>+5%</button>
+                      <button type="button" disabled={retryPending || !customerPhone || customerPhone.replace(/[^0-9]/g, "").length < 10 || !subtotal || walletCreditPercent >= 100} onClick={() => setWalletCreditPercent((value) => Math.min(100, value + 10))}>+10%</button>
+                      <button type="button" className="pos-reward-reset" disabled={retryPending || walletCreditPercent === 0} onClick={() => setWalletCreditPercent(0)}>Reset</button>
+                    </div>
+                    <small>Credited after this sale to the registered customer's wallet.</small>
+                  </section>
+                  <section className="pos-reward-group pos-wallet-use-group">
+                    <div className="pos-reward-heading"><strong>Use wallet</strong><span>Available: {money(walletBalance)}</span></div>
+                    <label className="pos-wallet-toggle">
+                      <input type="checkbox" checked={useWalletBalance} disabled={retryPending || walletBalanceLoading || walletBalance <= 0 || customerPhone.replace(/[^0-9]/g, "").length < 10} onChange={(event) => setUseWalletBalance(event.target.checked)} />
+                      Apply wallet balance to this bill
+                    </label>
+                    {useWalletBalance && <small>Applying {money(walletRedeemAmount)} to this order.</small>}
+                    {walletBalanceLoading && <small>Checking customer wallet…</small>}
+                  </section>
                 </div>
                 {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
               </div>
