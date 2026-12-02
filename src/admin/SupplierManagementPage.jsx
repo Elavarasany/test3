@@ -38,7 +38,7 @@ const emptyLine = (variant, product) => ({
   serialNumber: ""
 });
 
-function SupplierManagementPage({ api, onNotice }) {
+function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [activeTab, setActiveTab] = useState("receiving");
   const [suppliers, setSuppliers] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -403,6 +403,7 @@ function SupplierManagementPage({ api, onNotice }) {
     try {
       const product = await api.postJson(API_BASE_URL + "/admin/products", body, null, "Unable to create product");
       if (!product?.id) throw new Error("Product was created but its ID was not returned. Check the catalogue before retrying.");
+      onProductCreated?.();
       const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
       const variantName = newProduct.size + " / " + newProduct.color.trim();
       const sku = ("NMK-" + product.id + "-" + slug(newProduct.size) + "-" + slug(newProduct.color) + "-" + Date.now()).slice(0, 100);
