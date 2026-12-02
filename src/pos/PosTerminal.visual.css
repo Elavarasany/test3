@@ -5268,3 +5268,63 @@
     background: #eee !important;
   }
 }
+
+
+/* Current Bill: separated discount and customer wallet controls */
+.pos-reward-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pos-reward-group {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.pos-reward-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: #172033;
+  font-size: 12px;
+}
+.pos-reward-heading strong { font-size: 13px; font-weight: 800; }
+.pos-reward-heading span { color: #475569; font-weight: 700; text-align: right; }
+.pos-reward-group .pos-quick-values {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.pos-reward-group .pos-quick-values button {
+  min-width: 58px;
+  min-height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+  font-weight: 800;
+}
+.pos-reward-group .pos-quick-values button:disabled { opacity: .45; cursor: not-allowed; }
+.pos-reward-group .pos-quick-values .pos-reward-reset {
+  margin-left: auto;
+  color: #64748b;
+  font-weight: 650;
+}
+.pos-wallet-earn-group { border-color: #bbd8c7; background: #f5fbf7; }
+.pos-wallet-earn-group .pos-reward-heading span { color: #167044; }
+.pos-wallet-use-group { border-color: #c7d2fe; background: #f7f8ff; }
+.pos-wallet-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pos-wallet-toggle input { width: 16px; height: 16px; accent-color: #4f46e5; }
+.pos-reward-group small { display: block; margin-top: 6px; color: #64748b; font-size: 11px; }
