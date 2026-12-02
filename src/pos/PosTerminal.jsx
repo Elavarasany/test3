@@ -371,7 +371,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:""}]);
  const updateCoating=(index,field,value)=>setCoatings(rows=>rows.map((row,i)=>i===index?{...row,[field]:value}:row));
  const removeCoating=index=>setCoatings(rows=>rows.filter((_,i)=>i!==index));
- const commit=details=>commit({...details,coatings,framePrice,unitPrice:framePrice+coatingTotal});
+ const commit=details=>onSave({...details,coatings,framePrice,unitPrice:framePrice+coatingTotal});
  const [mode,setMode]=useState(old.mode==="image"?"image":"manual"),[same,setSame]=useState(Boolean(old.sameForBothEyes));
  const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
  const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
@@ -398,16 +398,16 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    if(!row.boxes||Number(row.boxes)<1){setError("Select boxes for the "+eye+" eye.");return;}}
   if(units>Number(item.availableQuantity||0)){setError("Selected boxes exceed available stock.");return;}
   const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactRx[e].cyl,axis:contactRx[e].axis,boxes:Number(contactRx[e].boxes)}:null;
-  onSave({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
-  if(powerType==="Frame Only"){onSave({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
+  commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
+  if(powerType==="Frame Only"){commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
   if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
-   onSave({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
+   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
   for(const eye of (same?["right"]:["right","left"])){const row=manual[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
    if(addition&&!row.add){setError("Select ADD for the "+eye+" eye.");return;}}
   if(!consent){setError("Confirm the prescription details are correct.");return;}
   const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:addition?row.add:""});
-  onSave({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
+  commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
  };
  return <div className="pos-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
   <section className="pos-power-modal" role="dialog" aria-modal="true" aria-labelledby="pos-power-title">
@@ -4850,6 +4850,11 @@ export default function PosTerminal() {
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
                   {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
+                  {Array.isArray(item.coatings) && item.coatings.length > 0 && <div className="pos-cart-coatings">
+                    <div className="pos-cart-coatings-title">Lens / coating breakdown</div>
+                    {item.coatings.map((coating,index)=><div key={index}><span>{coating.type} · {coating.brand}</span><strong>{money(coating.price)}</strong></div>)}
+                    <div className="pos-cart-coatings-total"><span>Frame + coatings</span><strong>{money(item.unitPrice)}</strong></div>
+                  </div>}
                 </div>)}</div>}
 
               <div className="pos-cart-form">
