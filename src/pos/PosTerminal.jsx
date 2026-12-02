@@ -663,11 +663,12 @@ function PosCustomerTerminal() {
         ) : (
           <div className="pos-history-table-wrap">
             <table className="pos-history-table pos-customer-directory-table">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Pending balance</th><th>Action</th></tr></thead>
+              <thead><tr><th>Customer ID</th><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Pending balance</th><th>Action</th></tr></thead>
               <tbody>{visibleCustomers.map((customer) => {
                 const mode = String(customer.channel || "").toUpperCase();
                 const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
                 return <tr key={customer.id || customer.customerKey}>
+                  <td><strong className="pos-customer-id">{customer.customerId || "—"}</strong></td>
                   <td><strong>{customer.customerName || "Customer"}</strong><small>{customer.email || "No email"}</small></td>
                   <td>{customer.phone || "—"}</td>
                   <td><span className={"pos-customer-mode " + label.toLowerCase()}>{label}</span></td>
@@ -703,6 +704,7 @@ function PosCustomerTerminal() {
               <button type="button" className="pos-icon-button" onClick={() => setSelectedCustomer(null)} aria-label="Close customer details"><X /></button>
             </div>
             <div className="pos-customer-history-summary">
+              <div><span>Customer ID</span><strong className="pos-customer-id">{selectedCustomer.customerId || "—"}</strong></div>
               <div><span>Purchase mode</span><strong>{String(selectedCustomer.channel || "").toUpperCase() === "BOTH" ? "Online + Offline" : String(selectedCustomer.channel || "").toUpperCase() === "ONLINE" ? "Online" : "Offline"}</strong></div>
               <div><span>Online orders</span><strong>{selectedCustomer.onlineOrders || 0}</strong></div>
               <div><span>POS sales</span><strong>{selectedCustomer.inStoreSales || 0}</strong></div>
