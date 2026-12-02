@@ -4310,6 +4310,54 @@
 
 
 
+
+/* Keep a two-tender split (e.g. Cash + UPI) visible together in fullscreen. */
+.pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+  min-height: 0 !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-row {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  margin: 0 0 8px !important;
+  padding: 10px 12px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-row-heading {
+  margin-bottom: 7px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-inputs {
+  gap: 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-inputs label {
+  gap: 4px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-inputs input {
+  min-height: 38px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-tender-presets {
+  margin: 4px 0 7px !important;
+  gap: 6px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-payment-section > .pos-add-split {
+  flex: 0 0 auto !important;
+  margin: 4px 0 8px !important;
+}
+@media (min-width: 901px) and (min-height: 760px) {
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+    min-height: 0 !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded .pos-payment-section {
+    overflow-y: auto !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded .pos-payment-row {
+    padding: 12px 14px !important;
+  }
+}
+
 /* Current Bill zoom — single authoritative fullscreen layout.
    Two balanced panels; long content scrolls inside its own panel instead of clipping. */
 .pos-app:has(.pos-cart-panel.is-expanded) {
