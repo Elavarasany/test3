@@ -2117,3 +2117,56 @@
 .pos-supplier-management-embedded .supplier-review-panel,
 .pos-supplier-management-embedded .supplier-new-product-panel { color: #101827; }
 @media(max-width:700px) { .pos-supplier-management-embedded .supplier-management-page { padding: 12px; } }
+
+
+/* POS customer directory and purchase history */
+.pos-customer-directory-table { min-width: 920px; }
+.pos-customer-mode {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 66px; padding: 5px 9px; border: 1px solid #d8dce5;
+  border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  background: #f5f6f8; color: #202536;
+}
+.pos-customer-mode.online { background: #eef3ff; border-color: #cbd7ff; color: #243f88; }
+.pos-customer-mode.offline { background: #f2f3f5; border-color: #d8dce5; color: #353b49; }
+.pos-customer-mode.both { background: #eaf5ef; border-color: #c4e1cf; color: #245d3a; }
+.pos-customer-details-modal { width: min(1040px, calc(100vw - 32px)); max-width: 1040px; max-height: min(88vh, 900px); overflow: auto; }
+.pos-customer-details-modal > .pos-modal-toolbar p { margin: 5px 0 0; color: #687083; font-size: 13px; }
+.pos-customer-history-summary {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 22px;
+}
+.pos-customer-history-summary > div {
+  display: flex; flex-direction: column; gap: 5px; padding: 12px 14px;
+  border: 1px solid #e1e4eb; border-radius: 10px; background: #fafbfc; min-width: 0;
+}
+.pos-customer-history-summary span { color: #737b8d; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.pos-customer-history-summary strong { color: #111827; font-size: 15px; overflow-wrap: anywhere; }
+.pos-customer-history-section { margin: 20px 0; }
+.pos-customer-history-section > .pos-panel-heading { margin-bottom: 10px; }
+.pos-customer-history-section > .pos-panel-heading p { margin: 3px 0 0; color: #737b8d; font-size: 12px; }
+.pos-customer-history-empty { padding: 18px; border: 1px dashed #d9dde6; border-radius: 9px; color: #737b8d; font-size: 13px; }
+.pos-customer-purchase { margin: 10px 0; padding: 14px; border: 1px solid #e1e4eb; border-radius: 11px; background: #fff; }
+.pos-customer-purchase-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pos-customer-purchase-heading > div, .pos-customer-purchase-total { display: flex; flex-direction: column; gap: 4px; }
+.pos-customer-purchase-heading strong { color: #171c2b; font-size: 13px; }
+.pos-customer-purchase-heading small { color: #737b8d; font-size: 11px; }
+.pos-customer-purchase-total { text-align: right; }
+.pos-customer-purchase-items { margin-top: 12px; border-top: 1px solid #edf0f4; }
+.pos-customer-purchase-item { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(0, 1.7fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid #edf0f4; }
+.pos-customer-purchase-item:last-child { border-bottom: 0; }
+.pos-customer-purchase-product, .pos-customer-prescription { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pos-customer-purchase-product strong { font-size: 12px; color: #202638; }
+.pos-customer-purchase-product small { font-size: 11px; color: #737b8d; }
+.pos-customer-prescription-label { color: #737b8d; font-size: 10px; font-weight: 700; letter-spacing: .07em; }
+.pos-customer-power-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pos-customer-power-grid > div { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 7px; background: #f6f7f9; }
+.pos-customer-power-grid strong { font-size: 10px; color: #333b4e; }
+.pos-customer-power-grid span, .pos-customer-muted { color: #626b7d; font-size: 11px; overflow-wrap: anywhere; }
+.pos-customer-prescription-file { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #343b4c; font-size: 12px; }
+@media (max-width: 680px) {
+  .pos-customer-history-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pos-customer-purchase-item { grid-template-columns: 1fr; gap: 10px; }
+  .pos-customer-power-grid { grid-template-columns: 1fr; }
+  .pos-customer-purchase-heading { flex-direction: column; }
+  .pos-customer-purchase-total { text-align: left; }
+}
