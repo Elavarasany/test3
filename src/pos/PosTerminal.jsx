@@ -4269,9 +4269,10 @@ export default function PosTerminal() {
 
   useEffect(() => {
     const digits = customerPhone.replace(/[^0-9]/g, "");
+    setUseWalletBalance(false);
     if (digits.length < 10) {
       setWalletBalance(0);
-      setUseWalletBalance(false);
+      setWalletBalanceLoading(false);
       return;
     }
     let active = true;
