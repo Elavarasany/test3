@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2,
-  Clock3, History, X, ChevronLeft, ChevronRight, Truck, MapPin, AlertCircle
+  Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
 import "./SupplierManagementPage.css";
@@ -599,7 +599,7 @@ function SupplierManagementPage({ api, onNotice }) {
             <form onSubmit={createProductForReceipt}>
               {newProductError && <div className="supplier-inline-error"><AlertCircle size={16} />{newProductError}</div>}
               <div className="supplier-new-product-grid">
-                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value }))} required><option value="">Choose category</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
+                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value, specifications: {} }))} required><option value="">Choose category</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
                 <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>
                 {(POS_PRODUCT_SPECIFICATIONS[newProduct.category] || []).map((field) => <label key={field.key}>{field.label}<input list={"supplier-spec-" + field.key} value={newProduct.specifications[field.key] || ""} onChange={(event) => setNewProduct((current) => ({ ...current, specifications: { ...current.specifications, [field.key]: event.target.value } }))} placeholder={"Enter " + field.label.toLowerCase()} /><datalist id={"supplier-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
                 <label>Selling price (₹)<input type="number" min="0" step="0.01" value={newProduct.price} onChange={(event) => setNewProduct((current) => ({ ...current, price: event.target.value }))} required /></label>
