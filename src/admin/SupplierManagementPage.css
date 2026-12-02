@@ -107,3 +107,7 @@
 
 .supplier-management-page .supplier-pos-checkbox { display:flex; flex-direction:row; align-items:center; gap:9px; font-size:12px; }
 .supplier-management-page .supplier-pos-checkbox input { width:auto; margin:0; }
+
+.supplier-form-fieldset { min-width:0; margin:0; padding:0; border:0; }
+.supplier-form-fieldset:disabled { opacity:.72; }
+.supplier-pending-retry { display:flex; align-items:flex-start; gap:8px; margin:10px 0 14px; padding:11px 13px; border:1px solid #fed7aa; border-radius:9px; background:#fff7ed; color:#9a3412; font-size:12px; }
