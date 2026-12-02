@@ -8,6 +8,47 @@ import "./SupplierManagementPage.css";
 
 const CATEGORIES = ["Eyeglasses", "Sunglasses", "Power Sunglasses", "Computer Glasses", "Contact Lenses", "Accessories"];
 const GENDERS = ["Men", "Women", "Unisex", "Kids"];
+const POS_PRODUCT_SPECIFICATIONS = {
+  Eyeglasses: [
+    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma", "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo"] },
+    { key: "shape", label: "Frame Shape", options: ["Rectangle", "Square", "Oval", "Aviator", "Cat Eye", "Geometric", "Round"] },
+    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
+    { key: "material", label: "Frame Material" }
+  ],
+  Sunglasses: [
+    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"] },
+    { key: "shape", label: "Frame Shape", options: ["Aviator", "Butterfly", "Phantos", "Pillow", "Sporty", "Teardrop", "Bugeye", "CatEye", "Clubmaster", "Geometric", "Navigator", "Oval", "Rectangle", "Round", "Square", "Wayfarer", "Wraparound", "Hexagon", "Irregular"] },
+    { key: "lensTechnology", label: "Lens Technology", options: ["Mirrored", "Polarized", "Gradient", "Transition", "UV-Protected"] },
+    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
+    { key: "material", label: "Frame Material" },
+    { key: "lensColor", label: "Lens Color" }
+  ],
+  "Power Sunglasses": [
+    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Titan", "Fastrack"] },
+    { key: "shape", label: "Frame Shape", options: ["Aviator", "Butterfly", "Phantos", "Pillow", "Sporty", "Teardrop", "Bugeye", "CatEye", "Clubmaster", "Geometric", "Navigator", "Oval", "Rectangle", "Round", "Square", "Wayfarer", "Wraparound", "Hexagon", "Irregular"] },
+    { key: "lensTechnology", label: "Lens Technology", options: ["Mirrored", "Polarized", "Gradient", "Transition", "UV-Protected"] },
+    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
+    { key: "material", label: "Frame Material" },
+    { key: "lensColor", label: "Lens Color" }
+  ],
+  "Computer Glasses": [
+    { key: "brand", label: "Brand", options: ["Ray-Ban", "Ogle", "Carrera", "Jaguar", "Puma", "Titan", "Fastrack", "Canzo", "Ollo", "Para", "Solo"] },
+    { key: "shape", label: "Frame Shape", options: ["Rectangle", "Square", "Oval", "Aviator", "Cat Eye", "Geometric", "Round"] },
+    { key: "frameStyle", label: "Frame Style", options: ["Full Rim", "Semi-Rimmed", "Rimless"] },
+    { key: "material", label: "Frame Material" }
+  ],
+  "Contact Lenses": [
+    { key: "brand", label: "Brand", options: ["Bausch + Lomb", "CooperVision", "Johnson & Johnson"] },
+    { key: "disposability", label: "Disposability", options: ["Daily", "Fortnightly", "Monthly", "Yearly", "Quarterly"] },
+    { key: "lensType", label: "Lens Type", options: ["Non Toric", "Toric", "Multifocal", "Colour"] },
+    { key: "lensColor", label: "Lens Color" }
+  ],
+  Accessories: [
+    { key: "productType", label: "Product Type", options: ["Lens cleaner", "Contact lens solution", "Contact lens cases", "Spectacle box", "Spectacle cleaning cloth"] },
+    { key: "brand", label: "Brand" }
+  ]
+};
+
 const SIZES = ["Extra Small", "Small", "Medium", "Large"];
 const makeKey = () => (typeof crypto !== "undefined" && crypto.randomUUID
   ? crypto.randomUUID()
@@ -66,8 +107,8 @@ function SupplierManagementPage({ api, onNotice }) {
   const [newProductSaving, setNewProductSaving] = useState(false);
   const [newProductError, setNewProductError] = useState("");
   const [newProduct, setNewProduct] = useState({
-    category: "", gender: "", brand: "", productType: "", description: "",
-    price: "", imageUrl: "", size: "", color: ""
+    category: "", gender: "", description: "", price: "", imageUrl: "",
+    active: true, specifications: {}, size: "", color: ""
   });
 
   const activeSuppliers = useMemo(
@@ -344,8 +385,8 @@ function SupplierManagementPage({ api, onNotice }) {
   const openNewProduct = () => {
     setNewProductError("");
     setNewProduct({
-      category: "", gender: "", brand: "", productType: "", description: "",
-      price: "", imageUrl: "", size: "", color: ""
+      category: "", gender: "", description: "", price: "", imageUrl: "",
+      active: true, specifications: {}, size: "", color: ""
     });
     setNewProductOpen(true);
   };
@@ -361,16 +402,14 @@ function SupplierManagementPage({ api, onNotice }) {
       setNewProductError("Enter a valid selling price.");
       return;
     }
-    const productName = String(newProduct.brand || newProduct.productType || newProduct.category).trim();
-    if (!productName) { setNewProductError("Enter a brand or product type."); return; }
-    const specifications = {};
-    if (newProduct.brand.trim()) specifications.brand = newProduct.brand.trim();
-    if (newProduct.productType.trim()) specifications.productType = newProduct.productType.trim();
+    const specifications = Object.fromEntries(Object.entries(newProduct.specifications || {})
+      .filter(([, value]) => value != null && String(value).trim() !== ""));
+    const productName = String(specifications.brand || specifications.productType || newProduct.category).trim();
     const body = {
       name: productName, category: newProduct.category, gender: newProduct.gender,
       description: newProduct.description.trim() || null, price: Number(newProduct.price),
       imageUrl: newProduct.imageUrl.trim() || null, stockQuantity: 0,
-      specifications, active: true, websiteVisible: true
+      specifications, active: newProduct.active !== false, websiteVisible: true
     };
     setNewProductSaving(true);
     try {
@@ -562,13 +601,13 @@ function SupplierManagementPage({ api, onNotice }) {
               <div className="supplier-new-product-grid">
                 <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value }))} required><option value="">Choose category</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
                 <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>
-                <label>Brand<input value={newProduct.brand} onChange={(event) => setNewProduct((current) => ({ ...current, brand: event.target.value }))} placeholder="e.g. Ray-Ban" /></label>
-                <label>Product type<input value={newProduct.productType} onChange={(event) => setNewProduct((current) => ({ ...current, productType: event.target.value }))} placeholder="e.g. Lens cleaner" /></label>
+                {(POS_PRODUCT_SPECIFICATIONS[newProduct.category] || []).map((field) => <label key={field.key}>{field.label}<input list={"supplier-spec-" + field.key} value={newProduct.specifications[field.key] || ""} onChange={(event) => setNewProduct((current) => ({ ...current, specifications: { ...current.specifications, [field.key]: event.target.value } }))} placeholder={"Enter " + field.label.toLowerCase()} /><datalist id={"supplier-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
                 <label>Selling price (₹)<input type="number" min="0" step="0.01" value={newProduct.price} onChange={(event) => setNewProduct((current) => ({ ...current, price: event.target.value }))} required /></label>
-                <label>First variant size<input value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} placeholder="e.g. Medium" required /></label>
-                <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} placeholder="e.g. Black" required /></label>
+                <label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label>
                 <label>Product image URL<input type="url" value={newProduct.imageUrl} onChange={(event) => setNewProduct((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://..." /></label>
-                <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} /></label>
+                <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} maxLength={1000} /></label>
+                <label className="supplier-new-product-full supplier-pos-checkbox"><input type="checkbox" checked={newProduct.active} onChange={(event) => setNewProduct((current) => ({ ...current, active: event.target.checked }))} /> Make this product available in POS</label>
               </div>
               <div className="supplier-new-product-stock-note"><AlertCircle size={16} /> Opening stock is forced to zero. The receipt confirmation is the only action that adds accepted stock.</div>
               <footer><button type="button" className="admin-secondary-button" onClick={() => setNewProductOpen(false)} disabled={newProductSaving}>Cancel</button><button type="submit" className="admin-primary-button" disabled={newProductSaving}>{newProductSaving ? "Creating..." : "Create Product & Add Variant"}</button></footer>
