@@ -3,7 +3,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard,
-  ChevronLeft, ChevronRight, Package, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2
+  ChevronLeft, ChevronRight, Package, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -501,6 +501,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
 
 function PosCustomerTerminal() {
   const [directorySearch, setDirectorySearch] = useState("");
+  const [customerSort, setCustomerSort] = useState({ key: "customerName", direction: "asc" });
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -562,8 +563,32 @@ function PosCustomerTerminal() {
 
   const term = directorySearch.trim().toLowerCase();
   const visibleCustomers = customers.filter((customer) =>
-    !term || [customer.customerName, customer.phone, customer.email]
+    !term || [customer.customerId, customer.customerName, customer.phone, customer.email]
       .some((value) => String(value || "").toLowerCase().includes(term))
+  ).sort((a, b) => {
+    const { key, direction } = customerSort;
+    const numericKeys = new Set(["onlineOrders", "inStoreSales", "totalSpent", "pendingBalance"]);
+    let comparison;
+    if (numericKeys.has(key)) {
+      comparison = Number(a?.[key] || 0) - Number(b?.[key] || 0);
+    } else {
+      const left = key === "channel" ? String(a?.[key] || "").toUpperCase() : String(a?.[key] || "");
+      const right = key === "channel" ? String(b?.[key] || "").toUpperCase() : String(b?.[key] || "");
+      comparison = left.localeCompare(right, "en", { numeric: true, sensitivity: "base" });
+    }
+    return comparison * (direction === "asc" ? 1 : -1);
+  });
+  const toggleCustomerSort = (key) => setCustomerSort((current) => ({
+    key,
+    direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+  }));
+  const customerSortHeader = (label, key) => (
+    <th aria-sort={customerSort.key === key ? (customerSort.direction === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="pos-customer-sort-button" onClick={() => toggleCustomerSort(key)}
+        aria-label={`Sort by ${label} ${customerSort.key === key && customerSort.direction === "asc" ? "descending" : "ascending"}`}>
+        {label}<ArrowUpDown size={13} /><span className="pos-customer-sort-direction">{customerSort.key === key ? (customerSort.direction === "asc" ? "↑" : "↓") : ""}</span>
+      </button>
+    </th>
   );
 
   const formatDate = (value) => value
@@ -663,7 +688,7 @@ function PosCustomerTerminal() {
         ) : (
           <div className="pos-history-table-wrap">
             <table className="pos-history-table pos-customer-directory-table">
-              <thead><tr><th>Customer ID</th><th>Customer</th><th>Phone</th><th>Purchase mode</th><th>Online orders</th><th>POS sales</th><th>Total spent</th><th>Pending balance</th><th>Action</th></tr></thead>
+              <thead><tr>{customerSortHeader("Customer ID", "customerId")}{customerSortHeader("Customer", "customerName")}{customerSortHeader("Phone", "phone")}{customerSortHeader("Purchase mode", "channel")}{customerSortHeader("Online orders", "onlineOrders")}{customerSortHeader("POS sales", "inStoreSales")}{customerSortHeader("Total spent", "totalSpent")}{customerSortHeader("Pending balance", "pendingBalance")}<th>Action</th></tr></thead>
               <tbody>{visibleCustomers.map((customer) => {
                 const mode = String(customer.channel || "").toUpperCase();
                 const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
