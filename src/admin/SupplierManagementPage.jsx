@@ -127,16 +127,31 @@ function SupplierManagementPage({ api, onNotice }) {
   const loadProducts = useCallback(async (page, searchTerm) => {
     setProductsLoading(true);
     try {
-      const query = new URLSearchParams({ page: String(page), size: "50", activeOnly: "true" });
-      if (searchTerm) query.set("search", searchTerm);
-      const data = await api.getJson(
-        API_BASE_URL + "/admin/products?" + query.toString(),
+      const fetchPage = async (pageNumber) => api.getJson(
+        API_BASE_URL + "/admin/products?page=" + pageNumber + "&size=100&activeOnly=true",
         "Unable to load the product catalogue"
       );
-      const content = Array.isArray(data?.content) ? data.content : [];
+      const data = await fetchPage(page);
+      let content = Array.isArray(data?.content) ? data.content : [];
+      if (searchTerm) {
+        const allProducts = [...content];
+        const totalPages = Number(data?.totalPages || 0);
+        for (let pageNumber = 1; pageNumber < totalPages; pageNumber += 1) {
+          const nextPage = await fetchPage(pageNumber);
+          if (Array.isArray(nextPage?.content)) allProducts.push(...nextPage.content);
+        }
+        const term = searchTerm.trim().toLowerCase();
+        content = allProducts.filter((product) =>
+          [titleOf(product), product.name, product.category, product.gender, product.id]
+            .filter(Boolean).join(" ").toLowerCase().includes(term)
+        );
+        setProductPageInfo({ totalPages: 1, last: true });
+        setProductPage(0);
+      } else {
+        setProductPageInfo({ totalPages: Number(data?.totalPages || 0), last: Boolean(data?.last ?? true) });
+        setProductPage(page);
+      }
       setProducts(content.filter((product) => product.active !== false && product.archivedAt == null));
-      setProductPageInfo({ totalPages: Number(data?.totalPages || 0), last: Boolean(data?.last ?? true) });
-      setProductPage(page);
     } catch (error) {
       setPageError(error.message || "Unable to load the product catalogue.");
     } finally {
