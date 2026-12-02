@@ -4524,3 +4524,205 @@
     padding: 5px 7px !important;
   }
 }
+
+
+/* Current Bill action buttons */
+.pos-app .pos-bill-heading-actions .pos-clear-all-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px !important;
+  border: 1px solid #f1c8cd !important;
+  border-radius: 9px !important;
+  background: #fff7f7 !important;
+  color: #b42332 !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  letter-spacing: .01em;
+  text-decoration: none;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.pos-app .pos-bill-heading-actions .pos-clear-all-button:hover:not(:disabled) {
+  border-color: #e6a4ab !important;
+  background: #ffeded !important;
+  color: #941d2a !important;
+}
+.pos-app .pos-bill-heading-actions .pos-clear-all-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.pos-app .pos-cart-panel .pos-cart-power-row .pos-power-action-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 9px !important;
+  background: #030613 !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: .015em;
+  text-decoration: none;
+  box-shadow: 0 2px 5px rgba(3,6,19,.12);
+  transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.pos-app .pos-cart-panel .pos-cart-power-row .pos-power-action-button:hover:not(:disabled) {
+  border-color: #24345a !important;
+  background: #17213d !important;
+  color: #fff !important;
+  box-shadow: 0 4px 10px rgba(3,6,19,.18);
+  transform: translateY(-1px);
+}
+.pos-app .pos-cart-panel .pos-cart-power-row .pos-power-action-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-cart-power-row .pos-power-action-button {
+  min-height: 38px;
+  padding: 0 16px !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-modal {
+  border: 1px solid #dbe2ec !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 28px 90px rgba(3,6,19,.32) !important;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-toolbar {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0f5;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-toolbar h2 {
+  color: #030613 !important;
+  font-size: 22px !important;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.pos-app .pos-power-modal-backdrop .pos-eyebrow {
+  color: #64748b !important;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-steps {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px;
+  border: 1px solid #e7ebf1;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-steps span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: center;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-steps span.active {
+  background: #030613;
+  color: #fff;
+  box-shadow: 0 2px 5px rgba(3,6,19,.14);
+}
+.pos-app .pos-power-modal-backdrop .pos-power-step-panel {
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #e8edf3;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-type select,
+.pos-app .pos-power-modal-backdrop .pos-power-eye-card select,
+.pos-app .pos-power-modal-backdrop .pos-power-eye-card input,
+.pos-app .pos-power-modal-backdrop .pos-coating-row input {
+  min-height: 40px;
+  border: 1px solid #d7dee8 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #111827 !important;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-type select:focus,
+.pos-app .pos-power-modal-backdrop .pos-power-eye-card :is(select,input):focus,
+.pos-app .pos-power-modal-backdrop .pos-coating-row input:focus {
+  border-color: #64748b !important;
+  box-shadow: 0 0 0 3px rgba(100,116,139,.14);
+}
+.pos-app .pos-power-modal-backdrop .pos-coating-row {
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #fff;
+}
+.pos-app .pos-power-modal-backdrop .pos-coating-row label {
+  gap: 7px;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 750;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-price-breakdown {
+  padding: 13px 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+.pos-app .pos-power-modal-backdrop .pos-power-price-breakdown .grand {
+  color: #030613;
+  font-size: 14px;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #edf0f5;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-actions .pos-button {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 750;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-actions .pos-button.primary {
+  border: 1px solid #030613;
+  background: #030613;
+  color: #fff;
+}
+.pos-app .pos-power-modal-backdrop .pos-modal-actions .pos-button.primary:hover:not(:disabled) {
+  background: #17213d;
+}
+@media (max-width: 640px) {
+  .pos-app .pos-power-modal-backdrop .pos-power-steps {
+    gap: 4px;
+    padding: 6px;
+  }
+  .pos-app .pos-power-modal-backdrop .pos-power-steps span {
+    padding: 4px;
+    font-size: 9px;
+  }
+  .pos-app .pos-power-modal-backdrop .pos-coating-row {
+    gap: 8px;
+  }
+  .pos-app .pos-power-modal-backdrop .pos-modal-actions {
+    flex-wrap: wrap;
+  }
+  .pos-app .pos-power-modal-backdrop .pos-modal-actions .pos-button {
+    flex: 1 1 auto;
+  }
+}
