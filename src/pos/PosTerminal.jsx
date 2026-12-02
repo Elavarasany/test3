@@ -477,7 +477,7 @@ function PosCustomerTerminal() {
   const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [history, setHistory] = useState({ online: [], offline: [] });
-  const [historyTab, setHistoryTab] = useState("online");
+  const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
@@ -509,7 +509,7 @@ function PosCustomerTerminal() {
   const openCustomerDetails = async (customer) => {
     setSelectedCustomer(customer);
     setHistory({ online: [], offline: [] });
-    setHistoryTab("online");
+    setHistoryTab("offline");
     setHistoryError("");
     setPrescriptionError("");
     setHistoryLoading(true);
