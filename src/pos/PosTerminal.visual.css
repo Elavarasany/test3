@@ -5905,3 +5905,50 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Compact reward controls in the expanded Current Bill view. */
+.pos-app .pos-cart-panel.is-expanded .pos-reward-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-reward-group {
+  padding: 7px 9px !important;
+  border-radius: 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-reward-heading {
+  align-items: center !important;
+  gap: 5px !important;
+  margin-bottom: 5px !important;
+  line-height: 1.25 !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-reward-heading strong { font-size: 11px !important; }
+.pos-app .pos-cart-panel.is-expanded .pos-reward-heading span { font-size: 10px !important; }
+.pos-app .pos-cart-panel.is-expanded .pos-reward-group .pos-quick-values { gap: 5px !important; }
+.pos-app .pos-cart-panel.is-expanded .pos-reward-group .pos-quick-values button {
+  min-width: 42px !important;
+  min-height: 27px !important;
+  padding: 3px 7px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-reward-group .pos-quick-values .pos-reward-reset {
+  margin-left: auto !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-wallet-use-group {
+  grid-column: 1 / -1 !important;
+  padding: 7px 9px !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-wallet-toggle {
+  gap: 7px !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-wallet-toggle input {
+  width: 14px !important;
+  height: 14px !important;
+  flex: 0 0 auto !important;
+}
+.pos-app .pos-cart-panel.is-expanded .pos-reward-group small {
+  margin-top: 3px !important;
+  font-size: 9px !important;
+}
