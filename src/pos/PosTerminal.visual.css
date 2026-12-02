@@ -5357,3 +5357,40 @@
     padding: 0 !important;
   }
 }
+
+
+/* POS cart feedback: viewport-level toast, independent of page layout. */
+.pos-cart-toast {
+  position: fixed;
+  z-index: 100000;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min( calc(100vw - 32px), 440px );
+  padding: 13px 18px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: #166534;
+  color: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .24);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: pos-cart-toast-in .2s ease-out both, pos-cart-toast-out .3s ease-in 1.9s both;
+}
+.pos-cart-toast svg { flex: 0 0 auto; color: #bbf7d0; }
+@keyframes pos-cart-toast-in {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes pos-cart-toast-out {
+  to { opacity: 0; transform: translate(-50%, -8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pos-cart-toast { animation: none; }
+}
