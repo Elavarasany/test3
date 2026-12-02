@@ -4259,6 +4259,29 @@ export default function PosTerminal() {
     }
   }, [grandTotal, payments.length]);
 
+  useEffect(() => {
+    const digits = customerPhone.replace(/[^0-9]/g, "");
+    if (digits.length < 10) {
+      setWalletBalance(0);
+      setUseWalletBalance(false);
+      return;
+    }
+    let active = true;
+    setWalletBalanceLoading(true);
+    apiRequest("/admin/pos/customers/wallet?phone=" + encodeURIComponent(customerPhone))
+      .then((result) => {
+        if (!active) return;
+        setWalletBalance(Math.max(0, Number(result?.walletBalance || 0)));
+      })
+      .catch(() => {
+        if (active) setWalletBalance(0);
+      })
+      .finally(() => {
+        if (active) setWalletBalanceLoading(false);
+      });
+    return () => { active = false; };
+  }, [customerPhone]);
+
   const addToCart = (product, variant) => {
     if (!product || product.active === false || product.archivedAt != null ||
         !variant || variant.availableQuantity <= 0) return;
@@ -5042,7 +5065,9 @@ export default function PosTerminal() {
               <div className="pos-bill-right-section">
               <div className="pos-totals">
                 <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
-                <div><span>Discount</span><strong className="discount-value">− {money(discountValue)}</strong></div>
+                <div><span>Discount ({discountPercent}%)</span><strong className="discount-value">− {money(discountValue)}</strong></div>
+                {walletCreditAmount > 0 && <div><span>Wallet credit to earn ({walletCreditPercent}%)</span><strong>+ {money(walletCreditAmount)}</strong></div>}
+                {walletRedeemAmount > 0 && <div><span>Wallet applied</span><strong>− {money(walletRedeemAmount)}</strong></div>}
                 <div className="pos-grand-total"><span>Amount due</span><strong>{money(grandTotal)}</strong></div>
               </div>
 
