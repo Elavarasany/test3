@@ -775,6 +775,45 @@ function ProductImage({ src, name }) {
 function ReceiptView({ sale, onClose }) {
   if (!sale) return null;
   const print = () => window.print();
+  const formatInvoiceEye = (eye, mode) => {
+    if (!eye || typeof eye !== "object") return "";
+    const fields = mode === "contact"
+      ? [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["Boxes", "boxes"]]
+      : [["SPH", "sph"], ["CYL", "cyl"], ["AXIS", "axis"], ["ADD", "add"]];
+    return fields.filter(([, key]) => eye[key] !== undefined && eye[key] !== null && eye[key] !== "")
+      .map(([label, key]) => label + ": " + eye[key]).join(" · ");
+  };
+  const renderInvoicePower = (item) => {
+    const prescription = item.prescription || null;
+    const mode = String(prescription?.mode || "").toLowerCase();
+    const coatings = Array.isArray(prescription?.coatings) ? prescription.coatings : [];
+    const powerType = item.prescriptionType || (mode === "contact" ? "Contact Lens" : "");
+    const isOptical = Boolean(powerType || mode === "contact" || coatings.length);
+    if (!isOptical) return null;
+    return (
+      <div className="pos-receipt-power-details">
+        <strong>Power details{powerType ? " · " + powerType : ""}</strong>
+        {mode === "image" ? (
+          <small>Prescription: {prescription.imageName || "Uploaded prescription"}</small>
+        ) : mode === "manual" || mode === "contact" ? (
+          <div className="pos-receipt-power-eyes">
+            {prescription.right && <small><b>Right (OD):</b> {formatInvoiceEye(prescription.right, mode) || "—"}</small>}
+            {prescription.left && <small><b>Left (OS):</b> {formatInvoiceEye(prescription.left, mode) || "—"}</small>}
+          </div>
+        ) : mode === "none" && powerType !== "Frame Only" ? (
+          <small>Prescription details not recorded</small>
+        ) : null}
+        {coatings.length > 0 && (
+          <div className="pos-receipt-coatings">
+            <small><b>Lens coatings</b></small>
+            {coatings.map((coating, index) => (
+              <small key={index}>{coating.type} · {coating.brand} — {money(coating.price)}</small>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
@@ -801,7 +840,7 @@ function ReceiptView({ sale, onClose }) {
             <tbody>{(sale.items || []).map((item, index) => (
               <tr key={`${item.variantId}-${index}`}>
                 <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small>
-                  {item.prescription?.coatings?.length > 0 && <small>{item.prescription.coatings.map(row => row.type + " · " + row.brand + " (" + money(row.price) + ")").join(" | ")}</small>}
+                  {renderInvoicePower(item)}
                 </td>
                 <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
               </tr>
@@ -836,7 +875,6 @@ function ReceiptView({ sale, onClose }) {
     </div>
   );
 }
-
 
 
 function ProcurementHistory({ purchaseOrderId }) {
