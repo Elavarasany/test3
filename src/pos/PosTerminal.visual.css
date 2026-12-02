@@ -5091,3 +5091,7 @@
   border-radius: 7px;
   background: #fff1f2;
 }
+
+
+/* Stable mobile-linked customer identifier */
+.pos-customer-id { color: #1e40af; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .035em; white-space: nowrap; }
