@@ -874,6 +874,8 @@ function ReceiptView({ sale, onClose }) {
           <div className="pos-receipt-totals">
             <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
             <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
+            {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
+            {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
             <div className="grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
             <div><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
             {Number(sale.balanceDue || 0) > 0 && <div className="grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
@@ -4377,8 +4379,8 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
-      if (paymentTotal <= 0) {
-        setError("Enter the amount the customer is paying now."); return;
+      if (paymentTotal <= 0 && grandTotal > 0) {
+        setError("Enter the amount the customer is paying now, or apply an available wallet balance."); return;
       }
       if (paymentTotal - grandTotal > 0.001) {
         setError("Collected payment cannot exceed the grand total."); return;
@@ -5102,7 +5104,7 @@ export default function PosTerminal() {
               </div>
               </div>
 
-              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || paymentTotal <= 0 || paymentTotal - grandTotal > 0.001}>
+              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || (paymentTotal <= 0 && grandTotal > 0) || paymentTotal - grandTotal > 0.001}>
                 {checkoutLoading ? <><RefreshCw className="pos-spin" size={18} /> Processing sale…</> : retryPending ? <><RefreshCw size={18} /> Retry same checkout · {money(pendingPayload ? pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : grandTotal)}</> : <><Receipt size={18} /> Complete sale · {money(grandTotal)}</>}
               </button>
               {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened above.</p>}
