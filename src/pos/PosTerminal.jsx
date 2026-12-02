@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
@@ -864,14 +864,22 @@ function ReceiptView({ sale, onClose }) {
           </div>
           <table className="pos-receipt-table">
             <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
-            <tbody>{(sale.items || []).map((item, index) => (
-              <tr key={`${item.variantId}-${index}`}>
-                <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small>
-                  {renderInvoicePower(item)}
-                </td>
-                <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
-              </tr>
-            ))}</tbody>
+            <tbody>{(sale.items || []).map((item, index) => {
+              const powerDetails = renderInvoicePower(item);
+              return (
+                <Fragment key={`${item.variantId}-${index}`}>
+                  <tr>
+                    <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small></td>
+                    <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
+                  </tr>
+                  {powerDetails && (
+                    <tr className="pos-receipt-power-row">
+                      <td colSpan={4}>{powerDetails}</td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}</tbody>
           </table>
           <div className="pos-receipt-totals">
             <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
