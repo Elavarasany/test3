@@ -34,7 +34,6 @@ import {
   History,
   Landmark,
   ShieldAlert,
-  Truck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "./Admin.css";
