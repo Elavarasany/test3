@@ -661,7 +661,7 @@ function PosCustomerTerminal() {
         )}
       </div>
       {selectedCustomer && (
-        <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+        <div className="pos-modal-backdrop pos-customer-details-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setSelectedCustomer(null);
         }}>
           <section className="pos-procurement-modal pos-customer-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
