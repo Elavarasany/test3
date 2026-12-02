@@ -38,7 +38,6 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "./Admin.css";
-import SupplierManagementPage from "./SupplierManagementPage";
 import { API_BASE_URL } from "../config/api";
 
 /* =========================
@@ -107,12 +106,6 @@ const MENU_SECTIONS = [
     label: "OFFLINE STORE",
     items: [
       { name: "POS Terminal", icon: Store },
-    ],
-  },
-  {
-    label: "PROCUREMENT",
-    items: [
-      { name: "Supplier Management", icon: Truck },
     ],
   },
 ];
@@ -6589,8 +6582,6 @@ export default function AdminDashboard() {
             onNotice={setNotice}
           />
         );
-      case "Supplier Management":
-        return <SupplierManagementPage api={api} onNotice={setNotice} onProductCreated={() => loadList("products", 0, false)} />;
       case "Payment Settlements":
         return isAdmin ? <SettlementReconciliationPage api={api} /> : null;
       case "Payment Disputes":
