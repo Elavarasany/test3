@@ -6404,3 +6404,23 @@
   .admin-store-choice-icon { flex-basis: 46px; width: 46px; height: 46px; }
   .admin-store-choice-copy strong { font-size: 17px; }
 }
+
+
+/* Three distinct admin workspace choices */
+.admin-store-choice-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 1180px);
+  margin-inline: auto;
+}
+.admin-store-choice-grid.single { grid-template-columns: minmax(0, 480px); }
+.admin-store-choice.administration .admin-store-choice-icon {
+  background: #eeeaf7;
+  color: #66518f;
+}
+.admin-store-choice.administration:hover { border-color: #9b8ac0; }
+@media (max-width: 900px) {
+  .admin-store-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .admin-store-choice-grid { grid-template-columns: minmax(0, 1fr); }
+}
