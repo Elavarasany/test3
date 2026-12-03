@@ -686,3 +686,33 @@
   }
   .supplier-new-product-panel form > footer button { flex: 1 1 0; }
 }
+
+/* Supplier product-picker action buttons: consistent NMK navy treatment. */
+.supplier-picker-panel .supplier-picker-search > button,
+.supplier-picker-panel > footer > div > button {
+  border: 1px solid #0b1f3a;
+  background: #0b1f3a;
+  color: #f8fafc;
+  font-weight: 650;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.supplier-picker-panel .supplier-picker-search > button:hover:not(:disabled),
+.supplier-picker-panel > footer > div > button:hover:not(:disabled) {
+  border-color: #18385e;
+  background: #18385e;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(11, 31, 58, .16);
+}
+.supplier-picker-panel .supplier-picker-search > button:focus-visible,
+.supplier-picker-panel > footer > div > button:focus-visible {
+  outline: 2px solid #c5a46d;
+  outline-offset: 2px;
+}
+.supplier-picker-panel .supplier-picker-search > button:disabled,
+.supplier-picker-panel > footer > div > button:disabled {
+  border-color: #64748b;
+  background: #64748b;
+  color: #f1f5f9;
+  opacity: .65;
+  cursor: not-allowed;
+}
