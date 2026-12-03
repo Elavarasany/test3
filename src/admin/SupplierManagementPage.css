@@ -1305,3 +1305,25 @@
     padding: 0 5px !important;
   }
 }
+
+
+/* Ensure the supplier picker backdrop uses the complete viewport, not the
+   padded supplier content subsection, while keeping the dialog centered. */
+.supplier-management-page .supplier-picker-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.supplier-management-page .supplier-picker-panel {
+  margin: auto !important;
+  flex: 0 1 860px;
+  max-width: calc(100vw - 48px) !important;
+}
