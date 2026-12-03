@@ -389,44 +389,63 @@
   .supplier-picker-panel > footer button { min-width: 0; padding: 0 5px; }
 }
 
-/* Supplier create-product modal — explicit button colors, isolated from global button resets */
-.supplier-new-product-panel form > footer .admin-primary-button,
-.supplier-new-product-panel form > footer button[type="submit"] {
-  border: 1px solid #2457c5 !important;
-  background: #2563eb !important;
-  color: #fff !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
+/* Supplier create-product modal buttons — follow the NMK navy / warm-gold theme */
+.supplier-new-product-panel form > footer .admin-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 17px;
+  border: 1px solid var(--navy, #0b1f3a);
+  border-radius: 8px;
+  background: var(--navy, #0b1f3a);
+  color: #fff;
+  font-weight: 650;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
 }
-.supplier-new-product-panel form > footer .admin-primary-button:hover,
-.supplier-new-product-panel form > footer button[type="submit"]:hover {
-  border-color: #1d4ed8 !important;
-  background: #1d4ed8 !important;
-  color: #fff !important;
+.supplier-new-product-panel form > footer .admin-primary-button:hover:not(:disabled) {
+  border-color: var(--gold-hover, #b38b4e);
+  background: var(--gold, #c5a46d);
+  color: var(--navy, #0b1f3a);
+  box-shadow: 0 2px 8px rgba(11, 31, 58, .12);
 }
-.supplier-new-product-panel form > footer .admin-secondary-button,
-.supplier-new-product-panel form > footer button[type="button"] {
-  border: 1px solid #cbd5e1 !important;
-  background: #f1f5f9 !important;
-  color: #334155 !important;
+.supplier-new-product-panel form > footer .admin-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--admin-border, #dce2ea);
+  border-radius: 8px;
+  background: var(--admin-surface, #f8f7f4);
+  color: var(--admin-text, var(--navy, #0b1f3a));
+  font-weight: 600;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
-.supplier-new-product-panel form > footer .admin-secondary-button:hover,
-.supplier-new-product-panel form > footer button[type="button"]:hover {
-  border-color: #94a3b8 !important;
-  background: #e2e8f0 !important;
-  color: #1e293b !important;
+.supplier-new-product-panel form > footer .admin-secondary-button:hover:not(:disabled) {
+  border-color: var(--gold, #c5a46d);
+  background: #f8f3e9;
+  color: var(--navy, #0b1f3a);
 }
 .supplier-new-product-panel form > footer button:disabled {
-  border-color: #cbd5e1 !important;
-  background: #e2e8f0 !important;
-  color: #64748b !important;
-  opacity: .8;
+  border-color: var(--admin-border, #e8edf3);
+  background: var(--admin-surface, #f4f7fb);
+  color: var(--admin-muted, #5f6b7a);
+  opacity: .7;
   cursor: not-allowed;
 }
-.supplier-new-product-panel header > button {
-  background: #f1f5f9 !important;
-  color: #475569 !important;
+.supplier-new-product-panel > header > button {
+  border: 1px solid var(--admin-border, #e8edf3);
+  background: var(--surface-icon, #f8f3e9);
+  color: var(--gold-deep, #8a6a36);
 }
-.supplier-new-product-panel header > button:hover {
-  background: #e2e8f0 !important;
-  color: #1e293b !important;
+.supplier-new-product-panel > header > button:hover {
+  border-color: var(--gold, #c5a46d);
+  background: var(--gold, #c5a46d);
+  color: var(--navy, #0b1f3a);
+}
+.supplier-new-product-panel form > footer button:focus-visible,
+.supplier-new-product-panel > header > button:focus-visible {
+  outline: 2px solid var(--focus, #8a6530);
+  outline-offset: 2px;
 }
