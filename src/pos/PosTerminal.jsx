@@ -3137,7 +3137,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </form>
           </div>
         </section>
-      </div>, document.body)}}
+      </div>, document.body)}
       {purchaseOrderSubmitTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
         if (event.target === event.currentTarget) closePurchaseOrderSubmit();
       }}>
