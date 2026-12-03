@@ -716,3 +716,35 @@
   opacity: .65;
   cursor: not-allowed;
 }
+
+/* Select Products picker: edge-to-edge full-screen workspace. */
+.supplier-picker-overlay {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+}
+.supplier-picker-panel {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (max-width: 680px) {
+  .supplier-picker-overlay { padding: 0; }
+  .supplier-picker-panel {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    min-height: 0;
+    border-radius: 0;
+  }
+}
