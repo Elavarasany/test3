@@ -2411,3 +2411,10 @@
     width: 100%;
   }
 }
+
+.pos-customer-date-range { display:flex; align-items:center; gap:7px; }
+.pos-customer-date-range label { display:flex; align-items:center; gap:5px; color:#64748b; font-size:10px; font-weight:750; white-space:nowrap; }
+.pos-customer-date-range input { width:132px; min-width:0; min-height:40px; padding:0 7px; border:1px solid #dce3ec; border-radius:8px; background:#fff; color:#24364d; font-size:11px; }
+.pos-customer-date-range .pos-button { min-height:36px; padding:0 8px; font-size:10px; }
+@media (max-width:1100px) { .pos-customer-directory-filters { flex-wrap:wrap; justify-content:flex-start; } .pos-customer-date-range { flex-wrap:wrap; } }
+@media (max-width:760px) { .pos-customer-date-range { width:100%; } .pos-customer-date-range label { flex:1 1 140px; } .pos-customer-date-range input { width:100%; } }
