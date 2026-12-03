@@ -49,7 +49,7 @@ export default function AdminLogin() {
             sessionStorage.setItem("adminUsername", data.username);
             sessionStorage.setItem("adminRole", role);
 
-            navigate(role === "ADMIN" ? "/admin/dashboard" : "/admin/pos");
+            navigate("/admin/select-store", { replace: true });
 
         } catch (err) {
             setError(err.message || "Unable to connect to server");
