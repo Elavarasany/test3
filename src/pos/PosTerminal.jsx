@@ -501,6 +501,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
 
 function PosCustomerTerminal() {
   const [directorySearch, setDirectorySearch] = useState("");
+  const [customerPeriod, setCustomerPeriod] = useState("ALL");
   const [customerSort, setCustomerSort] = useState({ key: "customerName", direction: "asc" });
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -514,11 +515,11 @@ function PosCustomerTerminal() {
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
   const [prescriptionError, setPrescriptionError] = useState("");
 
-  const loadCustomers = async (page = 0, append = false) => {
+  const loadCustomers = async (page = 0, append = false, period = customerPeriod) => {
     setLoading(true);
     setError("");
     try {
-      const data = await apiRequest("/admin/pos/customers?page=" + page + "&size=100");
+      const data = await apiRequest("/admin/pos/customers?page=" + page + "&size=100&period=" + encodeURIComponent(period));
       const rows = Array.isArray(data?.content) ? data.content : [];
       setCustomers((previous) => append
         ? [...previous, ...rows.filter((row) => !previous.some((existing) => existing.id === row.id))]
@@ -675,8 +676,21 @@ function PosCustomerTerminal() {
       <div className="pos-customer-directory">
         <div className="pos-panel-heading">
           <div><h3>All customers</h3><p>{customers.length} loaded of {pageInfo.totalElements} · Online and in-store</p></div>
-          <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
-            value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
+          <div className="pos-customer-directory-filters">
+            <select aria-label="Filter customers by purchase period" value={customerPeriod}
+              onChange={(event) => {
+                const nextPeriod = event.target.value;
+                setCustomerPeriod(nextPeriod);
+                loadCustomers(0, false, nextPeriod);
+              }}>
+              <option value="ALL">All Time</option>
+              <option value="MONTH">Last 1 Month</option>
+              <option value="6MONTHS">Last 6 Months</option>
+              <option value="YEAR">Last 1 Year</option>
+            </select>
+            <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
+              value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
+          </div>
         </div>
         {loading && customers.length === 0 ? (
           <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading customers…</span></div>
