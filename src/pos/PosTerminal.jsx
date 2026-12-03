@@ -3107,11 +3107,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             
             <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving}>Cancel</button><button type="submit" className="pos-button primary" disabled={productEditSaving || !productEditForm.category || !productEditForm.gender || !productEditForm.price || (productEditStockVariantId && (!productEditVariantForm.size || !productEditVariantForm.color.trim()))}>{productEditSaving ? "Saving…" : "Save changes"}</button></div>
           </form>
-          <div className="pos-inventory-form" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pos-border, #ddd)" }}>
-            <h3>Adjust variant stock</h3>
+          <section className="pos-product-edit-stock-card" aria-labelledby="pos-edit-stock-title">
+            <div className="pos-product-edit-stock-heading"><span className="pos-eyebrow">INVENTORY CONTROL</span><h3 id="pos-edit-stock-title">Adjust variant stock</h3></div>
             <p>Stock changes are recorded as inventory adjustments. Enter a positive quantity to add stock or a negative quantity to remove stock. A staff password is required for every adjustment.</p>
             {stockCountActive && <p className="pos-return-warning">Stock editing is locked while a physical stock count is active.</p>}
-            <form onSubmit={adjustProductEditStock}>
+            <form className="pos-product-edit-stock-form" onSubmit={adjustProductEditStock}>
               <div className="pos-inventory-fields">
                 <label>Variant
                   <select value={productEditStockVariantId} onChange={(event) => setProductEditStockVariantId(event.target.value)} disabled={productEditStockSaving || productEditVariantsLoading || stockCountActive} required>
