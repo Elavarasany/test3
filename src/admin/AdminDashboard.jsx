@@ -87,9 +87,11 @@ const MARKETING_MODAL = {
 
 // Operational navigation is split by sales channel. Products is the shared
 // catalogue used by both the online storefront and the in-store POS.
+// The Online Store workspace contains only website operations.
+// Offline POS is entered from the store-selection screen, not mixed into this menu.
 const MENU_SECTIONS = [
   {
-    label: "ONLINE STORE",
+    label: "ONLINE STORE — NMK",
     items: [
       { name: "Dashboard", icon: LayoutDashboard },
       { name: "Products", label: "Products & Catalogue", icon: Package },
@@ -99,20 +101,14 @@ const MENU_SECTIONS = [
       { name: "Marketing", icon: Megaphone },
       { name: "Payment Settlements", icon: Landmark, adminOnly: true },
       { name: "Payment Disputes", icon: ShieldAlert, adminOnly: true },
-    ],
-  },
-  {
-    label: "OFFLINE STORE",
-    items: [
-      { name: "POS Terminal", icon: Store },
+      { name: "Settings", icon: Settings },
     ],
   },
 ];
 
 const ADMIN_MENU_ITEMS = [
   { name: "Staff", icon: ShieldCheck, adminOnly: true },
-  { name: "Audit Log", icon: History, adminOnly: true },
-  { name: "Settings", icon: Settings },
+  { name: "Audit Log", label: "Audit Logs", icon: History, adminOnly: true },
 ];
 
 const ORDER_STATUSES = [
@@ -6691,12 +6687,6 @@ export default function AdminDashboard() {
                           className={`admin-nav-item ${isActive ? "active" : ""}`}
                           aria-current={isActive ? "page" : undefined}
                           onClick={() => {
-                            if (item.name === "POS Terminal") {
-                              setActivePage(item.name);
-                              setSidebarOpen(false);
-                              navigate("/admin/pos");
-                              return;
-                            }
                             navigateTo(item.name);
                           }}
                         >
@@ -6751,10 +6741,18 @@ export default function AdminDashboard() {
                 <Menu size={23} aria-hidden="true" />
               </button>
 
-              <div>
+              <div className="admin-topbar-title">
                 <h2>{activePage}</h2>
-                <p>Welcome back, {username}</p>
+                <p>Online Store · NMK</p>
               </div>
+              <button
+                type="button"
+                className="admin-secondary-button admin-switch-store-button"
+                onClick={() => navigate("/admin/select-store")}
+              >
+                <Store size={16} aria-hidden="true" />
+                <span>Switch Store</span>
+              </button>
 
               <div className="admin-profile">
                 <div className="admin-avatar" aria-hidden="true">
