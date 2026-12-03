@@ -2438,8 +2438,9 @@ const handleProductCsvImport = async (e) => {
           subtitle="Enter your product information below."
           onClose={closeModal}
           closable={!saving}
+          panelClass={`admin-product-modal ${modal.mode === "edit" ? "admin-product-edit-modal" : "admin-product-create-modal"}`}
         >
-          <form onSubmit={handleSubmit}>
+          <form className={modal.mode === "edit" ? "admin-product-edit-form" : "admin-product-create-form"} onSubmit={handleSubmit}>
             {modal.mode === "edit" ? (
               <div className="admin-form-grid">
                 <section className="admin-form-group admin-form-full" aria-labelledby="product-details-title">
