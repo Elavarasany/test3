@@ -5952,3 +5952,97 @@
   margin-top: 3px !important;
   font-size: 9px !important;
 }
+
+/* POS Product Management edit modal: full-workspace overlay and centered responsive editor. */
+.pos-modal-backdrop:has(.pos-product-edit-workspace) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  padding: clamp(12px, 2.5vw, 32px) !important;
+  overflow: auto !important;
+  background: rgba(8, 18, 34, .60) !important;
+  -webkit-backdrop-filter: blur(9px) !important;
+  backdrop-filter: blur(9px) !important;
+}
+.pos-modal-backdrop:has(.pos-product-edit-workspace) .pos-procurement-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(1120px, 100%) !important;
+  max-width: 1120px !important;
+  height: min(900px, calc(100dvh - 48px)) !important;
+  max-height: calc(100dvh - 48px) !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid #e3e8ef !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 28px 90px rgba(3, 12, 25, .34) !important;
+}
+.pos-product-edit-workspace > .pos-modal-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 19px 26px 15px;
+  border-bottom: 1px solid #e8edf3;
+  background: #fff;
+}
+.pos-product-edit-workspace > p,
+.pos-product-edit-workspace > form,
+.pos-product-edit-workspace > .pos-inventory-form {
+  margin-left: 26px !important;
+  margin-right: 26px !important;
+}
+.pos-product-edit-workspace > p { margin-top: 15px !important; }
+.pos-product-edit-workspace > form {
+  min-height: 0;
+  padding-bottom: 8px;
+}
+.pos-product-edit-workspace > .pos-inventory-form {
+  margin-top: 14px !important;
+  margin-bottom: 24px !important;
+  padding-top: 18px;
+  border-top: 1px solid #e8edf3;
+}
+.pos-product-edit-workspace .pos-modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 16px -26px 0 !important;
+  padding: 13px 26px !important;
+  border-top: 1px solid #e8edf3;
+  background: rgba(255,255,255,.98);
+}
+@media (max-width: 700px) {
+  .pos-modal-backdrop:has(.pos-product-edit-workspace) { padding: 0 !important; }
+  .pos-modal-backdrop:has(.pos-product-edit-workspace) .pos-procurement-modal {
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .pos-product-edit-workspace > .pos-modal-toolbar { padding: 14px 15px 12px; }
+  .pos-product-edit-workspace > p,
+  .pos-product-edit-workspace > form,
+  .pos-product-edit-workspace > .pos-inventory-form {
+    margin-left: 15px !important;
+    margin-right: 15px !important;
+  }
+  .pos-product-edit-workspace .pos-inventory-fields { grid-template-columns: minmax(0, 1fr); }
+  .pos-product-edit-workspace .pos-modal-actions {
+    margin-left: -15px !important;
+    margin-right: -15px !important;
+    padding: 11px 15px !important;
+  }
+}
