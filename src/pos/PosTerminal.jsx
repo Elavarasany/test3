@@ -502,8 +502,6 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
 function PosCustomerTerminal() {
   const [directorySearch, setDirectorySearch] = useState("");
   const [customerPeriod, setCustomerPeriod] = useState("ALL");
-  const [customerDateFrom, setCustomerDateFrom] = useState("");
-  const [customerDateTo, setCustomerDateTo] = useState("");
   const [customerSort, setCustomerSort] = useState({ key: "customerName", direction: "asc" });
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -517,12 +515,11 @@ function PosCustomerTerminal() {
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
   const [prescriptionError, setPrescriptionError] = useState("");
 
-  const loadCustomers = async (page = 0, append = false, period = customerPeriod, dateFrom = customerDateFrom, dateTo = customerDateTo) => {
+  const loadCustomers = async (page = 0, append = false, period = customerPeriod) => {
     setLoading(true);
     setError("");
     try {
-      const dateQuery = dateFrom && dateTo ? "&dateFrom=" + encodeURIComponent(dateFrom) + "&dateTo=" + encodeURIComponent(dateTo) : "";
-      const data = await apiRequest("/admin/pos/customers?page=" + page + "&size=100&period=" + encodeURIComponent(dateFrom && dateTo ? "ALL" : period) + dateQuery);
+      const data = await apiRequest("/admin/pos/customers?page=" + page + "&size=100&period=" + encodeURIComponent(period));
       const rows = Array.isArray(data?.content) ? data.content : [];
       setCustomers((previous) => append
         ? [...previous, ...rows.filter((row) => !previous.some((existing) => existing.id === row.id))]
@@ -687,18 +684,11 @@ function PosCustomerTerminal() {
                 loadCustomers(0, false, nextPeriod);
               }}>
               <option value="ALL">All Time</option>
+              <option value="WEEK">Last Week (7 Days)</option>
               <option value="MONTH">Last 1 Month</option>
               <option value="6MONTHS">Last 6 Months</option>
               <option value="YEAR">Last 1 Year</option>
             </select>
-            <div className="pos-customer-date-range">
-              <label>From <input aria-label="From date" type="date" value={customerDateFrom} max={customerDateTo || undefined}
-                onChange={(event) => { const v = event.target.value; setCustomerDateFrom(v); if (v && customerDateTo && v <= customerDateTo) loadCustomers(0, false, customerPeriod, v, customerDateTo); }} /></label>
-              <label>To <input aria-label="To date" type="date" value={customerDateTo} min={customerDateFrom || undefined}
-                onChange={(event) => { const v = event.target.value; setCustomerDateTo(v); if (customerDateFrom && v && v >= customerDateFrom) loadCustomers(0, false, customerPeriod, customerDateFrom, v); }} /></label>
-              <button type="button" className="pos-button secondary compact" disabled={!customerDateFrom && !customerDateTo}
-                onClick={() => { setCustomerDateFrom(""); setCustomerDateTo(""); loadCustomers(0, false, customerPeriod, "", ""); }}>Clear dates</button>
-            </div>
             <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
               value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
           </div>
