@@ -449,3 +449,156 @@
   outline: 2px solid var(--focus, #8a6530);
   outline-offset: 2px;
 }
+
+
+/* Create-product dialog — align with the existing receipt-review popup model.
+   It is portalled to body so the backdrop covers the complete POS/admin workspace. */
+.supplier-new-product-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(2, 6, 23, .62);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+.supplier-new-product-panel {
+  display: flex;
+  flex: 0 1 900px;
+  flex-direction: column;
+  width: min(900px, 100%);
+  max-width: 900px;
+  max-height: min(900px, calc(100dvh - 48px));
+  min-height: 0;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--admin-border, #e5e7eb);
+  border-radius: 16px;
+  background: var(--admin-card, #fff);
+  color: var(--admin-text, #0f172a);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, .28);
+}
+.supplier-new-product-panel > header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--admin-border, #e5e7eb);
+  background: var(--admin-card, #fff);
+}
+.supplier-new-product-panel > header > div { min-width: 0; }
+.supplier-new-product-panel > header h2 {
+  margin: 0;
+  color: var(--admin-text, #0f172a);
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.supplier-new-product-panel > header p {
+  margin: 5px 0 0;
+  color: var(--admin-muted, #64748b);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.supplier-new-product-panel > form {
+  min-height: 0;
+  padding: 20px 22px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.supplier-new-product-panel .supplier-new-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 18px;
+}
+.supplier-new-product-panel .supplier-new-product-grid label {
+  min-width: 0;
+  gap: 7px;
+  color: var(--admin-text, #334155);
+  font-size: 12px;
+  font-weight: 650;
+}
+.supplier-new-product-panel input,
+.supplier-new-product-panel select,
+.supplier-new-product-panel textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border, #dbe1e8);
+  border-radius: 8px;
+  background: var(--admin-input, #fff);
+  color: var(--admin-text, #0f172a);
+  font: inherit;
+  font-size: 13px;
+}
+.supplier-new-product-panel textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.supplier-new-product-panel input:focus,
+.supplier-new-product-panel select:focus,
+.supplier-new-product-panel textarea:focus {
+  border-color: var(--gold, #c5a46d);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(197, 164, 109, .18);
+}
+.supplier-new-product-panel .supplier-new-product-stock-note {
+  margin: 17px 0;
+  padding: 12px 13px;
+  border: 1px solid var(--admin-border, #e5e7eb);
+  border-radius: 9px;
+  background: var(--admin-surface, #f8f7f4);
+  color: var(--admin-muted, #526174);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.supplier-new-product-panel form > footer {
+  position: sticky;
+  bottom: -18px;
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 9px;
+  margin: 0 -22px -18px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--admin-border, #e5e7eb);
+  background: var(--admin-card, #fff);
+}
+@media (max-width: 680px) {
+  .supplier-new-product-overlay {
+    align-items: stretch;
+    padding: 8px;
+  }
+  .supplier-new-product-panel {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 12px;
+  }
+  .supplier-new-product-panel > header { padding: 15px; }
+  .supplier-new-product-panel > header h2 { font-size: 17px; }
+  .supplier-new-product-panel > form { padding: 15px; }
+  .supplier-new-product-panel .supplier-new-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .supplier-new-product-panel form > footer {
+    bottom: -15px;
+    margin: 0 -15px -15px;
+    padding: 12px 15px 15px;
+  }
+  .supplier-new-product-panel form > footer button { flex: 1 1 0; }
+}
