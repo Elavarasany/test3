@@ -6329,6 +6329,11 @@ export default function AdminDashboard() {
   const isAdmin = role === "ADMIN";
 
   const [activePage, setActivePage] = useState(isAdministrationWorkspace ? "Staff" : "Dashboard");
+
+  useEffect(() => {
+    setActivePage(isAdministrationWorkspace ? "Staff" : "Dashboard");
+    setSidebarOpen(false);
+  }, [isAdministrationWorkspace]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
