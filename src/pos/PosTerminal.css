@@ -2365,3 +2365,49 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+
+/* Customer directory purchase-period controls */
+.pos-customer-directory-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: min(100%, 520px);
+}
+.pos-customer-directory-filters select,
+.pos-customer-directory-filters input {
+  min-height: 40px;
+  border: 1px solid #dce3ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #24364d;
+  font-size: 12px;
+  outline: none;
+}
+.pos-customer-directory-filters select {
+  min-width: 150px;
+  padding: 0 32px 0 11px;
+  font-weight: 700;
+}
+.pos-customer-directory-filters input {
+  width: min(280px, 100%);
+  padding: 0 12px;
+}
+.pos-customer-directory-filters select:focus,
+.pos-customer-directory-filters input:focus {
+  border-color: #9aacc2;
+  box-shadow: 0 0 0 3px rgba(32, 54, 84, .08);
+}
+@media (max-width: 760px) {
+  .pos-customer-directory-filters {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .pos-customer-directory-filters select,
+  .pos-customer-directory-filters input {
+    flex: 1 1 180px;
+    width: 100%;
+  }
+}
