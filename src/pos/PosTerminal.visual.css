@@ -6046,3 +6046,16 @@
     padding: 11px 15px !important;
   }
 }
+
+
+/* Keep the full POS editor scrollable as one surface; never clip stock controls. */
+.pos-modal-backdrop:has(.pos-product-edit-workspace) .pos-procurement-modal {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pos-product-edit-workspace > .pos-modal-toolbar {
+  position: sticky;
+  top: 0;
+}
