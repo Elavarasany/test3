@@ -3033,7 +3033,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </section>
       </div>}
       {productEditTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
-        <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
+        <section className="pos-procurement-modal pos-product-edit-workspace" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
           <p>Update the same product details as Add Product. Stock quantity remains protected and is changed only through the password-authorized stock adjustment below.</p>
           <form className="pos-inventory-form" onSubmit={async (event) => {
