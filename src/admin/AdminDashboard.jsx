@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   LayoutDashboard,
   Package,
@@ -1219,7 +1220,7 @@ function Modal({
   const panelRef = useRef(null);
   useDialog(panelRef, { onClose, closable });
 
-  return (
+  const modalContent = (
     <div className={overlayClass}>
       <div
         ref={panelRef}
@@ -1250,6 +1251,12 @@ function Modal({
       </div>
     </div>
   );
+
+  // Keep the product editor attached to document.body so transformed admin
+  // layout ancestors cannot constrain its fixed overlay to the content panel.
+  return panelClass.includes("admin-product-edit-modal")
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }
 
 // Popup anchored to the top of the screen, used for every confirmation in the admin
