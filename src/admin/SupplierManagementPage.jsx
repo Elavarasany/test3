@@ -585,8 +585,8 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         </div>
       ), document.body)}
 
-      {newProductOpen && (
-        <div className="supplier-picker-overlay supplier-new-product-overlay" role="presentation">
+      {newProductOpen && createPortal((
+        <div className="supplier-picker-overlay supplier-new-product-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !newProductSaving) setNewProductOpen(false); }}>
           <section className="supplier-new-product-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-new-product-title">
             <header><div><h2 id="supplier-new-product-title">Create New Product</h2><p>Uses the POS catalogue model. The product and first variant start with zero stock.</p></div><button type="button" onClick={() => !newProductSaving && setNewProductOpen(false)} aria-label="Close new product form"><X /></button></header>
             <form onSubmit={createProductForReceipt}>
@@ -606,7 +606,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
             </form>
           </section>
         </div>
-      )}
+      ), document.body)}
 
       {reviewLoading && <div className="supplier-review-overlay"><div className="supplier-review-panel">Loading receipt details...</div></div>}
       {reviewReceipt && (
