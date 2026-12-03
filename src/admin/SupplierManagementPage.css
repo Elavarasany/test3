@@ -489,3 +489,209 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+
+/* Final supplier picker modal surface: fully opaque backdrop and panel */
+.supplier-management-page .supplier-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #111827 !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.supplier-management-page .supplier-picker-panel {
+  position: relative;
+  isolation: isolate;
+  width: min(1480px, calc(100vw - 40px));
+  max-width: 1480px;
+  height: auto;
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d8e0ea;
+  border-radius: 16px;
+  background: #ffffff !important;
+  color: #172338;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .24);
+  opacity: 1 !important;
+}
+.supplier-management-page .supplier-picker-panel > header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5eaf0;
+}
+.supplier-management-page .supplier-picker-panel > header h2 {
+  margin: 0;
+  color: #172338;
+  font-size: 21px;
+  font-weight: 750;
+}
+.supplier-management-page .supplier-picker-panel > header p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+.supplier-management-page .supplier-picker-search {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5eaf0;
+}
+.supplier-management-page .supplier-picker-search input {
+  flex: 1 1 auto;
+  min-width: 160px;
+  min-height: 44px;
+  background: #ffffff !important;
+}
+.supplier-management-page .supplier-picker-results {
+  flex: 0 1 auto;
+  min-height: 120px;
+  max-height: min(54dvh, 540px);
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  padding: 18px 24px;
+  background: #f5f7fa !important;
+}
+.supplier-management-page .supplier-picker-product {
+  min-width: 0;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid #dce3eb;
+  border-radius: 12px;
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+.supplier-management-page .supplier-picker-product.expanded {
+  grid-column: 1 / -1;
+  border-color: #9aafc8;
+  background: #ffffff !important;
+}
+.supplier-management-page .supplier-picker-product-head {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 14px;
+  background: #ffffff !important;
+  color: #172338;
+}
+.supplier-management-page .supplier-picker-product-head:hover {
+  background: #f8fafc !important;
+}
+.supplier-management-page .supplier-picker-product-image {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  background: #f1f5f9 !important;
+}
+.supplier-management-page .supplier-picker-product-head > div:nth-child(2) strong {
+  color: #172338;
+  font-size: 13px;
+}
+.supplier-management-page .supplier-picker-product-head > div:nth-child(2) span {
+  color: #64748b;
+  font-size: 11px;
+}
+.supplier-management-page .supplier-picker-variants {
+  padding: 6px 14px 12px;
+  background: #f8fafc !important;
+  border-top: 1px solid #e5eaf0;
+}
+.supplier-management-page .supplier-picker-variant {
+  background: transparent !important;
+  border-top-color: #e5eaf0;
+}
+.supplier-management-page .supplier-picker-panel > footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 24px;
+  background: #ffffff !important;
+  border-top: 1px solid #e5eaf0;
+}
+.supplier-management-page .supplier-picker-panel > footer > span {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+.supplier-management-page .supplier-picker-panel > footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .supplier-management-page .supplier-picker-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .supplier-management-page .supplier-picker-overlay {
+    padding: 8px;
+  }
+  .supplier-management-page .supplier-picker-panel {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    border-radius: 12px;
+  }
+  .supplier-management-page .supplier-picker-panel > header,
+  .supplier-management-page .supplier-picker-search {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .supplier-management-page .supplier-picker-search {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .supplier-management-page .supplier-picker-search > svg {
+    display: none;
+  }
+  .supplier-management-page .supplier-picker-search input {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .supplier-management-page .supplier-picker-results {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 48dvh;
+    padding: 12px;
+  }
+  .supplier-management-page .supplier-picker-product.expanded {
+    grid-column: auto;
+  }
+  .supplier-management-page .supplier-picker-panel > footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+  }
+  .supplier-management-page .supplier-picker-panel > footer > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .supplier-management-page .supplier-picker-panel > footer > div > button {
+    justify-content: center;
+    min-width: 0;
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
