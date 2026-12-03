@@ -4839,7 +4839,7 @@ export default function PosTerminal() {
       <div className="pos-topbar">
         <div className="pos-brand">
           {staffRole === "ADMIN" && (
-            <button type="button" className="pos-back-button" onClick={() => navigate("/admin/dashboard")} aria-label="Back to admin dashboard"><ArrowLeft size={18} /></button>
+            <button type="button" className="pos-back-button" onClick={() => navigate("/admin/select-store")} aria-label="Back to workspace selection"><ArrowLeft size={18} /></button>
           )}
           <div><strong>NMK <span>OPTICALS</span></strong><small>POINT OF SALE</small></div>
         </div>
