@@ -20,6 +20,7 @@ const TOKEN_KEY = "adminToken";
 const LOGIN_PATH = "/admin";
 const DASHBOARD_PATH = "/admin/dashboard";
 const STORE_SELECTION_PATH = "/admin/select-store";
+const ADMINISTRATION_PATH = "/admin/administration";
 
 const isAdminAuthenticated = () =>
   Boolean(sessionStorage.getItem(TOKEN_KEY));
@@ -103,6 +104,16 @@ export default function App() {
             element={
               <ProtectedAdminRoute>
                 <AdminStoreSelection />
+              </ProtectedAdminRoute>
+            }
+          />
+
+          {/* Protected administration workspace: staff and audit logs only */}
+          <Route
+            path={ADMINISTRATION_PATH}
+            element={
+              <ProtectedAdminRoute adminOnly>
+                <AdminDashboard />
               </ProtectedAdminRoute>
             }
           />
