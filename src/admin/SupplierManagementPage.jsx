@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2,
   Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
@@ -554,7 +555,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         </section>
       )}
 
-      {pickerOpen && (
+      {pickerOpen && createPortal((
         <div className="supplier-picker-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}>
           <section className="supplier-picker-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-picker-title">
             <header><div><h2 id="supplier-picker-title">Select Products</h2><p>Search the existing catalogue and add one or more variants to this receipt.</p></div><button type="button" onClick={() => setPickerOpen(false)} aria-label="Close product picker"><X /></button></header>
@@ -582,7 +583,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
             <footer><span>{lines.length} variant{lines.length === 1 ? "" : "s"} already selected</span><div><button type="button" className="admin-secondary-button" disabled={productPage === 0 || productsLoading} onClick={() => loadProducts(productPage - 1, productSearch.trim())}><ChevronLeft size={15} /> Previous</button><button type="button" className="admin-secondary-button" disabled={productPageInfo.last || productsLoading} onClick={() => loadProducts(productPage + 1, productSearch.trim())}>Next <ChevronRight size={15} /></button><button type="button" className="admin-primary-button" onClick={() => setPickerOpen(false)}>Done</button></div></footer>
           </section>
         </div>
-      )}
+      ), document.body)}
 
       {newProductOpen && (
         <div className="supplier-picker-overlay supplier-new-product-overlay" role="presentation">
