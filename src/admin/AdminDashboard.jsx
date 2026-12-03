@@ -35,7 +35,7 @@ import {
   Landmark,
   ShieldAlert,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
 
@@ -6321,12 +6321,14 @@ function AdminAuditLogPage({ api }) {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdministrationWorkspace = location.pathname === "/admin/administration";
   const token = sessionStorage.getItem("adminToken");
   const username = sessionStorage.getItem("adminUsername") || "Admin";
   const role = sessionStorage.getItem("adminRole") || "ADMIN";
   const isAdmin = role === "ADMIN";
 
-  const [activePage, setActivePage] = useState("Dashboard");
+  const [activePage, setActivePage] = useState(isAdministrationWorkspace ? "Staff" : "Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -6671,8 +6673,30 @@ export default function AdminDashboard() {
               <p>ADMIN PANEL</p>
             </div>
 
-            <nav className="admin-navigation" aria-label="Admin">
-              {MENU_SECTIONS.map((section) => (
+            <nav className="admin-navigation" aria-label={isAdministrationWorkspace ? "Administration" : "Online Store"}>
+              {isAdministrationWorkspace ? (
+                <section className="admin-nav-section admin-nav-admin-section" aria-label="Administration">
+                  <h3 className="admin-menu-label">ADMINISTRATION</h3>
+                  <div className="admin-nav-section-items">
+                    {ADMIN_MENU_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activePage === item.name;
+                      return (
+                        <button
+                          key={item.name}
+                          type="button"
+                          className={`admin-nav-item ${isActive ? "active" : ""}`}
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => navigateTo(item.name)}
+                        >
+                          <Icon size={19} aria-hidden="true" />
+                          <span>{item.label || item.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : MENU_SECTIONS.map((section) => (
                 <section className="admin-nav-section" key={section.label} aria-label={section.label}>
                   <h3 className="admin-menu-label">{section.label}</h3>
                   <div className="admin-nav-section-items">
@@ -6699,27 +6723,7 @@ export default function AdminDashboard() {
                 </section>
               ))}
 
-              <section className="admin-nav-section admin-nav-admin-section" aria-label="Administration">
-                <h3 className="admin-menu-label">ADMINISTRATION</h3>
-                <div className="admin-nav-section-items">
-                  {ADMIN_MENU_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activePage === item.name;
-                    return (
-                      <button
-                        key={item.name}
-                        type="button"
-                        className={`admin-nav-item ${isActive ? "active" : ""}`}
-                        aria-current={isActive ? "page" : undefined}
-                        onClick={() => navigateTo(item.name)}
-                      >
-                        <Icon size={19} aria-hidden="true" />
-                        <span>{item.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+
             </nav>
 
             <button type="button" className="admin-logout-button" onClick={logout}>
@@ -6743,7 +6747,7 @@ export default function AdminDashboard() {
 
               <div className="admin-topbar-title">
                 <h2>{activePage}</h2>
-                <p>Online Store · NMK</p>
+                <p>{isAdministrationWorkspace ? "Administration" : "Online Store · NMK"}</p>
               </div>
               <button
                 type="button"
