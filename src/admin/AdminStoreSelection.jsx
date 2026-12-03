@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Store, Globe2, ArrowRight, LogOut, ShieldCheck } from "lucide-react";
+import { Store, Globe2, ArrowRight, LogOut, ShieldCheck, ClipboardList } from "lucide-react";
 import "./Admin.css";
 
 export default function AdminStoreSelection() {
@@ -65,6 +65,22 @@ export default function AdminStoreSelection() {
                 <strong>Online Store — NMK</strong>
                 <span>Website Administration</span>
                 <small>Manage the online catalogue, orders, appointments, customers and payments.</small>
+              </span>
+              <ArrowRight className="admin-store-choice-arrow" size={20} />
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              className="admin-store-choice administration"
+              onClick={() => navigate("/admin/administration")}
+            >
+              <span className="admin-store-choice-icon"><ClipboardList size={27} /></span>
+              <span className="admin-store-choice-copy">
+                <strong>Administration</strong>
+                <span>Staff & Audit Logs</span>
+                <small>Manage staff accounts, access and review administrative activity records.</small>
               </span>
               <ArrowRight className="admin-store-choice-arrow" size={20} />
             </button>
