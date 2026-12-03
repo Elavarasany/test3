@@ -402,3 +402,83 @@
     border-radius: 12px;
   }
 }
+
+
+/* Supplier product picker — content-sized dialog, scroll only when needed */
+.supplier-management-page .supplier-picker-overlay {
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.supplier-management-page .supplier-picker-panel {
+  width: min(1540px, calc(100vw - 40px));
+  max-width: 1760px;
+  height: auto;
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.supplier-management-page .supplier-picker-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex: 0 0 auto;
+}
+.supplier-management-page .supplier-picker-panel > header > div {
+  min-width: 0;
+}
+.supplier-management-page .supplier-picker-search {
+  flex: 0 0 auto;
+  align-items: center;
+}
+.supplier-management-page .supplier-picker-results {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(54dvh, 520px);
+  overflow-y: auto;
+  align-content: start;
+}
+.supplier-management-page .supplier-picker-panel > footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.supplier-management-page .supplier-picker-panel > footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .supplier-management-page .supplier-picker-overlay {
+    padding: 8px;
+  }
+  .supplier-management-page .supplier-picker-panel {
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 16px);
+  }
+  .supplier-management-page .supplier-picker-results {
+    max-height: 48dvh;
+  }
+  .supplier-management-page .supplier-picker-panel > footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .supplier-management-page .supplier-picker-panel > footer > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+@media (max-width: 420px) {
+  .supplier-management-page .supplier-picker-panel > footer > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .supplier-management-page .supplier-picker-panel > footer > div > button:last-child {
+    grid-column: 1 / -1;
+  }
+}
