@@ -6613,3 +6613,71 @@
     padding: 10px 15px 12px;
   }
 }
+
+
+/* Product editor footer — explicit colours also work when the modal is portalled to document.body */
+.admin-product-edit-modal .admin-modal-actions {
+  position: sticky;
+  bottom: -18px;
+  z-index: 20;
+  display: flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 68px;
+  margin: auto -22px -18px !important;
+  padding: 13px 22px 15px !important;
+  border-top: 1px solid #e3e8ef;
+  background: #ffffff !important;
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, .045);
+}
+.admin-product-edit-modal .admin-modal-actions button {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1;
+  position: relative;
+  z-index: 21;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+}
+.admin-product-edit-modal .admin-modal-actions .admin-primary-button {
+  border: 1px solid #102b4a !important;
+  background: #102b4a !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(16, 43, 74, .2);
+}
+.admin-product-edit-modal .admin-modal-actions .admin-primary-button:hover:not(:disabled) {
+  border-color: #1c4169 !important;
+  background: #1c4169 !important;
+}
+.admin-product-edit-modal .admin-modal-actions .admin-secondary-button {
+  border: 1px solid #d5dde7 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+}
+.admin-product-edit-modal .admin-modal-actions button:disabled {
+  opacity: .58 !important;
+  cursor: not-allowed;
+}
+@media (max-width: 560px) {
+  .admin-product-edit-modal .admin-modal-actions {
+    bottom: -14px;
+    margin: auto -15px -14px !important;
+    padding: 11px 15px 13px !important;
+  }
+  .admin-product-edit-modal .admin-modal-actions button {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}
