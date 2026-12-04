@@ -4906,7 +4906,7 @@ export default function PosTerminal() {
           return;
         }
       }
-      if (returnQuote > 0 && returnPaymentMethod !== "CASH" && !returnPaymentReference.trim()) {
+      if (returnRefundDue > 0 && returnPaymentMethod !== "CASH" && !returnPaymentReference.trim()) {
         setError("Enter the completed UPI/card refund transaction reference.");
         return;
       }
@@ -4924,9 +4924,9 @@ export default function PosTerminal() {
           restockDisposition: returnDispositions[item.id] || "RESTOCK",
           dispositionReason: (returnDispositionReasons[item.id] || "").trim() || null,
         })),
-        refundPayments: returnQuote > 0 ? [{
+        refundPayments: returnRefundDue > 0 ? [{
           paymentMethod: returnPaymentMethod,
-          amount: Number(amount(returnQuote)),
+          amount: Number(amount(returnRefundDue)),
           ...(returnPaymentMethod !== "CASH" ? { transactionReference: returnPaymentReference.trim() } : {}),
         }] : [],
       };
@@ -4944,9 +4944,9 @@ export default function PosTerminal() {
         restockDisposition: returnDispositions[item.id] || "RESTOCK",
         dispositionReason: (returnDispositionReasons[item.id] || "").trim() || null,
       })),
-      refundPayments: returnQuote > 0 ? [{
+      refundPayments: returnRefundDue > 0 ? [{
         paymentMethod: returnPaymentMethod,
-        amount: Number(amount(returnQuote)),
+        amount: Number(amount(returnRefundDue)),
         ...(returnPaymentMethod !== "CASH" ? { transactionReference: returnPaymentReference.trim() } : {}),
       }] : [],
     };
@@ -5535,7 +5535,7 @@ export default function PosTerminal() {
               <div><span className="pos-eyebrow">CUSTOMER RETURN</span><h2 id="pos-return-title">{returnSale.invoiceNumber}</h2></div>
               <button type="button" className="pos-icon-button" onClick={() => setReturnSale(null)} disabled={returnSaving || returnRetryPending} aria-label="Close return"><X /></button>
             </div>
-            <p className="pos-return-note">Return quantities are checked against the original sale and previous returns. Only resaleable items marked RESTOCK will increase stock.</p>
+            <p className="pos-return-note">Return quantities are checked against the original sale and previous returns. Refunds are limited to the original amount collected, less prior refunds and exchange credit. Any unpaid balance remains unchanged. Only resaleable items marked RESTOCK increase stock.</p>
             {error && <p className="pos-return-error" role="alert">{error}</p>}
             <label className="pos-return-field">Confirm staff password
               <input type="password" autoComplete="current-password" value={returnPassword}
@@ -5581,8 +5581,9 @@ export default function PosTerminal() {
                 placeholder="Reason for return" disabled={returnSaving || returnRetryPending} />
             </label>
             <div className="pos-return-payment">
-              <div><span>Calculated refund</span><strong>{money(returnQuote)}</strong></div>
-              {returnQuote > 0 && <>
+              <div><span>Gross returned value</span><strong>{money(returnQuote)}</strong></div>
+              <div><span>Refund from collected payments</span><strong>{money(returnRefundDue)}</strong></div>
+              {returnRefundDue > 0 && <>
                 <label>Refund method
                   <select value={returnPaymentMethod} onChange={(event) => setReturnPaymentMethod(event.target.value)} disabled={returnSaving || returnRetryPending}>
                     <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
@@ -5594,7 +5595,7 @@ export default function PosTerminal() {
                 </label>}
               </>}
             </div>
-            {returnQuote > 0 && returnPaymentMethod !== "CASH" && <p className="pos-return-warning">Complete and verify the refund in the UPI/card provider first. This POS records the reference; it does not send the provider refund.</p>}
+            {returnRefundDue > 0 && returnPaymentMethod !== "CASH" && <p className="pos-return-warning">Complete and verify the refund in the UPI/card provider first. This POS records the reference; it does not send the provider refund.</p>}
             <div className="pos-modal-actions">
               <button type="button" className="pos-button secondary" onClick={() => setReturnSale(null)} disabled={returnSaving || returnRetryPending}>Cancel</button>
               <button type="button" className="pos-button primary" onClick={submitReturn} disabled={returnSaving || (!returnPendingPayload && (!shift?.id || shift.status !== "OPEN")) || !returnPassword.trim()}>
