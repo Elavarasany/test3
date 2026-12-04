@@ -4290,6 +4290,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     }
 
     let active = true;
+    setHistoryCustomerKey(selected.id);
     setHistoryLoading(true);
     api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?page=0&size=25`, "Unable to load customer purchase history")
       .then((data) => {
