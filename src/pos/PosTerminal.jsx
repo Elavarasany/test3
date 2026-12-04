@@ -568,6 +568,7 @@ function PosCustomerTerminal() {
     const requestId = ++historyRequestRef.current;
     setSelectedCustomer(customer);
     setHistory({ online: [], offline: [] });
+    setHistoryPageLoading("");
     setHistoryPages({
       online: { number: 0, totalPages: 0, totalElements: 0, last: true },
       offline: { number: 0, totalPages: 0, totalElements: 0, last: true },
