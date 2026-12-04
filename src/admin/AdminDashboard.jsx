@@ -1540,7 +1540,7 @@ function DashboardPage({ api, products, summary, summaryLoading, summaryError, o
     { label: "Today's Appointments", value: stats.todayAppointments, hint: "Scheduled for today" },
     { label: "Upcoming Appointments", value: stats.upcomingAppointments, hint: "Future bookings" },
     { label: "Past Appointments", value: stats.pastAppointments, hint: "Previous bookings" },
-    { label: "Total Products", value: stats.totalProducts, hint: "Products in catalogue", icon: Package, tone: "blue" },
+    { label: "Active Products", value: stats.totalProducts, hint: "Active catalogue items", icon: Package, tone: "blue" },
     { label: "Total Orders", value: stats.totalOrders, hint: `${stats.paidOrders} paid orders`, icon: ShoppingCart, tone: "gold" },
     { label: "Total Revenue", value: formatINR(stats.revenue), hint: "Successfully paid orders", icon: TrendingUp, tone: "green" },
     { label: "Low Stock", value: stats.lowStock, hint: `${lowStockThreshold} or fewer available units across active locations`, icon: AlertTriangle, tone: "red" },
