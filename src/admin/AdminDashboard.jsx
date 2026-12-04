@@ -4259,6 +4259,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
   const [search, setSearch] = useState("");
   const [selectedKey, setSelectedKey] = useState(null);
   const [historyOrders, setHistoryOrders] = useState([]);
+  const [historyCustomerKey, setHistoryCustomerKey] = useState(null);
   const [historyPageInfo, setHistoryPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
@@ -4269,6 +4270,9 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     [customers, selectedKey]
   );
 
+  const historyMatchesSelected = Boolean(selected?.id) && historyCustomerKey === selected.id;
+  const visibleHistoryOrders = historyMatchesSelected ? historyOrders : [];
+
   const visibleCustomers = useMemo(() => {
     const term = search.trim().toLowerCase();
     return customers.filter((c) => matchesTerm(term, c.customerName, c.email, c.phone));
@@ -4277,6 +4281,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
   useEffect(() => {
     const requestId = ++historyRequestRef.current;
     setHistoryOrders([]);
+    setHistoryCustomerKey(null);
     setHistoryPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
     setHistoryError("");
     if (!selected?.id) {
@@ -4291,6 +4296,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
         if (!active || requestId !== historyRequestRef.current || !data) return;
         const rows = Array.isArray(data.content) ? data.content : [];
         setHistoryOrders(rows);
+        setHistoryCustomerKey(selected.id);
         setHistoryPageInfo({
           number: Number(data.number || 0),
           totalPages: Number(data.totalPages || 0),
@@ -4451,14 +4457,14 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
 
               <h3>Purchase History</h3>
               <p className="admin-help-text">
-                {historyOrders.length} online order(s) found for this customer.
+                {visibleHistoryOrders.length} online order(s) loaded for this customer.
               </p>
 
-              {historyLoading && historyOrders.length === 0 ? (
+              {(!historyMatchesSelected || historyLoading) && visibleHistoryOrders.length === 0 ? (
                 <p className="admin-loading">Loading customer order history...</p>
-              ) : historyError && historyOrders.length === 0 ? (
+              ) : historyMatchesSelected && historyError && visibleHistoryOrders.length === 0 ? (
                 <p className="admin-error" role="alert">{historyError}</p>
-              ) : historyOrders.length === 0 ? (
+              ) : visibleHistoryOrders.length === 0 ? (
                 <p>No purchases found for this customer.</p>
               ) : (
                 <div className="admin-table-wrapper">
@@ -4473,7 +4479,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                     </thead>
 
                     <tbody>
-                      {historyOrders.map((order) => (
+                      {visibleHistoryOrders.map((order) => (
                         <tr key={order.id}>
                           <td>{order.reference}</td>
                           <td>{formatDate(order.date)}</td>
@@ -4486,11 +4492,11 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                 </div>
               )}
 
-              {historyError && historyOrders.length > 0 && (
+              {historyMatchesSelected && historyError && visibleHistoryOrders.length > 0 && (
                 <p className="admin-error" role="alert">{historyError}</p>
               )}
 
-              {!historyPageInfo.last && (
+              {historyMatchesSelected && !historyPageInfo.last && (
                 <div className="admin-load-more" style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
                   <button type="button" className="admin-secondary-button" disabled={historyLoading} onClick={loadMoreHistory}>
                     {historyLoading ? "Loading..." : "Load more customer orders"}
