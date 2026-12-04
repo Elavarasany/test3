@@ -2570,8 +2570,23 @@ export default function CustomerWebsite() {
   const [bookingError, setBookingError] = useState("");
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
+  const [pendingPaymentResponse, setPendingPaymentResponse] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("nmk-pending-payment-verification") || "null");
+      return saved
+        && typeof saved.razorpay_order_id === "string"
+        && typeof saved.razorpay_payment_id === "string"
+        && typeof saved.razorpay_signature === "string"
+        ? saved
+        : null;
+    } catch {
+      return null;
+    }
+  });
 
   const searchTimerRef = useRef(null);
+  const checkoutInFlightRef = useRef(false);
+  const verificationInFlightRef = useRef(false);
 
   const notify = useCallback((message) => setToast({ message, id: Date.now() }), []);
 
@@ -2605,6 +2620,21 @@ export default function CustomerWebsite() {
   useEffect(() => {
     writeStorage(WISHLIST_KEY, wishlist);
   }, [wishlist]);
+
+  // Preserve a captured payment response so a refresh cannot silently invite a second charge.
+  useEffect(() => {
+    try {
+      if (pendingPaymentResponse) {
+        sessionStorage.setItem("nmk-pending-payment-verification", JSON.stringify(pendingPaymentResponse));
+        setPanel("checkout");
+        setCheckoutError("A previous payment still needs confirmation. Retry verification before making another payment.");
+      } else {
+        sessionStorage.removeItem("nmk-pending-payment-verification");
+      }
+    } catch {
+      // Checkout remains usable if session storage is unavailable.
+    }
+  }, [pendingPaymentResponse]);
 
   // FETCH FIRST CATALOGUE PAGE AND REFRESH SAVED CART REFERENCES.
   // Cart lines outside the first page are looked up individually so pagination
@@ -3191,6 +3221,12 @@ const cartTotal = cart.reduce(
   /* ---------- PAYMENT ---------- */
 
   const verifyPayment = async (paymentResponse) => {
+    if (verificationInFlightRef.current) return;
+    verificationInFlightRef.current = true;
+    checkoutInFlightRef.current = true;
+    setPaymentLoading(true);
+    setCheckoutError("");
+
     try {
       const res = await fetch(`${API_BASE}/payment/verify`, {
         method: "POST",
@@ -3207,6 +3243,7 @@ const cartTotal = cart.reduce(
         throw new Error(verifyData.message || "Payment verification failed.");
       }
 
+      setPendingPaymentResponse(null);
       cartRef.current = [];
       setCart([]);
       setCheckoutError("");
@@ -3218,13 +3255,14 @@ const cartTotal = cart.reduce(
       setPanel("success");
     } catch (error) {
       console.error("Payment verification error:", error);
-      // The customer has paid, so keep the cart and give a reference for support
+      setPendingPaymentResponse(paymentResponse);
+      setPanel("checkout");
       setCheckoutError(
-        `We could not confirm your payment yet. Please contact NMK OPTICALS with payment ID ${
-          paymentResponse.razorpay_payment_id || "shown on your receipt"
-        }. Your cart has been kept.`
+        `Payment may have been received, but confirmation is still pending. Do not pay again. Retry payment confirmation below or contact NMK OPTICALS with payment ID ${paymentResponse.razorpay_payment_id || "shown on your receipt"}.`
       );
     } finally {
+      verificationInFlightRef.current = false;
+      checkoutInFlightRef.current = false;
       setPaymentLoading(false);
     }
   };
@@ -3232,6 +3270,13 @@ const cartTotal = cart.reduce(
   const handleCheckoutPayment = async (e) => {
     e.preventDefault();
     setCheckoutError("");
+
+    if (pendingPaymentResponse) {
+      setCheckoutError("A previous payment needs confirmation. Retry verification before starting another payment.");
+      return;
+    }
+
+    if (checkoutInFlightRef.current) return;
 
     if (cart.length === 0) {
       setCheckoutError("Your cart is empty.");
@@ -3243,6 +3288,7 @@ const cartTotal = cart.reduce(
       return;
     }
 
+    checkoutInFlightRef.current = true;
     setPaymentLoading(true);
 
     try {
@@ -3301,19 +3347,25 @@ const cartTotal = cart.reduce(
         theme: { color: "#c49a45" },
         handler: verifyPayment,
         modal: {
-          ondismiss: () => setPaymentLoading(false),
+          ondismiss: () => {
+            if (!verificationInFlightRef.current) {
+              checkoutInFlightRef.current = false;
+              setPaymentLoading(false);
+            }
+          },
         },
       });
 
       razorpay.on("payment.failed", (paymentResponse) => {
-        setCheckoutError(paymentResponse.error?.description || "Payment failed. Please try again.");
-        setPaymentLoading(false);
+        setCheckoutError(paymentResponse.error?.description || "Payment failed. Please try again in the payment window.");
+        // Keep the checkout locked until Razorpay's modal is dismissed.
       });
 
       razorpay.open();
     } catch (error) {
       console.error("Checkout error:", error);
       setCheckoutError(getErrorMessage(error));
+      checkoutInFlightRef.current = false;
       setPaymentLoading(false);
     }
   };
@@ -4037,8 +4089,27 @@ const cartTotal = cart.reduce(
                 </p>
               )}
 
-              <button type="submit" className="product-btn" disabled={paymentLoading}>
-                {paymentLoading ? "Processing..." : `Pay ${formatINR(cartTotal)}`}
+              {pendingPaymentResponse && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() => verifyPayment(pendingPaymentResponse)}
+                  disabled={paymentLoading}
+                >
+                  {paymentLoading ? "Checking payment..." : "Retry payment confirmation"}
+                </button>
+              )}
+
+              <button
+                type="submit"
+                className="product-btn"
+                disabled={paymentLoading || Boolean(pendingPaymentResponse)}
+              >
+                {pendingPaymentResponse
+                  ? "Payment confirmation pending"
+                  : paymentLoading
+                    ? "Processing..."
+                    : `Pay ${formatINR(cartTotal)}`}
               </button>
             </form>
           )}
