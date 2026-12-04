@@ -402,13 +402,13 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
   commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
   if(powerType==="Frame Only"){commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
   if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
-   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
+   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",confirmedByCashier:true,...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
   for(const eye of (same?["right"]:["right","left"])){const row=manual[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
    if(addition&&!row.add){setError("Select ADD for the "+eye+" eye.");return;}}
   if(!consent){setError("Confirm the prescription details are correct.");return;}
   const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:addition?row.add:""});
-  commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
+  commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,confirmedByCashier:true,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
  };
  return createPortal(<div className="pos-modal-backdrop pos-power-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
   <section className="pos-power-modal" role="dialog" aria-modal="true" aria-labelledby="pos-power-title">
