@@ -1075,6 +1075,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [products, setProducts] = useState([]);
   const [inventoryBalances, setInventoryBalances] = useState([]);
   const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
+  const inventoryRequestRef = useRef({ balances: 0, lowStock: 0, movements: 0, stockCount: 0 });
   const [productSearch, setProductSearch] = useState("");
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
@@ -2085,20 +2086,25 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   };
 
   const loadInventoryBalances = useCallback(async () => {
-    if (!locationId) {
+    const requestId = ++inventoryRequestRef.current.balances;
+    const requestedLocationId = locationId;
+    if (!requestedLocationId) {
       setInventoryBalances([]);
+      setInventoryBalancesLoading(false);
       return;
     }
     setInventoryBalancesLoading(true);
     try {
       const data = await apiRequest(
-        `/admin/inventory/balances?locationId=${encodeURIComponent(locationId)}`
+        `/admin/inventory/balances?locationId=${encodeURIComponent(requestedLocationId)}`
       );
-      setInventoryBalances(Array.isArray(data) ? data : []);
+      if (requestId === inventoryRequestRef.current.balances) {
+        setInventoryBalances(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
-      onError(err.message || "Unable to load inventory stock balances.");
+      if (requestId === inventoryRequestRef.current.balances) onError(err.message || "Unable to load inventory stock balances.");
     } finally {
-      setInventoryBalancesLoading(false);
+      if (requestId === inventoryRequestRef.current.balances) setInventoryBalancesLoading(false);
     }
   }, [locationId, onError]);
 
@@ -3392,6 +3398,7 @@ export default function PosTerminal() {
   const [newRegisterName, setNewRegisterName] = useState("Main Register");
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const catalogRequestRef = useRef(0);
   // Product and variant editor state belongs to PosTerminal because the editor
   // is opened from the checkout catalogue, not from InventoryPanel.
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -3789,18 +3796,24 @@ export default function PosTerminal() {
   };
 
   const loadCatalog = useCallback(async () => {
-    if (!locationId) { setCatalog([]); setLocationStockCountLocked(false); return; }
+    const requestId = ++catalogRequestRef.current;
+    const requestedLocationId = locationId;
+    if (!requestedLocationId) { setCatalog([]); setLocationStockCountLocked(false); setCatalogLoading(false); return; }
     setCatalogLoading(true);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/catalog?locationId=${encodeURIComponent(locationId)}`);
+      const data = await apiRequest(`/admin/pos/catalog?locationId=${encodeURIComponent(requestedLocationId)}`);
+      if (requestId !== catalogRequestRef.current) return;
       const activeCatalog = (Array.isArray(data?.products) ? data.products : [])
         .filter((product) => product.active !== false && product.archivedAt == null);
       setCatalog(activeCatalog);
       setLocationStockCountLocked(Boolean(data?.stockCountLocked));
       setSelectedVariants({});
-    } catch (err) { setError(err.message); }
-    finally { setCatalogLoading(false); }
+    } catch (err) {
+      if (requestId === catalogRequestRef.current) setError(err.message);
+    } finally {
+      if (requestId === catalogRequestRef.current) setCatalogLoading(false);
+    }
   }, [locationId]);
 
   const updateCatalogProductSpec = (key, value) => setProductForm((current) => ({
