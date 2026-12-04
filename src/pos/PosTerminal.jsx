@@ -2246,7 +2246,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setRemoveProductPassword("");
       setRemoveProductReason("");
       await Promise.all([loadProducts(), loadInventoryBalances(), loadArchivedProducts(), onRefreshCatalog()]);
-      onNotice(removedName + " archived. " + Number(result.removedQuantity || 0) + " unit(s) removed and " + Number(result.movementCount || 0) + " stock movement(s) recorded.");
+      onNotice(removedName + " archived. " + Number(result.archivedOnHandQuantity || 0) + " on-hand unit(s) and " + Number(result.preservedReservedQuantity || 0) + " reserved unit(s) were preserved. No stock was deducted.");
     } catch (err) {
       onError(err.message || "Unable to remove product from inventory.");
     } finally {
@@ -3081,7 +3081,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   <button type="button" className="pos-button secondary compact" onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
-                  {product.archivedAt == null && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Remove Product</button>}
+                  {product.archivedAt == null && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Archive Product</button>}
                 </div></td>
               </tr>)}
             </tbody></table></div>}
@@ -3093,7 +3093,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </div>
           {archivedProductsLoading ? <p>Loading archived products…</p> : archivedProducts.length === 0 ? <p>No archived products found.</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock removed</th><th>Removed on</th><th>Reason</th><th>Action</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>On-hand when archived</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
               <tbody>{archivedProducts.map((product) => <tr key={product.id}>
                 <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
                 <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
@@ -3103,7 +3103,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <td><button type="button" className="pos-button primary compact" onClick={() => restoreArchivedProduct(product)} disabled={archivedRestoreId != null}>{archivedRestoreId === product.id ? "Restoring…" : "Restore"}</button></td>
               </tr>)}</tbody>
             </table></div>}
-          <p className="pos-retry-note">Restored products return to active inventory with zero stock. Add stock separately before selling.</p>
+          <p className="pos-retry-note">Restored products return to active inventory with their existing on-hand and reserved balances. Check available stock before selling.</p>
       </section>
 
       {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
@@ -3114,17 +3114,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       }}>
         <section className="pos-procurement-modal pos-product-removal-modal" role="dialog" aria-modal="true" aria-labelledby="pos-remove-product-title">
           <div className="pos-modal-toolbar">
-            <div><span className="pos-eyebrow">INVENTORY CONTROL</span><h2 id="pos-remove-product-title">Remove Product</h2></div>
+            <div><span className="pos-eyebrow">INVENTORY CONTROL</span><h2 id="pos-remove-product-title">Archive Product</h2></div>
             <button type="button" className="pos-icon-button" onClick={() => { setRemoveProductTarget(null); setRemoveProductPassword(""); }} disabled={removeProductSaving} aria-label="Close remove product"><X /></button>
           </div>
           <div className="pos-product-removal-warning">
             <AlertTriangle size={18} />
-            <div><strong>{removeProductTarget.name}</strong><p>This removes all on-hand stock for every variant across inventory locations, records stock movements, and archives the product. Sales and purchase history will remain.</p></div>
+            <div><strong>{removeProductTarget.name}</strong><p>This switches the product off across active POS and customer catalogues. Existing on-hand and reserved quantities remain in inventory; no stock is deducted. Existing orders can still consume or release their reservations. Restore the product to make it sellable again.</p></div>
           </div>
-          <p className="pos-product-removal-stock">Current selected location stock: <strong>{getProductOnHandStock(removeProductTarget.id)}</strong>. Reserved stock at any location will block removal.</p>
+          <p className="pos-product-removal-stock">Current selected location stock: <strong>{getProductOnHandStock(removeProductTarget.id)}</strong>. Reserved stock remains attached to existing orders and does not block archiving.</p>
           <form className="pos-inventory-form" onSubmit={confirmProductRemoval}>
             <label>Removal reason
-              <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being removed?" />
+              <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being archived?" />
             </label>
             <label>Staff password
               <input type="password" value={removeProductPassword} onChange={(event) => setRemoveProductPassword(event.target.value)} autoComplete="current-password" required disabled={removeProductSaving} placeholder="Enter password to authorize" />
