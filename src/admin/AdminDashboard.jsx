@@ -3211,6 +3211,8 @@ function OnlineRefundPanel({ order, api, onNotice, onReload }) {
   const remainingPaise = Math.max(0, totalPaise - activeRefundPaise);
   const pendingProvider = refunds.some((refund) => refund.status === "PENDING");
   const canInitiate = order.paymentStatus === "PAID"
+    && !loading
+    && !loadError
     && remainingPaise >= 100
     && !pendingProvider
     && !busy;
