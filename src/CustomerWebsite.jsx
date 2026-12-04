@@ -390,6 +390,8 @@ const toProduct = (p, websiteImages = {}) => {
     price: formatINR(numericPrice),
     numericPrice,
     image: p.imageUrl || categoryFallback,
+    imageUrl: p.imageUrl || "",
+    categoryImageKey,
     stockQuantity,
     variants,
     description: p.description || "",
@@ -2707,7 +2709,7 @@ export default function CustomerWebsite() {
 
     loadProducts();
     return () => controller.abort();
-  }, [productReloadKey, websiteImages]);
+  }, [productReloadKey]);
 
   // Fetch every remaining page when the customer starts filtering or sorting.
   // The initial render stays lightweight, but catalogue operations then work on the full dataset.
@@ -2782,6 +2784,18 @@ export default function CustomerWebsite() {
     loadImages();
     return () => controller.abort();
   }, []);
+
+  // Apply category fallback images to the current catalogue without refetching products.
+  useEffect(() => {
+    if (!Object.keys(websiteImages).length) return;
+    const applyCategoryImage = (product) => {
+      if (product.imageUrl) return product;
+      const image = websiteImages[product.categoryImageKey];
+      return image && image !== product.image ? { ...product, image } : product;
+    };
+    setProducts((current) => current.map(applyCategoryImage));
+    setCartReferenceProducts((current) => current.map(applyCategoryImage));
+  }, [websiteImages]);
 
   // A new logo link gets a fresh chance to load
   useEffect(() => {
