@@ -99,7 +99,7 @@ const MENU_SECTIONS = [
       { name: "Products", label: "Products & Catalogue", icon: Package },
       { name: "Orders", icon: ShoppingCart },
       { name: "Appointments", icon: CalendarDays },
-      { name: "Customer Accounts", icon: Users },
+      { name: "Customer Accounts", icon: Users, adminOnly: true },
       { name: "Marketing", icon: Megaphone },
       { name: "Payment Settlements", icon: Landmark, adminOnly: true },
       { name: "Payment Disputes", icon: ShieldAlert, adminOnly: true },
