@@ -2640,14 +2640,15 @@ export default function CustomerWebsite() {
         setProductsHasNext(Array.isArray(payload) ? false : Boolean(payload.last === false));
 
         const savedCart = Array.isArray(cartRef.current) ? cartRef.current : [];
-        const cartProductIds = [...new Set(savedCart
+        const savedWishlist = readStorage(WISHLIST_KEY);
+        const savedReferenceProductIds = [...new Set([...savedCart, ...savedWishlist]
           .map((item) => Number(item?.id))
           .filter((id) => Number.isInteger(id) && id > 0))];
-        const missingCartProductIds = cartProductIds.filter(
+        const missingReferenceProductIds = savedReferenceProductIds.filter(
           (id) => !firstPage.some((product) => Number(product.id) === id)
         );
 
-        const cartLookups = await Promise.all(missingCartProductIds.map(async (id) => {
+        const referenceLookups = await Promise.all(missingReferenceProductIds.map(async (id) => {
           try {
             const lookup = await fetch(`${API_URL}/${encodeURIComponent(id)}`, { signal });
             if (lookup.status === 404) return { id, unavailable: true };
@@ -2659,8 +2660,9 @@ export default function CustomerWebsite() {
           }
         }));
 
-        setCartReferenceProducts(cartLookups.filter((item) => item.product).map((item) => item.product));
-        setCartUnavailableProductIds(cartLookups.filter((item) => item.unavailable).map((item) => item.id));
+        // These references serve both saved cart lines and saved wishlist entries.
+        setCartReferenceProducts(referenceLookups.filter((item) => item.product).map((item) => item.product));
+        setCartUnavailableProductIds(referenceLookups.filter((item) => item.unavailable).map((item) => item.id));
         setProductsReady(true);
         setCartReferencesReady(true);
       } catch (error) {
@@ -2676,28 +2678,36 @@ export default function CustomerWebsite() {
     return () => controller.abort();
   }, [productReloadKey, websiteImages]);
 
+  // Fetch every remaining page when the customer starts filtering or sorting.
+  // The initial render stays lightweight, but catalogue operations then work on the full dataset.
   const loadMoreProducts = useCallback(async () => {
     if (!productsHasNext || loadingMoreProducts) return;
-    const nextPage = productsPage + 1;
+    let nextPage = productsPage + 1;
+    let hasNext = true;
     setLoadingMoreProducts(true);
     try {
-      const response = await fetch(`${API_URL}?page=${nextPage}&size=${PAGE_SIZE}`);
-      if (!response.ok) throw new Error("Unable to load more products");
-      const payload = await response.json();
-      const rawProducts = Array.isArray(payload) ? payload : payload?.content;
-      if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
+      while (hasNext) {
+        const response = await fetch(`${API_URL}?page=${nextPage}&size=${PAGE_SIZE}`);
+        if (!response.ok) throw new Error("Unable to load the full catalogue");
+        const payload = await response.json();
+        const rawProducts = Array.isArray(payload) ? payload : payload?.content;
+        if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
 
-      const nextProducts = rawProducts.map((product) => toProduct(product, websiteImages));
-      setProducts((current) => [
-        ...current,
-        ...nextProducts.filter((product) => !current.some((existing) => Number(existing.id) === Number(product.id))),
-      ]);
-      setProductsPage(Array.isArray(payload) ? nextPage : Number(payload.number ?? nextPage));
-      setProductsHasNext(Array.isArray(payload) ? false : Boolean(payload.last === false));
+        const nextProducts = rawProducts.map((product) => toProduct(product, websiteImages));
+        setProducts((current) => [
+          ...current,
+          ...nextProducts.filter((product) => !current.some((existing) => Number(existing.id) === Number(product.id))),
+        ]);
+        nextPage = Array.isArray(payload) ? nextPage : Number(payload.number ?? nextPage);
+        hasNext = Array.isArray(payload) ? false : Boolean(payload.last === false);
+        setProductsPage(nextPage);
+        setProductsHasNext(hasNext);
+        nextPage += 1;
+      }
       setVisibleCount((current) => current + PAGE_SIZE);
     } catch (error) {
-      console.error("Load more products error:", error);
-      notify("We couldn't load more products right now. Please try again.");
+      console.error("Load full catalogue error:", error);
+      notify("We couldn't load the full collection right now. Please try again.");
     } finally {
       setLoadingMoreProducts(false);
     }
@@ -2838,16 +2848,19 @@ export default function CustomerWebsite() {
 
   const wishlistIds = useMemo(() => new Set(wishlist.map((item) => item.id)), [wishlist]);
 
-  // Wishlist rows show the live catalogue price and stock instead of the values saved when hearted
+  // Resolve saved wishlist entries outside the first catalogue page before marking them unavailable.
   const wishlistItems = useMemo(() => {
-    const live = new Map(products.map((p) => [p.id, p]));
+    const live = new Map([...cartReferenceProducts, ...products].map((p) => [Number(p.id), p]));
+    const unavailableIds = new Set(cartUnavailableProductIds.map(Number));
 
     return wishlist.map((saved) => {
-      const fresh = live.get(saved.id);
+      const fresh = live.get(Number(saved.id));
       if (fresh) return fresh;
-      return productsReady ? { ...saved, stockQuantity: 0 } : saved; // no longer sold
+      return productsReady && unavailableIds.has(Number(saved.id))
+        ? { ...saved, stockQuantity: 0 }
+        : saved;
     });
-  }, [wishlist, products, productsReady]);
+  }, [wishlist, products, cartReferenceProducts, cartUnavailableProductIds, productsReady]);
 
   // Total units per product id across all lens variants
   const cartCounts = useMemo(() => {
@@ -3057,6 +3070,7 @@ const cartTotal = cart.reduce(
 
   // Every filter change starts again from the first page of results
   const selectCategoryFilter = (name) => {
+    if (productsHasNext) loadMoreProducts();
     setSelectedCategory(name);
     setFacetSelections({});
     setFacetSearch("");
@@ -3070,11 +3084,13 @@ const cartTotal = cart.reduce(
   };
 
   const updateSearch = (value) => {
+    if (productsHasNext) loadMoreProducts();
     setSearchTerm(value);
     setVisibleCount(PAGE_SIZE);
   };
 
   const toggleFacetValue = (key, value) => {
+    if (productsHasNext) loadMoreProducts();
     setFacetSelections((prev) => {
       const current = prev[key] ?? [];
       const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -3538,7 +3554,10 @@ const cartTotal = cart.reduce(
             <button
               type="button"
               className="filter-toggle"
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => {
+                if (productsHasNext) loadMoreProducts();
+                setFiltersOpen((open) => !open);
+              }}
               aria-expanded={filtersOpen}
               aria-controls="catalogue-filters"
             >
@@ -3571,7 +3590,14 @@ const cartTotal = cart.reduce(
             <label className="sort-control">
               <span>Sort by</span>
               <span className="sort-select-wrap">
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort products">
+                <select
+                  value={sortBy}
+                  onChange={(e) => {
+                    if (productsHasNext) loadMoreProducts();
+                    setSortBy(e.target.value);
+                  }}
+                  aria-label="Sort products"
+                >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -3665,7 +3691,7 @@ const cartTotal = cart.reduce(
                       ? "Loading products..."
                       : filteredProducts.length > visibleCount
                         ? `Show more (${filteredProducts.length - visibleCount} remaining)`
-                        : "Load more products"}
+                        : "Load full catalogue"}
                   </button>
                 </div>
               )}
