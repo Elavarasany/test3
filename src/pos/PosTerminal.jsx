@@ -3409,6 +3409,8 @@ export default function PosTerminal() {
   const [newRegisterName, setNewRegisterName] = useState("Main Register");
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const catalogLoadingRef = useRef(false);
+  catalogLoadingRef.current = catalogLoading;
   const catalogRequestRef = useRef(0);
   // Product and variant editor state belongs to PosTerminal because the editor
   // is opened from the checkout catalogue, not from InventoryPanel.
@@ -3809,9 +3811,9 @@ export default function PosTerminal() {
   };
 
   const loadCatalog = useCallback(async ({ silent = false } = {}) => {
-    // A quiet background refresh must not supersede the initial/manual load:
-    // otherwise its request identity guard could leave the visible loading state stuck.
-    if (silent && catalogLoading) return;
+    // A quiet background refresh must not supersede the initial/manual load.
+    // Keep loading state in a ref so this callback remains stable across renders.
+    if (silent && catalogLoadingRef.current) return;
     const requestId = ++catalogRequestRef.current;
     const requestedLocationId = locationId;
     if (!requestedLocationId) { setCatalog([]); setLocationStockCountLocked(false); setCatalogLoading(false); return; }
@@ -3832,7 +3834,7 @@ export default function PosTerminal() {
     } finally {
       if (requestId === catalogRequestRef.current && !silent) setCatalogLoading(false);
     }
-  }, [locationId, catalogLoading]);
+  }, [locationId]);
 
   // Other terminals and the customer website can change this location's stock.
   // Refresh quietly while this terminal is visible so the POS display converges
@@ -5179,7 +5181,7 @@ export default function PosTerminal() {
                 <span><Package size={14} /> Stock is reserved on checkout and deducted only when the invoice is generated, not when an item is added to the bill.</span>
                 <small>Prices include applicable GST</small>
               </div>
-              {catalogLoading || locationsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading store catalogue…</span></div>
+              {(catalogLoading && catalog.length === 0) || locationsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading store catalogue…</span></div>
                 : !locationId ? <div className="pos-empty-state"><Store /><strong>Store location required</strong><span>Configure an active inventory location to start selling.</span></div>
                 : filteredProducts.length === 0 ? <div className="pos-empty-state"><Search /><strong>No matching products</strong><span>Try another search or category.</span></div>
                 : <div className="pos-product-grid">
