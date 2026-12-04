@@ -45,7 +45,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState(() => readPendingDraft()?.locationId || "");
   const [loadingMaster, setLoadingMaster] = useState(true);
-  const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0 });
+  const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0, review: 0 });
   const [pageError, setPageError] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
 
@@ -321,20 +321,27 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   };
 
   const openReview = async (receiptId) => {
+    const requestId = ++requestIds.current.review;
     setReviewLoading(true);
-    setReviewReceipt(null);
+    closeReview();
     setConfirmPassword("");
     try {
       const detail = await api.getJson(
         API_BASE_URL + "/admin/procurement/direct-receipts/" + receiptId,
         "Unable to load receipt details"
       );
-      setReviewReceipt(detail);
+      if (requestId === requestIds.current.review) setReviewReceipt(detail);
     } catch (error) {
-      setPageError(error.message || "Unable to load receipt details.");
+      if (requestId === requestIds.current.review) setPageError(error.message || "Unable to load receipt details.");
     } finally {
-      setReviewLoading(false);
+      if (requestId === requestIds.current.review) setReviewLoading(false);
     }
+  };
+  const closeReview = () => {
+    requestIds.current.review += 1;
+    setReviewLoading(false);
+    setReviewReceipt(null);
+    setConfirmPassword("");
   };
 
   const confirmReceipt = async () => {
@@ -348,7 +355,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         {}, token, "Unable to confirm stock receipt"
       );
       if (!result) return;
-      setReviewReceipt(null);
+      closeReview();
       setConfirmPassword("");
       await loadReceipts();
       onNotice("Receipt " + result.receiptNumber + " confirmed. Accepted quantities are now in inventory.");
@@ -370,7 +377,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         {}, token, "Unable to cancel receipt draft"
       );
       if (!result) return;
-      setReviewReceipt(null);
+      closeReview();
       setConfirmPassword("");
       await loadReceipts();
       onNotice("Draft cancelled. Inventory was not changed.");
@@ -620,7 +627,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
 
       {reviewLoading && <div className="supplier-review-overlay"><div className="supplier-review-panel">Loading receipt details...</div></div>}
       {reviewReceipt && (
-        <div className="supplier-review-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewReceipt(null); }}>
+        <div className="supplier-review-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeReview(); }}>
           <section className="supplier-review-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-review-title">
             <header><div><h2 id="supplier-review-title">{reviewReceipt.receiptNumber} · {reviewReceipt.status}</h2><p>{reviewReceipt.supplierName} · {reviewReceipt.createdAt ? new Date(reviewReceipt.createdAt).toLocaleString("en-IN") : "Date unavailable"}</p></div><button type="button" onClick={() => setReviewReceipt(null)} aria-label="Close receipt review"><X /></button></header>
             <div className="supplier-review-meta"><span>Location: {reviewReceipt.locationId}</span><span>Reason: {reviewReceipt.reason}</span><span>Created by: {reviewReceipt.createdBy || "—"}</span></div>
