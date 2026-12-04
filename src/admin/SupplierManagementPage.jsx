@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2,
@@ -45,6 +45,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState(() => readPendingDraft()?.locationId || "");
   const [loadingMaster, setLoadingMaster] = useState(true);
+  const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0 });
   const [pageError, setPageError] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
 
@@ -95,6 +96,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const selectedSupplier = activeSuppliers.find((supplier) => String(supplier.id) === String(supplierId));
 
   const loadMasterData = useCallback(async () => {
+    const requestId = ++requestIds.current.master;
     setLoadingMaster(true);
     setPageError("");
     try {
@@ -112,38 +114,43 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
           if (Array.isArray(nextPage?.content)) supplierRows.push(...nextPage.content);
         }
       }
+      if (requestId !== requestIds.current.master) return;
       setSuppliers(supplierRows);
       const activeLocations = (Array.isArray(locationRows) ? locationRows : []).filter((row) => row.active !== false);
       setLocations(activeLocations);
       setLocationId((current) => current && activeLocations.some((row) => String(row.id) === String(current))
         ? current : String(activeLocations[0]?.id || ""));
     } catch (error) {
-      setPageError(error.message || "Unable to load supplier information.");
+      if (requestId === requestIds.current.master) setPageError(error.message || "Unable to load supplier information.");
     } finally {
-      setLoadingMaster(false);
+      if (requestId === requestIds.current.master) setLoadingMaster(false);
     }
   }, [api]);
 
   const loadReceipts = useCallback(async () => {
-    if (!locationId) {
+    const requestId = ++requestIds.current.receipts;
+    const requestedLocationId = locationId;
+    if (!requestedLocationId) {
       setReceipts([]);
+      setReceiptsLoading(false);
       return;
     }
     setReceiptsLoading(true);
     try {
       const rows = await api.getJson(
-        API_BASE_URL + "/admin/procurement/direct-receipts?locationId=" + encodeURIComponent(locationId),
+        API_BASE_URL + "/admin/procurement/direct-receipts?locationId=" + encodeURIComponent(requestedLocationId),
         "Unable to load stock receiving records"
       );
-      setReceipts(Array.isArray(rows) ? rows : []);
+      if (requestId === requestIds.current.receipts) setReceipts(Array.isArray(rows) ? rows : []);
     } catch (error) {
-      setPageError(error.message || "Unable to load stock receiving records.");
+      if (requestId === requestIds.current.receipts) setPageError(error.message || "Unable to load stock receiving records.");
     } finally {
-      setReceiptsLoading(false);
+      if (requestId === requestIds.current.receipts) setReceiptsLoading(false);
     }
   }, [api, locationId]);
 
   const loadProducts = useCallback(async (page, searchTerm) => {
+    const requestId = ++requestIds.current.products;
     setProductsLoading(true);
     try {
       const fetchPage = async (pageNumber) => api.getJson(
@@ -170,11 +177,11 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         setProductPageInfo({ totalPages: Number(data?.totalPages || 0), last: Boolean(data?.last ?? true) });
         setProductPage(page);
       }
-      setProducts(content.filter((product) => product.active !== false && product.archivedAt == null));
+      if (requestId === requestIds.current.products) setProducts(content.filter((product) => product.active !== false && product.archivedAt == null));
     } catch (error) {
-      setPageError(error.message || "Unable to load the product catalogue.");
+      if (requestId === requestIds.current.products) setPageError(error.message || "Unable to load the product catalogue.");
     } finally {
-      setProductsLoading(false);
+      if (requestId === requestIds.current.products) setProductsLoading(false);
     }
   }, [api]);
 
@@ -203,20 +210,23 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     }
     setExpandedProductId(product.id);
     if (variantCache[product.id]) return;
+    const requestId = ++requestIds.current.variants;
     setVariantLoadingId(product.id);
     try {
       const rows = await api.getJson(
         API_BASE_URL + "/admin/products/" + product.id + "/variants",
         "Unable to load product variants"
       );
-      setVariantCache((current) => ({
-        ...current,
-        [product.id]: Array.isArray(rows) ? rows.filter((variant) => variant.active !== false) : []
-      }));
+      if (requestId === requestIds.current.variants) {
+        setVariantCache((current) => ({
+          ...current,
+          [product.id]: Array.isArray(rows) ? rows.filter((variant) => variant.active !== false) : []
+        }));
+      }
     } catch (error) {
-      setPageError(error.message || "Unable to load product variants.");
+      if (requestId === requestIds.current.variants) setPageError(error.message || "Unable to load product variants.");
     } finally {
-      setVariantLoadingId(null);
+      if (requestId === requestIds.current.variants) setVariantLoadingId(null);
     }
   };
 
