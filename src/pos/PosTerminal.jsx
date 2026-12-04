@@ -512,6 +512,7 @@ function PosCustomerTerminal() {
   const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyPageLoading, setHistoryPageLoading] = useState("");
+  const historyRequestRef = useRef(0);
   const [historyPages, setHistoryPages] = useState({
     online: { number: 0, totalPages: 0, totalElements: 0, last: true },
     offline: { number: 0, totalPages: 0, totalElements: 0, last: true },
@@ -543,10 +544,11 @@ function PosCustomerTerminal() {
 
   useEffect(() => { loadCustomers(); }, []);
 
-  const loadCustomerHistoryPage = async (customer, channel, page) => {
+  const loadCustomerHistoryPage = async (customer, channel, page, requestId) => {
     const phone = encodeURIComponent(customer.phone || customer.customerKey || "");
     const endpoint = channel === "online" ? "/admin/pos/customers/online-history" : "/admin/pos/customers/history";
     const result = await apiRequest(endpoint + "?phone=" + phone + "&page=" + page + "&size=50");
+    if (historyRequestRef.current !== requestId) return;
     setHistory((current) => ({
       ...current,
       [channel]: Array.isArray(result?.content) ? result.content : [],
@@ -563,6 +565,7 @@ function PosCustomerTerminal() {
   };
 
   const openCustomerDetails = async (customer) => {
+    const requestId = ++historyRequestRef.current;
     setSelectedCustomer(customer);
     setHistory({ online: [], offline: [] });
     setHistoryPages({
@@ -575,26 +578,38 @@ function PosCustomerTerminal() {
     setHistoryLoading(true);
     try {
       await Promise.all([
-        loadCustomerHistoryPage(customer, "online", 0),
-        loadCustomerHistoryPage(customer, "offline", 0),
+        loadCustomerHistoryPage(customer, "online", 0, requestId),
+        loadCustomerHistoryPage(customer, "offline", 0, requestId),
       ]);
     } catch (requestError) {
-      setHistoryError(requestError.message || "Unable to load this customer's purchase history.");
+      if (historyRequestRef.current === requestId) {
+        setHistoryError(requestError.message || "Unable to load this customer's purchase history.");
+      }
     } finally {
-      setHistoryLoading(false);
+      if (historyRequestRef.current === requestId) setHistoryLoading(false);
     }
+  };
+
+  const closeCustomerDetails = () => {
+    historyRequestRef.current += 1;
+    setSelectedCustomer(null);
+    setHistoryLoading(false);
+    setHistoryPageLoading("");
   };
 
   const changeCustomerHistoryPage = async (channel, page) => {
     if (!selectedCustomer || historyPageLoading) return;
+    const requestId = historyRequestRef.current;
     setHistoryPageLoading(channel);
     setHistoryError("");
     try {
-      await loadCustomerHistoryPage(selectedCustomer, channel, page);
+      await loadCustomerHistoryPage(selectedCustomer, channel, page, requestId);
     } catch (requestError) {
-      setHistoryError(requestError.message || "Unable to load this purchase-history page.");
+      if (historyRequestRef.current === requestId) {
+        setHistoryError(requestError.message || "Unable to load this purchase-history page.");
+      }
     } finally {
-      setHistoryPageLoading("");
+      if (historyRequestRef.current === requestId) setHistoryPageLoading("");
     }
   };
 
@@ -771,14 +786,14 @@ function PosCustomerTerminal() {
       </div>
       {selectedCustomer && (
         <div className="pos-modal-backdrop pos-customer-details-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedCustomer(null);
+          if (event.target === event.currentTarget) closeCustomerDetails();
         }}>
           <section className="pos-procurement-modal pos-customer-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
             <div className="pos-modal-toolbar">
               <div><span className="pos-eyebrow">CUSTOMER PURCHASE RECORD</span>
                 <h2 id="pos-customer-history-title">{selectedCustomer.customerName || "Customer"}</h2>
                 <p>{selectedCustomer.phone || "No phone"} · {selectedCustomer.email || "No email"}</p></div>
-              <button type="button" className="pos-icon-button" onClick={() => setSelectedCustomer(null)} aria-label="Close customer details"><X /></button>
+              <button type="button" className="pos-icon-button" onClick={closeCustomerDetails} aria-label="Close customer details"><X /></button>
             </div>
             <div className="pos-customer-history-summary">
               <div><span>Customer ID</span><strong className="pos-customer-id">{selectedCustomer.customerId || "—"}</strong></div>
@@ -828,7 +843,7 @@ function PosCustomerTerminal() {
                 </section>
               )}
             </div>
-            <div className="pos-modal-actions pos-customer-details-footer"><span>Customer records are read-only in this view.</span><button type="button" className="pos-button primary" onClick={() => setSelectedCustomer(null)}>Done</button></div>
+            <div className="pos-modal-actions pos-customer-details-footer"><span>Customer records are read-only in this view.</span><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
           </section>
         </div>
       )}
