@@ -3807,12 +3807,14 @@ export default function PosTerminal() {
     }
   };
 
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = useCallback(async ({ silent = false } = {}) => {
     const requestId = ++catalogRequestRef.current;
     const requestedLocationId = locationId;
     if (!requestedLocationId) { setCatalog([]); setLocationStockCountLocked(false); setCatalogLoading(false); return; }
-    setCatalogLoading(true);
-    setError("");
+    if (!silent) {
+      setCatalogLoading(true);
+      setError("");
+    }
     try {
       const data = await apiRequest(`/admin/pos/catalog?locationId=${encodeURIComponent(requestedLocationId)}`);
       if (requestId !== catalogRequestRef.current) return;
@@ -3820,13 +3822,31 @@ export default function PosTerminal() {
         .filter((product) => product.active !== false && product.archivedAt == null);
       setCatalog(activeCatalog);
       setLocationStockCountLocked(Boolean(data?.stockCountLocked));
-      setSelectedVariants({});
+      if (!silent) setSelectedVariants({});
     } catch (err) {
-      if (requestId === catalogRequestRef.current) setError(err.message);
+      if (requestId === catalogRequestRef.current && !silent) setError(err.message);
     } finally {
-      if (requestId === catalogRequestRef.current) setCatalogLoading(false);
+      if (requestId === catalogRequestRef.current && !silent) setCatalogLoading(false);
     }
   }, [locationId]);
+
+  // Other terminals and the customer website can change this location's stock.
+  // Refresh quietly while this terminal is visible so the POS display converges
+  // without clearing the cashier's current selection or checkout error.
+  useEffect(() => {
+    if (!locationId) return undefined;
+    const refreshIfVisible = () => {
+      if (document.visibilityState !== "hidden") loadCatalog({ silent: true });
+    };
+    const intervalId = window.setInterval(refreshIfVisible, 30_000);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [locationId, loadCatalog]);
 
   const updateCatalogProductSpec = (key, value) => setProductForm((current) => ({
     ...current, specifications: { ...current.specifications, [key]: value }
