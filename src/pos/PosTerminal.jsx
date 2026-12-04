@@ -3808,6 +3808,9 @@ export default function PosTerminal() {
   };
 
   const loadCatalog = useCallback(async ({ silent = false } = {}) => {
+    // A quiet background refresh must not supersede the initial/manual load:
+    // otherwise its request identity guard could leave the visible loading state stuck.
+    if (silent && catalogLoading) return;
     const requestId = ++catalogRequestRef.current;
     const requestedLocationId = locationId;
     if (!requestedLocationId) { setCatalog([]); setLocationStockCountLocked(false); setCatalogLoading(false); return; }
@@ -3828,7 +3831,7 @@ export default function PosTerminal() {
     } finally {
       if (requestId === catalogRequestRef.current && !silent) setCatalogLoading(false);
     }
-  }, [locationId]);
+  }, [locationId, catalogLoading]);
 
   // Other terminals and the customer website can change this location's stock.
   // Refresh quietly while this terminal is visible so the POS display converges
