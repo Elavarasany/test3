@@ -511,7 +511,6 @@ function PosCustomerTerminal() {
   const [history, setHistory] = useState({ online: [], offline: [] });
   const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
-  const salesHistoryRequestRef = useRef(0);
   const [historyPageLoading, setHistoryPageLoading] = useState("");
   const historyRequestRef = useRef(0);
   const [historyPages, setHistoryPages] = useState({
@@ -3504,6 +3503,7 @@ export default function PosTerminal() {
   const [historyPages, setHistoryPages] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyLocationFilter, setHistoryLocationFilter] = useState("ALL");
+  const salesHistoryRequestRef = useRef(0);
   const [reportFrom, setReportFrom] = useState(() => {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
