@@ -56,6 +56,7 @@ const ENDPOINTS = {
   websiteImages: `${API_BASE_URL}/admin/website-images`,
   settlements: `${API_BASE_URL}/admin/pos/payments/settlements`,
   disputes: `${API_BASE_URL}/admin/pos/payments/disputes`,
+  dashboardSummary: `${API_BASE_URL}/admin/dashboard/summary`,
 };
 
 const LIST_SOURCES = {
@@ -1515,30 +1516,26 @@ const handleFieldChange = (setForm) => (e) => {
    DASHBOARD
 ========================= */
 
-function DashboardPage({ api, products, orders, appointments, refreshing, onRefresh, onViewProducts, onNotice }) {
-  const { lowStockThreshold, dashboardRows } = usePrefs();
+function DashboardPage({ api, products, summary, summaryLoading, summaryError, onLoadSummary, refreshing, onRefresh, onViewProducts, onNotice }) {
+  const { dashboardRows } = usePrefs();
   const [range, setRange] = useState(EMPTY_RANGE);
   const bulk = useBulkClear({ api, onNotice, onReload: onRefresh });
 
-  const stats = useMemo(() => {
-    const today = todayInIndia();
-    const filteredOrders = orders.filter((o) => inDateRange(o.orderDate, range.start, range.end));
-    const filteredAppointments = appointments.filter((a) => inDateRange(a.appointmentDate, range.start, range.end));
-    const bookable = filteredAppointments.filter((a) => a.status !== "CANCELLED");
-    const paid = filteredOrders.filter((o) => o.paymentStatus === "PAID");
+  useEffect(() => {
+    onLoadSummary(range);
+  }, [range, onLoadSummary]);
 
-    return {
-      totalAppointments: filteredAppointments.length,
-      todayAppointments: bookable.filter((a) => a.appointmentDate === today).length,
-      upcomingAppointments: bookable.filter((a) => a.appointmentDate > today).length,
-      pastAppointments: bookable.filter((a) => a.appointmentDate < today).length,
-      totalProducts: products.length,
-      lowStock: products.filter((p) => isLowStock(p, lowStockThreshold)).length,
-      totalOrders: filteredOrders.length,
-      paidOrders: paid.length,
-      revenue: paid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
-    };
-  }, [products, orders, appointments, range, lowStockThreshold]);
+  const stats = summary || {
+    totalAppointments: 0,
+    todayAppointments: 0,
+    upcomingAppointments: 0,
+    pastAppointments: 0,
+    totalProducts: 0,
+    lowStock: 0,
+    totalOrders: 0,
+    paidOrders: 0,
+    revenue: 0,
+  };
 
   const cards = [
     { label: "Total Appointments", value: stats.totalAppointments, hint: "Customer eye checkup bookings", icon: CalendarDays, tone: "gold" },
@@ -1548,7 +1545,7 @@ function DashboardPage({ api, products, orders, appointments, refreshing, onRefr
     { label: "Total Products", value: stats.totalProducts, hint: "Products in catalogue", icon: Package, tone: "blue" },
     { label: "Total Orders", value: stats.totalOrders, hint: `${stats.paidOrders} paid orders`, icon: ShoppingCart, tone: "gold" },
     { label: "Total Revenue", value: formatINR(stats.revenue), hint: "Successfully paid orders", icon: TrendingUp, tone: "green" },
-    { label: "Low Stock", value: stats.lowStock, hint: `${lowStockThreshold} or fewer units`, icon: AlertTriangle, tone: "red" },
+    { label: "Low Stock", value: stats.lowStock, hint: "At or below a location's reorder level", icon: AlertTriangle, tone: "red" },
   ];
 
   // Dashboard figures come from orders and appointments, so both are cleared
@@ -1579,6 +1576,8 @@ function DashboardPage({ api, products, orders, appointments, refreshing, onRefr
       />
 
       <DateRangeFilter start={range.start} end={range.end} onChange={setRange} />
+      {summaryError && <p className="admin-error-message" role="alert">{summaryError}</p>}
+      {summaryLoading && <p className="admin-help-text" role="status" aria-live="polite">Updating dashboard figures…</p>}
 
       <div className="admin-stats-grid">
         {cards.map((card) => (
@@ -1601,8 +1600,7 @@ function DashboardPage({ api, products, orders, appointments, refreshing, onRefr
                 <th scope="col">Product</th>
                 <th scope="col">Category</th>
                 <th scope="col">Price</th>
-                <th scope="col">Legacy stock</th>
-                <th scope="col">Status</th>
+                <th scope="col">Website status</th>
               </tr>
             </thead>
             <tbody>
@@ -1611,16 +1609,13 @@ function DashboardPage({ api, products, orders, appointments, refreshing, onRefr
                   <td>{getProductTitle(product)}</td>
                   <td>{product.category}</td>
                   <td>{formatINR(product.price)}</td>
-                  <td className={isLowStock(product, lowStockThreshold) ? "admin-stock-low" : ""}>
-                    {product.stockQuantity}
-                  </td>
                   <td>
-                    <StatusBadge active={product.active} />
+                    <StatusBadge active={product.websiteVisible} />
                   </td>
                 </tr>
               ))}
 
-              {products.length === 0 && <EmptyRow colSpan={5}>No products to display.</EmptyRow>}
+              {products.length === 0 && <EmptyRow colSpan={4}>No products to display.</EmptyRow>}
             </tbody>
           </table>
         </div>
@@ -6346,6 +6341,10 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [dashboardSummaryLoading, setDashboardSummaryLoading] = useState(false);
+  const [dashboardSummaryError, setDashboardSummaryError] = useState("");
+  const dashboardSummaryRequestRef = useRef(0);
   const [prefs, setPrefs] = useState(loadPrefs);
 
   const [lists, setLists] = useState({ products: [], orders: [], appointments: [], customers: [], images: [] });
@@ -6412,6 +6411,32 @@ export default function AdminDashboard() {
 
   const api = useAdminApi(token, endSession);
   const { getJson } = api;
+
+  const loadDashboardSummary = useCallback(async (range = EMPTY_RANGE) => {
+    const requestId = ++dashboardSummaryRequestRef.current;
+    const params = new URLSearchParams();
+    if (range.start) params.set("startDate", range.start);
+    if (range.end) params.set("endDate", range.end);
+    const url = params.size
+      ? `${ENDPOINTS.dashboardSummary}?${params.toString()}`
+      : ENDPOINTS.dashboardSummary;
+
+    setDashboardSummaryLoading(true);
+    setDashboardSummaryError("");
+    try {
+      const data = await getJson(url, "Unable to load dashboard summary");
+      if (requestId !== dashboardSummaryRequestRef.current || !data) return;
+      setDashboardSummary(data);
+    } catch (err) {
+      if (requestId !== dashboardSummaryRequestRef.current) return;
+      setDashboardSummary(null);
+      setDashboardSummaryError(err.message || "Unable to load dashboard summary");
+    } finally {
+      if (requestId === dashboardSummaryRequestRef.current) {
+        setDashboardSummaryLoading(false);
+      }
+    }
+  }, [getJson]);
 
   // Loads one list into state, with its own loading flag
   const loadList = useCallback(
@@ -6545,10 +6570,15 @@ export default function AdminDashboard() {
     Marketing: () => Promise.all([loadMarketing(), reloadImages()]),
   };
 
-  const refreshDashboard = async () => {
+  const refreshDashboard = async (range = EMPTY_RANGE) => {
     setDashboardRefreshing(true);
     try {
-      await Promise.all([reloaders.Products(), reloaders.Orders(), reloaders.Appointments()]);
+      await Promise.all([
+        reloaders.Products(),
+        reloaders.Orders(),
+        reloaders.Appointments(),
+        loadDashboardSummary(range),
+      ]);
     } finally {
       setDashboardRefreshing(false);
     }
@@ -6568,8 +6598,10 @@ export default function AdminDashboard() {
           <DashboardPage
             api={api}
             products={products}
-            orders={orders}
-            appointments={appointments}
+            summary={dashboardSummary}
+            summaryLoading={dashboardSummaryLoading}
+            summaryError={dashboardSummaryError}
+            onLoadSummary={loadDashboardSummary}
             refreshing={dashboardRefreshing}
             onRefresh={refreshDashboard}
             onViewProducts={() => navigateTo("Products")}
