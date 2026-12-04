@@ -3368,7 +3368,9 @@ const cartTotal = cart.reduce(
     ? "Loading products"
     : productError
       ? ""
-      : `${filteredProducts.length} products loaded${productsHasNext ? " · load more to search the full catalogue" : " found"}`;
+      : loadingMoreProducts
+        ? "Loading the full catalogue..."
+        : `${filteredProducts.length} products${productsHasNext ? " currently loaded" : " found"}`;
 
   const cartSummary = cart.filter(Boolean).map((item) => (
     <div className="checkout-summary-item" key={cartLineKey(item)}>
@@ -3669,7 +3671,7 @@ const cartTotal = cart.reduce(
               )}
 
               <p className="catalogue-result-count" aria-live="polite">{resultText}</p>
-              <div className="product-grid" aria-busy={loadingProducts}>
+              <div className="product-grid" aria-busy={loadingProducts || loadingMoreProducts}>
                 {renderProducts()}
               </div>
 
@@ -3688,7 +3690,7 @@ const cartTotal = cart.reduce(
                     disabled={loadingMoreProducts}
                   >
                     {loadingMoreProducts
-                      ? "Loading products..."
+                      ? "Loading full catalogue..."
                       : filteredProducts.length > visibleCount
                         ? `Show more (${filteredProducts.length - visibleCount} remaining)`
                         : "Load full catalogue"}
