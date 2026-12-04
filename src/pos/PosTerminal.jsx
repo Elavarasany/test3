@@ -5615,7 +5615,7 @@ export default function PosTerminal() {
               <button type="button" className="pos-icon-button" onClick={() => { setReturnSale(null); setExchangeMode(false); }}
                 disabled={exchangeSaving || exchangeRetryPending} aria-label="Close exchange"><X /></button>
             </div>
-            <p className="pos-return-note">This creates one linked exchange. The original return and replacement sale, stock movements and actual cash movements commit together. Returned value becomes non-cash exchange credit; only the price difference is collected or refunded.</p>
+            <p className="pos-return-note">This creates one linked exchange. Exchange credit and refunds are limited to collected payments remaining after prior refunds and exchange credits. The original unpaid balance is not changed. Returned stock, replacement stock and actual cash movements commit together.</p>
             {error && <p className="pos-return-error" role="alert">{error}</p>}
 
             <h3 className="pos-exchange-section-title">1. Original items being returned</h3>
@@ -5693,11 +5693,12 @@ export default function PosTerminal() {
 
             <h3 className="pos-exchange-section-title">3. Settlement</h3>
             <div className="pos-exchange-settlement">
-              <div><span>Returned value</span><strong>{money(returnQuote)}</strong></div>
+              <div><span>Gross returned value</span><strong>{money(returnQuote)}</strong></div>
+              <div><span>Remaining collected value</span><strong>{money(returnRefundDue)}</strong></div>
               <div><span>Replacement subtotal</span><strong>{money(exchangeSubtotal)}</strong></div>
               <div><span>Replacement discount</span><strong>− {money(exchangeDiscountValue)}</strong></div>
               <div><span>Replacement value</span><strong>{money(exchangeReplacementValue)}</strong></div>
-              <div><span>Exchange credit applied</span><strong>{money(Math.min(returnQuote, exchangeReplacementValue))}</strong></div>
+              <div><span>Exchange credit applied</span><strong>{money(Math.min(returnRefundDue, exchangeReplacementValue))}</strong></div>
               <div className="difference"><span>Customer pays</span><strong>{money(exchangeCollectionDue)}</strong></div>
               <div className="difference"><span>Customer receives refund</span><strong>{money(exchangeRefundDue)}</strong></div>
             </div>
