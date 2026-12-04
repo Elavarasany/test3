@@ -960,9 +960,10 @@ const cleanEye = (row, hasCylinder, addition) => ({
 
 const buildPrescriptionPayload = (rx, addition) =>
   rx.mode === "image"
-    ? { mode: "image", ...rx.imageAsset }
+    ? { mode: "image", ...rx.imageAsset, consent: rx.consent }
     : {
         mode: "manual",
+        consent: rx.consent,
         sameForBothEyes: rx.sameForBothEyes,
         hasCylinder: rx.hasCylinder,
         needsAddition: addition,
