@@ -4475,8 +4475,19 @@ export default function PosTerminal() {
       setRetryPending(false);
       setReceipt(sale);
       resetSale();
-      await Promise.all([loadCatalog(), loadCurrentShift()]);
+
+      // The checkout has already committed at this point. A refresh failure must
+      // never be reported as a failed sale or trigger a new checkout attempt.
       setNotice("Sale completed. Stock and cash drawer have been updated.");
+      try {
+        await Promise.all([loadCatalog(), loadCurrentShift()]);
+      } catch (refreshError) {
+        setError(
+          "The sale was saved successfully, but the product or shift data could not refresh. " +
+          "Do not submit this sale again. Refresh the terminal before starting the next sale. " +
+          (refreshError?.message || "")
+        );
+      }
     } catch (err) {
       if (!err.status || err.status >= 500 || err.status === 409) {
         setRetryPending(true);
