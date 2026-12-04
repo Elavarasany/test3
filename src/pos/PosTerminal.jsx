@@ -2088,7 +2088,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         body: JSON.stringify({}),
       });
       await Promise.all([loadArchivedProducts(), loadProducts(), onRefreshCatalog()]);
-      onNotice("Product restored. Add stock separately before selling.");
+      onNotice("Product restored. Existing inventory balances were retained; verify available stock before selling.");
     } catch (err) {
       onError(err.message || "Unable to restore product.");
     } finally {
@@ -2248,7 +2248,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       await Promise.all([loadProducts(), loadInventoryBalances(), loadArchivedProducts(), onRefreshCatalog()]);
       onNotice(removedName + " archived. " + Number(result.archivedOnHandQuantity || 0) + " on-hand unit(s) and " + Number(result.preservedReservedQuantity || 0) + " reserved unit(s) were preserved. No stock was deducted.");
     } catch (err) {
-      onError(err.message || "Unable to remove product from inventory.");
+      onError(err.message || "Unable to archive product.");
     } finally {
       setRemoveProductSaving(false);
       setProductStatusUpdatingId(null);
@@ -3123,7 +3123,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </div>
           <p className="pos-product-removal-stock">Current selected location stock: <strong>{getProductOnHandStock(removeProductTarget.id)}</strong>. Reserved stock remains attached to existing orders and does not block archiving.</p>
           <form className="pos-inventory-form" onSubmit={confirmProductRemoval}>
-            <label>Removal reason
+            <label>Archive reason
               <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being archived?" />
             </label>
             <label>Staff password
@@ -3131,7 +3131,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </label>
             <div className="pos-procurement-form-actions">
               <button type="button" className="pos-button secondary" onClick={() => { setRemoveProductTarget(null); setRemoveProductPassword(""); }} disabled={removeProductSaving}>Cancel</button>
-              <button type="submit" className="pos-button danger" disabled={removeProductSaving || !removeProductReason.trim() || !removeProductPassword.trim()}>{removeProductSaving ? "Removing…" : "Confirm Remove Product"}</button>
+              <button type="submit" className="pos-button danger" disabled={removeProductSaving || !removeProductReason.trim() || !removeProductPassword.trim()}>{removeProductSaving ? "Archiving…" : "Confirm Archive Product"}</button>
             </div>
           </form>
         </section>
