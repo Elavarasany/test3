@@ -2626,17 +2626,6 @@ const orderTrackingLink = (order) => {
   return `${base}/track/${encodeURIComponent(order.trackingToken)}`;
 };
 
-// "#101" finds exactly order 101. Other text matches the order number, name, email or phone.
-// Phone digits match once four or more are typed, and spaces or dashes in the number are ignored.
-const matchesOrderSearch = (order, rawTerm) => {
-  const term = rawTerm.trim().toLowerCase();
-  if (!term) return true;
-  if (term.startsWith("#")) return String(order.id) === term.slice(1).trim();
-  if (matchesTerm(term, order.id, order.customerName, order.email)) return true;
-  const digits = term.replace(/\D/g, "");
-  return digits.length >= 4 && String(order.phone ?? "").replace(/\D/g, "").includes(digits);
-};
-
 const isOrderPaid = (order) => String(order.paymentStatus || "").toUpperCase() === "PAID";
 
 const countUnits = (order) => (order.items ?? []).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
@@ -3809,22 +3798,26 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
   );
 }
 
-function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onNotice }) {
+function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onFilterChange, onNotice }) {
   const [search, setSearch] = useState("");
   const [range, setRange] = useState(EMPTY_RANGE);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState(null);
 
   const bulk = useBulkClear({ api, onNotice, onReload });
+  const visibleOrders = orders;
 
-  const visibleOrders = useMemo(() => {
-    return orders.filter(
-      (o) =>
-        matchesOrderSearch(o, search) &&
-        (statusFilter === "ALL" || (o.orderStatus || "PENDING") === statusFilter) &&
-        inDateRange(o.orderDate, range.start, range.end)
-    );
-  }, [orders, search, statusFilter, range]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onFilterChange({
+        search: search.trim().replace(/^#/, ""),
+        status: statusFilter,
+        startDate: range.start,
+        endDate: range.end,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, statusFilter, range.start, range.end, onFilterChange]);
 
   const selectedOrder = orders.find((o) => o.id === selectedId) ?? null;
 
@@ -6348,6 +6341,8 @@ export default function AdminDashboard() {
   const [lists, setLists] = useState({ products: [], orders: [], appointments: [], customers: [], images: [] });
   const [appointmentsPageInfo, setAppointmentsPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [ordersPageInfo, setOrdersPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
+  const orderFiltersRef = useRef({});
+  const orderRequestRef = useRef(0);
   const [customersPageInfo, setCustomersPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [productsPageInfo, setProductsPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [loading, setLoading] = useState({});
@@ -6508,6 +6503,44 @@ export default function AdminDashboard() {
     [getJson]
   );
 
+  const loadOrders = useCallback(async (filters = orderFiltersRef.current, page = 0, append = false) => {
+    const requestId = ++orderRequestRef.current;
+    orderFiltersRef.current = filters;
+    const params = new URLSearchParams({ page: String(page), size: "25" });
+    if (filters.search) params.set("search", filters.search);
+    if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
+    if (filters.startDate) params.set("startDate", filters.startDate);
+    if (filters.endDate) params.set("endDate", filters.endDate);
+
+    setLoading((prev) => ({ ...prev, orders: true }));
+    setListErrors((prev) => ({ ...prev, orders: "" }));
+    try {
+      const data = await getJson(`${ENDPOINTS.orders}?${params.toString()}`, LIST_SOURCES.orders.message);
+      if (requestId !== orderRequestRef.current || !Array.isArray(data?.content)) return;
+      setLists((prev) => ({
+        ...prev,
+        orders: append
+          ? [...prev.orders, ...data.content.filter((item) => !prev.orders.some((existing) => existing.id === item.id))]
+          : data.content,
+      }));
+      setOrdersPageInfo({
+        number: Number(data.number || 0),
+        totalPages: Number(data.totalPages || 0),
+        totalElements: Number(data.totalElements || 0),
+        last: Boolean(data.last),
+      });
+      setListErrors((prev) => ({ ...prev, orders: "" }));
+    } catch (err) {
+      if (requestId !== orderRequestRef.current) return;
+      if (!append) setLists((prev) => ({ ...prev, orders: [] }));
+      setListErrors((prev) => ({ ...prev, orders: err.message || LIST_SOURCES.orders.message }));
+    } finally {
+      if (requestId === orderRequestRef.current) {
+        setLoading((prev) => ({ ...prev, orders: false }));
+      }
+    }
+  }, [getJson]);
+
   const loadMarketing = useCallback(async () => {
     setMarketingLoading(true);
     try {
@@ -6535,9 +6568,9 @@ export default function AdminDashboard() {
     }
 
     loadList("products");
-    loadList("orders");
+    loadOrders({});
     loadList("appointments");
-  }, [token, navigate, loadList]);
+  }, [token, navigate, loadList, loadOrders]);
 
   // Notices disappear after a few seconds
   useEffect(() => {
@@ -6563,7 +6596,7 @@ export default function AdminDashboard() {
 
   const reloaders = {
     Products: () => loadList("products"),
-    Orders: () => loadList("orders"),
+    Orders: () => loadOrders(orderFiltersRef.current),
     Appointments: () => loadList("appointments"),
     "Customer Accounts": () => loadList("customers"),
     Marketing: () => Promise.all([loadMarketing(), reloadImages()]),
@@ -6632,7 +6665,8 @@ export default function AdminDashboard() {
             loading={loading.orders}
             loadError={listErrors.orders}
             onReload={reloaders.Orders}
-            onLoadMore={() => loadList("orders", ordersPageInfo.number + 1, true)}
+            onLoadMore={() => loadOrders(orderFiltersRef.current, ordersPageInfo.number + 1, true)}
+            onFilterChange={(filters) => loadOrders(filters)}
             onNotice={setNotice}
           />
         );
