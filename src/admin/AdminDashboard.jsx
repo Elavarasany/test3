@@ -3817,7 +3817,7 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
     }
     const timer = setTimeout(() => {
       onFilterChange({
-        search: search.trim().replace(/^#/, ""),
+        search: search.trim(),
         status: statusFilter,
         startDate: range.start,
         endDate: range.end,
