@@ -466,9 +466,6 @@ const formatIstDay = (date) =>
     day: "2-digit",
   }).format(date);
 
-// Calendar day in India ("YYYY-MM-DD") for today
-const todayInIndia = () => formatIstDay(new Date());
-
 // Calendar day in India for a timestamp, or the value itself when it is already YYYY-MM-DD
 const toIndiaDay = (value) => {
   if (!value) return "";
@@ -509,9 +506,6 @@ const isValidLink = (value) =>
 const LINK_ERROR = "Destination must be a full URL (https://…) or a page path (/products).";
 
 const isWholeNumber = (value) => value !== "" && Number.isInteger(Number(value)) && Number(value) >= 0;
-
-const isLowStock = (product, threshold = DEFAULT_PREFS.lowStockThreshold) =>
-  Number(product.stockQuantity) <= threshold;
 
 const customerKey = (customer) => customer.email || customer.phone || customer.customerName || "";
 
