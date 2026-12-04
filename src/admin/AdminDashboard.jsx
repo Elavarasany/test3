@@ -3068,14 +3068,17 @@ function PaymentDisputesPage({ api }) {
   const [pageInfo, setPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, first: true, last: true });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const disputeRequestRef = useRef(0);
 
   const loadDisputes = useCallback(async (page = 0) => {
+    const requestId = ++disputeRequestRef.current;
     setLoading(true);
     try {
       const data = await api.getJson(
         `${ENDPOINTS.disputes}?page=${page}&size=50`,
         "Unable to load Razorpay disputes"
       );
+      if (requestId !== disputeRequestRef.current) return;
       setDisputes(Array.isArray(data?.content) ? data.content : []);
       setPageInfo({
         number: Number(data?.number || 0),
@@ -3086,9 +3089,11 @@ function PaymentDisputesPage({ api }) {
       });
       setError("");
     } catch (err) {
-      setError(err.message || "Unable to load Razorpay disputes");
+      if (requestId === disputeRequestRef.current) {
+        setError(err.message || "Unable to load Razorpay disputes");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === disputeRequestRef.current) setLoading(false);
     }
   }, [api.getJson]);
 
