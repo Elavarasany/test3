@@ -1869,37 +1869,43 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   };
 
   const loadLowStock = useCallback(async () => {
-    if (!locationId) { setLowStockAlerts([]); return; }
+    const requestId = ++inventoryRequestRef.current.lowStock;
+    const requestedLocationId = locationId;
+    if (!requestedLocationId) { setLowStockAlerts([]); setLowStockLoading(false); return; }
     setLowStockLoading(true);
     try {
-      const data = await apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`);
-      setLowStockAlerts(Array.isArray(data) ? data : []);
-    } catch (err) { onError(err.message); }
-    finally { setLowStockLoading(false); }
+      const data = await apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(requestedLocationId)}`);
+      if (requestId === inventoryRequestRef.current.lowStock) setLowStockAlerts(Array.isArray(data) ? data : []);
+    } catch (err) {
+      if (requestId === inventoryRequestRef.current.lowStock) onError(err.message);
+    } finally {
+      if (requestId === inventoryRequestRef.current.lowStock) setLowStockLoading(false);
+    }
   }, [locationId, onError]);
 
   const loadMovementHistory = useCallback(async (page = 0) => {
-    if (!locationId) {
-      setMovementRows([]);
-      setMovementPage(0);
-      setMovementPages(0);
+    const requestId = ++inventoryRequestRef.current.movements;
+    const requestedLocationId = locationId;
+    const requestedVariantId = movementVariantId;
+    if (!requestedLocationId) {
+      setMovementRows([]); setMovementPage(0); setMovementPages(0); setMovementLoading(false);
       return;
     }
     setMovementLoading(true);
     try {
-      const variantFilter = movementVariantId
-        ? `&variantId=${encodeURIComponent(movementVariantId)}`
-        : "";
+      const variantFilter = requestedVariantId ? `&variantId=${encodeURIComponent(requestedVariantId)}` : "";
       const data = await apiRequest(
-        `/admin/inventory/movements?locationId=${encodeURIComponent(locationId)}${variantFilter}&page=${page}&size=20`
+        `/admin/inventory/movements?locationId=${encodeURIComponent(requestedLocationId)}${variantFilter}&page=${page}&size=20`
       );
-      setMovementRows(Array.isArray(data?.content) ? data.content : []);
-      setMovementPage(Number(data?.number || 0));
-      setMovementPages(Number(data?.totalPages || 0));
+      if (requestId === inventoryRequestRef.current.movements) {
+        setMovementRows(Array.isArray(data?.content) ? data.content : []);
+        setMovementPage(Number(data?.number || 0));
+        setMovementPages(Number(data?.totalPages || 0));
+      }
     } catch (err) {
-      onError(err.message);
+      if (requestId === inventoryRequestRef.current.movements) onError(err.message);
     } finally {
-      setMovementLoading(false);
+      if (requestId === inventoryRequestRef.current.movements) setMovementLoading(false);
     }
   }, [locationId, movementVariantId, onError]);
 
@@ -1922,14 +1928,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   };
 
   const loadStockCount = useCallback(async () => {
-    if (!locationId) { setStockCount(null); return; }
+    const requestId = ++inventoryRequestRef.current.stockCount;
+    const requestedLocationId = locationId;
+    if (!requestedLocationId) { setStockCount(null); setStockCountLoading(false); return; }
     setStockCountLoading(true);
     try {
-      const data = await apiRequest(`/admin/inventory/stock-counts/current?locationId=${encodeURIComponent(locationId)}`);
-      setStockCount(data || null);
-      setStockCountDrafts({});
-    } catch (err) { onError(err.message); }
-    finally { setStockCountLoading(false); }
+      const data = await apiRequest(`/admin/inventory/stock-counts/current?locationId=${encodeURIComponent(requestedLocationId)}`);
+      if (requestId === inventoryRequestRef.current.stockCount) { setStockCount(data || null); setStockCountDrafts({}); }
+    } catch (err) {
+      if (requestId === inventoryRequestRef.current.stockCount) onError(err.message);
+    } finally {
+      if (requestId === inventoryRequestRef.current.stockCount) setStockCountLoading(false);
+    }
   }, [locationId, onError]);
 
   const startStockCount = async () => {
