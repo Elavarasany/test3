@@ -3803,11 +3803,16 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
   const [range, setRange] = useState(EMPTY_RANGE);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState(null);
+  const filterMountedRef = useRef(false);
 
   const bulk = useBulkClear({ api, onNotice, onReload });
   const visibleOrders = orders;
 
   useEffect(() => {
+    if (!filterMountedRef.current) {
+      filterMountedRef.current = true;
+      return undefined;
+    }
     const timer = setTimeout(() => {
       onFilterChange({
         search: search.trim().replace(/^#/, ""),
@@ -6617,6 +6622,7 @@ export default function AdminDashboard() {
   };
 
   const navigateTo = (page) => {
+    if (page === "Orders") orderFiltersRef.current = {};
     setActivePage(page);
     setSidebarOpen(false);
     setError("");
@@ -6666,7 +6672,7 @@ export default function AdminDashboard() {
             loadError={listErrors.orders}
             onReload={reloaders.Orders}
             onLoadMore={() => loadOrders(orderFiltersRef.current, ordersPageInfo.number + 1, true)}
-            onFilterChange={(filters) => loadOrders(filters)}
+            onFilterChange={loadOrders}
             onNotice={setNotice}
           />
         );
