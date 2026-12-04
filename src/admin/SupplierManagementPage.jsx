@@ -323,7 +323,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const openReview = async (receiptId) => {
     const requestId = ++requestIds.current.review;
     setReviewLoading(true);
-    closeReview();
+    setReviewReceipt(null);
     setConfirmPassword("");
     try {
       const detail = await api.getJson(
