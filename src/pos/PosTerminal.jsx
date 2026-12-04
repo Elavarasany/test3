@@ -4963,7 +4963,7 @@ export default function PosTerminal() {
         </div>
         <div className="pos-topbar-right">
           <label className="pos-location-picker"><Store size={17} /><span>Store</span>
-            <select value={locationId} onChange={(e) => { invalidateProcurementCostReport(); setLocationId(e.target.value); setRegisterId(""); setShift(null); }} disabled={locationsLoading || !locations.length || retryPending}>
+            <select value={locationId} onChange={(e) => { const nextLocationId = e.target.value; if (nextLocationId === locationId) return; if (cart.length > 0) { setError("Clear the current sale cart before switching stores. A cart must stay with the location where it was created."); return; } invalidateProcurementCostReport(); setCatalog([]); setSelectedVariants({}); setLocationId(nextLocationId); setRegisterId(""); setShift(null); }} disabled={locationsLoading || !locations.length || retryPending || checkoutLoading}>
               {locations.length ? locations.map((location) => <option key={location.id} value={location.id}>{location.name} · {location.code}</option>) : <option value="">No location</option>}
             </select>
           </label>
