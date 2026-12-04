@@ -3545,6 +3545,7 @@ export default function PosTerminal() {
   const pendingVoidRecord = useRef(readPendingFinancialAction("nmk.pos.pending-void.v1"));
   const [returnSale, setReturnSale] = useState(null);
   const [saleReturns, setSaleReturns] = useState([]);
+  const [saleExchanges, setSaleExchanges] = useState([]);
   const [returnReason, setReturnReason] = useState("");
   const [returnPassword, setReturnPassword] = useState("");
   const [returnQuantities, setReturnQuantities] = useState({});
@@ -4213,6 +4214,7 @@ export default function PosTerminal() {
         setSelectedHistorySale(sale);
         setSelectedSaleReturns(Array.isArray(returns) ? returns : []);
         setSelectedSaleExchanges(Array.isArray(exchanges) ? exchanges : []);
+        setSaleExchanges(Array.isArray(exchanges) ? exchanges : []);
         if (pendingVoidRecord.current) {
           setVoidDialogOpen(true);
           setVoidPayload(pendingVoidRecord.current.payload);
@@ -4373,8 +4375,19 @@ export default function PosTerminal() {
   const exchangeSubtotal = exchangeItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const exchangeDiscountValue = Math.max(0, Number((Number(exchangeDiscount) || 0).toFixed(2)));
   const exchangeReplacementValue = Math.max(0, exchangeSubtotal - exchangeDiscountValue);
-  const exchangeCollectionDue = Math.max(0, exchangeReplacementValue - returnQuote);
-  const exchangeRefundDue = Math.max(0, returnQuote - exchangeReplacementValue);
+  const originalCollectedAmount = (returnSale?.payments || [])
+    .reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0);
+  const previouslyRefundedAmount = saleReturns.reduce((sum, record) => sum
+    + (record.refundPayments || []).reduce((paymentSum, payment) =>
+      paymentSum + Math.max(0, Number(payment.amount) || 0), 0), 0);
+  const previouslyAppliedExchangeCredit = saleExchanges.reduce((sum, exchange) =>
+    sum + Math.max(0, Number(exchange.creditApplied) || 0), 0);
+  const remainingCollectedAmount = Math.max(
+    0, originalCollectedAmount - previouslyRefundedAmount - previouslyAppliedExchangeCredit
+  );
+  const returnRefundDue = Math.min(returnQuote, remainingCollectedAmount);
+  const exchangeCollectionDue = Math.max(0, exchangeReplacementValue - returnRefundDue);
+  const exchangeRefundDue = Math.max(0, returnRefundDue - exchangeReplacementValue);
   const exchangeCatalogVariants = useMemo(() => catalog.flatMap((product) =>
     (product.variants || []).map((variant) => ({
       productId: product.productId,
@@ -4670,8 +4683,12 @@ export default function PosTerminal() {
     setReturnLoading(true);
     setError("");
     try {
-      const rows = await apiRequest(`/admin/pos/sales/${selectedHistorySale.id}/returns`);
+      const [rows, exchanges] = await Promise.all([
+        apiRequest(`/admin/pos/sales/${selectedHistorySale.id}/returns`),
+        apiRequest(`/admin/pos/sales/${selectedHistorySale.id}/exchange`),
+      ]);
       setSaleReturns(Array.isArray(rows) ? rows : []);
+      setSaleExchanges(Array.isArray(exchanges) ? exchanges : []);
       setReturnSale(selectedHistorySale);
       setExchangeMode(false);
       setReturnReason("");
