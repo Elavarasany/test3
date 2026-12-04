@@ -5155,7 +5155,18 @@ export default function PosTerminal() {
               </div>
               </div>
 
-              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={checkoutLoading || !cart.length || !locationId || locationStockCountLocked || !shift?.id || shift.status !== "OPEN" || (paymentTotal <= 0 && grandTotal > 0) || paymentTotal - grandTotal > 0.001}>
+              {retryPending && pendingPayload && (
+                <p className="pos-retry-note" role="status">
+                  A previous checkout response is uncertain. The saved request contains {pendingPayload.items.length} item line(s) and {money(pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0))} in recorded payments. Retry this exact request; do not create a new sale.
+                </p>
+              )}
+              <button type="button" className="pos-complete-button" onClick={completeSale} disabled={
+                checkoutLoading ||
+                (!cart.length && !pendingPayload) ||
+                !locationId ||
+                (!pendingPayload && (locationStockCountLocked || !shift?.id || shift.status !== "OPEN" ||
+                  (paymentTotal <= 0 && grandTotal > 0) || paymentTotal - grandTotal > 0.001))
+              }>
                 {checkoutLoading ? <><RefreshCw className="pos-spin" size={18} /> Processing sale…</> : retryPending ? <><RefreshCw size={18} /> Retry same checkout · {money(pendingPayload ? pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : grandTotal)}</> : <><Receipt size={18} /> Complete sale · {money(grandTotal)}</>}
               </button>
               {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened above.</p>}
