@@ -3503,6 +3503,7 @@ export default function PosTerminal() {
   const [historyPage, setHistoryPage] = useState(0);
   const [historyPages, setHistoryPages] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLocationFilter, setHistoryLocationFilter] = useState("ALL");
   const [reportFrom, setReportFrom] = useState(() => {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -4204,12 +4205,16 @@ export default function PosTerminal() {
 
   const loadHistory = useCallback(async (page = 0) => {
     const requestId = ++salesHistoryRequestRef.current;
-    const requestedLocationId = String(locationId || "");
+    const requestedLocationFilter = String(historyLocationFilter || "ALL");
+    const locationQuery = requestedLocationFilter !== "ALL"
+      ? `&locationId=${encodeURIComponent(requestedLocationFilter)}`
+      : "";
     setHistoryLoading(true);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/sales?page=${page}&size=20${requestedLocationId ? `&locationId=${encodeURIComponent(requestedLocationId)}` : ""}`);
-      if (requestId !== salesHistoryRequestRef.current || requestedLocationId !== String(locationId || "")) return;
+      const data = await apiRequest(`/admin/pos/sales?page=${page}&size=20${locationQuery}`);
+      if (requestId !== salesHistoryRequestRef.current
+          || requestedLocationFilter !== String(historyLocationFilter || "ALL")) return;
       setHistory(Array.isArray(data?.content) ? data.content : []);
       setHistoryPage(Number(data?.number || 0));
       setHistoryPages(Number(data?.totalPages || 0));
@@ -4218,7 +4223,7 @@ export default function PosTerminal() {
     } finally {
       if (requestId === salesHistoryRequestRef.current) setHistoryLoading(false);
     }
-  }, [locationId]);
+  }, [historyLocationFilter]);
 
   useEffect(() => {
     const pending = pendingVoidRecord.current || pendingReturnRecord.current || pendingExchangeRecord.current;
@@ -5510,8 +5515,8 @@ export default function PosTerminal() {
           </section>
         ) : activeTab === "history" ? (
           <section className="pos-history-panel">
-            <div className="pos-panel-heading"><div><h2>Sales history</h2><p>In-store transactions for the selected location, including voided sales.</p></div><button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div>
-            {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading sales…</span></div> : history.length === 0 ? <div className="pos-empty-state"><History /><strong>No sales found</strong><span>Completed POS transactions will appear here.</span></div> :
+            <div className="pos-panel-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
+            {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading sales…</span></div> : history.length === 0 ? <div className="pos-empty-state"><History /><strong>No POS sales found</strong><span>{historyLocationFilter === "ALL" ? "No POS sales were found in your accessible locations. Online Store orders are listed separately in Online Store Orders." : "No POS sales were found for this location. Try All accessible locations to check other stores."}</span></div> :
               <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Payment</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>{history.map((sale) => <tr key={sale.id}>
                 <td><strong>{sale.invoiceNumber}</strong><small>#{sale.id}</small></td><td>{formatDate(sale.createdAt)}</td><td>{sale.customerName || "Walk-in"}<small>{sale.customerPhone || "No phone"}</small></td><td>{(sale.payments || []).map((p) => p.paymentMethod).join(" + ") || "—"}</td><td><strong>{money(sale.grandTotal)}</strong></td><td><span className={sale.status === "COMPLETED" ? "pos-sale-status completed" : "pos-sale-status"}>{sale.status || "UNKNOWN"}</span></td><td><button type="button" className="pos-view-button" onClick={() => openHistorySale(sale)}>View details</button></td>
               </tr>)}</tbody></table></div>}
