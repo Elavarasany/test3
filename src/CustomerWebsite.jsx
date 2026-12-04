@@ -2892,6 +2892,67 @@ export default function CustomerWebsite() {
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
 
+  // Stock is shared with Online Store and POS. Refresh the products currently
+  // on screen (plus saved cart/wishlist references) so availability converges
+  // after another channel sells or receives stock.
+  const stockRefreshInFlightRef = useRef(false);
+  const refreshVisibleStock = useCallback(async () => {
+    if (!productsReady || stockRefreshInFlightRef.current) return;
+    const candidates = [...visibleProducts, ...cartReferenceProducts];
+    const uniqueProducts = [...new Map(
+      candidates.filter((product) => Number.isInteger(Number(product?.id)) && Number(product.id) > 0)
+        .map((product) => [Number(product.id), product])
+    ).values()];
+    if (!uniqueProducts.length) return;
+
+    stockRefreshInFlightRef.current = true;
+    try {
+      const results = await Promise.all(uniqueProducts.map(async (product) => {
+        const id = Number(product.id);
+        const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, { cache: "no-store" });
+        if (response.status === 404) return { id, unavailable: true, product: null };
+        if (!response.ok) return { id, unavailable: false, product: null };
+        return { id, unavailable: false, product: toProduct(await response.json(), websiteImages) };
+      }));
+      const refreshed = new Map(results.filter((result) => result.product).map((result) => [result.id, result.product]));
+      const unavailable = new Set(results.filter((result) => result.unavailable).map((result) => result.id));
+      if (refreshed.size || unavailable.size) {
+        setProducts((current) => current
+          .filter((product) => !unavailable.has(Number(product.id)))
+          .map((product) => refreshed.get(Number(product.id)) || product));
+        setCartReferenceProducts((current) => current
+          .filter((product) => !unavailable.has(Number(product.id)))
+          .map((product) => refreshed.get(Number(product.id)) || product));
+        setCartUnavailableProductIds((current) => [
+          ...new Set([
+            ...current.filter((id) => !refreshed.has(Number(id))),
+            ...unavailable,
+          ]),
+        ]);
+      }
+    } catch (error) {
+      // Keep the last known catalogue visible when a background refresh fails.
+      console.warn("Background stock refresh failed:", error);
+    } finally {
+      stockRefreshInFlightRef.current = false;
+    }
+  }, [productsReady, visibleProducts, cartReferenceProducts, websiteImages]);
+
+  useEffect(() => {
+    if (!productsReady) return undefined;
+    const refreshIfVisible = () => {
+      if (document.visibilityState !== "hidden") refreshVisibleStock();
+    };
+    const intervalId = window.setInterval(refreshIfVisible, 60_000);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [productsReady, refreshVisibleStock]);
+
   const activeFilterChips = useMemo(() => {
     const chips = [];
 
