@@ -3493,6 +3493,7 @@ export default function PosTerminal() {
   });
   const [salesReport, setSalesReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
+  const salesReportRequestRef = useRef(0);
   const [inventoryReport, setInventoryReport] = useState(null);
   const [shiftHistory, setShiftHistory] = useState([]);
   const [shiftHistoryPage, setShiftHistoryPage] = useState(0);
@@ -3902,16 +3903,33 @@ export default function PosTerminal() {
     finally { setVariantSaving(false); }
   };
 
+  const invalidateSalesReport = useCallback(() => {
+    salesReportRequestRef.current += 1;
+    setSalesReport(null);
+    setReportLoading(false);
+  }, []);
+
   const loadSalesReport = useCallback(async () => {
-    if (!locationId || !reportFrom || !reportTo) return;
+    if (!locationId || !reportFrom || !reportTo || reportTo < reportFrom) {
+      invalidateSalesReport();
+      return;
+    }
+    const requestId = ++salesReportRequestRef.current;
+    const requestedLocationId = String(locationId);
+    const requestedFrom = reportFrom;
+    const requestedTo = reportTo;
+    setSalesReport(null);
     setReportLoading(true);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(locationId)}&from=${encodeURIComponent(reportFrom)}&to=${encodeURIComponent(reportTo)}`);
-      setSalesReport(data);
-    } catch (err) { setError(err.message); }
-    finally { setReportLoading(false); }
-  }, [locationId, reportFrom, reportTo]);
+      const data = await apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`);
+      if (requestId === salesReportRequestRef.current) setSalesReport(data);
+    } catch (err) {
+      if (requestId === salesReportRequestRef.current) setError(err.message);
+    } finally {
+      if (requestId === salesReportRequestRef.current) setReportLoading(false);
+    }
+  }, [locationId, reportFrom, reportTo, invalidateSalesReport]);
 
   const loadShiftHistory = useCallback(async () => {
     if (!locationId) return;
@@ -5384,8 +5402,8 @@ export default function PosTerminal() {
               <button type="button" className="pos-button secondary compact" onClick={loadSalesReport} disabled={reportLoading}><RefreshCw size={15} className={reportLoading ? "pos-spin" : ""} /> Refresh</button>
             </div>
             <div className="pos-report-filters">
-              <label>From<input type="date" value={reportFrom} onChange={(event) => { invalidateProcurementCostReport(); setReportFrom(event.target.value); }} /></label>
-              <label>To<input type="date" value={reportTo} onChange={(event) => { invalidateProcurementCostReport(); setReportTo(event.target.value); }} /></label>
+              <label>From<input type="date" value={reportFrom} onChange={(event) => { invalidateSalesReport(); invalidateProcurementCostReport(); setReportFrom(event.target.value); }} /></label>
+              <label>To<input type="date" value={reportTo} onChange={(event) => { invalidateSalesReport(); invalidateProcurementCostReport(); setReportTo(event.target.value); }} /></label>
               <button type="button" className="pos-button primary" onClick={loadSalesReport} disabled={reportLoading || !reportFrom || !reportTo || reportTo < reportFrom}>Run report</button>
             </div>
             {reportLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Calculating report…</span></div>
