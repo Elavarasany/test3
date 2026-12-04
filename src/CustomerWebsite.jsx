@@ -91,7 +91,6 @@ const CATEGORY_FILTERS = [
 
 // Catalogue sorting, paging and badges
 const SORT_OPTIONS = [
-  { value: "popularity", label: "Popularity" },
   { value: "price-asc", label: "Price: Low to High" },
   { value: "price-desc", label: "Price: High to Low" },
   { value: "newest", label: "Newest First" },
@@ -402,7 +401,6 @@ const toProduct = (p, websiteImages = {}) => {
     },
     createdAt: p.createdAt || null,
     isNew: Boolean(p.isNew),
-    isBestSeller: Boolean(p.bestSeller ?? p.isBestSeller),
   };
 };
 
@@ -715,14 +713,9 @@ function ProductCard({
   return (
     <article className="product-card">
       <div className="product-image">
-        {(isNewProduct(product) || product.isBestSeller) && (
+        {isNewProduct(product) && (
           <div className="product-badges">
-            {isNewProduct(product) && (
-              <span className="badge badge-new">New</span>
-            )}
-            {product.isBestSeller && (
-              <span className="badge badge-best">Best Seller</span>
-            )}
+            <span className="badge badge-new">New</span>
           </div>
         )}
 
@@ -2575,7 +2568,7 @@ export default function CustomerWebsite() {
   const [facetSelections, setFacetSelections] = useState({}); // { [facetKey]: string[] }
   const [facetSearch, setFacetSearch] = useState("");
   const [activeFacet, setActiveFacet] = useState("brand");
-  const [sortBy, setSortBy] = useState("popularity");
+  const [sortBy, setSortBy] = useState("name");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   // Filters are initially hidden on every screen
   const [filtersOpen, setFiltersOpen] = useState(false);
