@@ -4262,6 +4262,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
   const [historyPageInfo, setHistoryPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const historyRequestRef = useRef(0);
 
   const selected = useMemo(
     () => customers.find((c) => (c.id ?? customerKey(c)) === selectedKey) ?? null,
@@ -4274,18 +4275,20 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
   }, [customers, search]);
 
   useEffect(() => {
+    const requestId = ++historyRequestRef.current;
+    setHistoryOrders([]);
+    setHistoryPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
+    setHistoryError("");
     if (!selected?.id) {
-      setHistoryOrders([]);
-      setHistoryPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
-      setHistoryError("");
+      setHistoryLoading(false);
       return undefined;
     }
+
     let active = true;
     setHistoryLoading(true);
-    setHistoryError("");
     api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?page=0&size=25`, "Unable to load customer purchase history")
       .then((data) => {
-        if (!active || !data) return;
+        if (!active || requestId !== historyRequestRef.current || !data) return;
         const rows = Array.isArray(data.content) ? data.content : [];
         setHistoryOrders(rows);
         setHistoryPageInfo({
@@ -4295,22 +4298,30 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
           last: Boolean(data.last ?? true),
         });
       })
-      .catch((err) => { if (active) setHistoryError(err.message || "Unable to load customer purchase history"); })
-      .finally(() => { if (active) setHistoryLoading(false); });
+      .catch((err) => {
+        if (active && requestId === historyRequestRef.current) {
+          setHistoryError(err.message || "Unable to load customer purchase history");
+        }
+      })
+      .finally(() => {
+        if (active && requestId === historyRequestRef.current) setHistoryLoading(false);
+      });
     return () => { active = false; };
   }, [api, selected?.id, selectedKey]);
 
 
   const loadMoreHistory = async () => {
     if (!selected || historyLoading || historyPageInfo.last) return;
+    const requestId = historyRequestRef.current;
+    const selectedId = selected.id;
     const nextPage = historyPageInfo.number + 1;
     const params = new URLSearchParams({ page: String(nextPage), size: "25" });
 
     setHistoryLoading(true);
     setHistoryError("");
     try {
-      const data = await api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?${params.toString()}`, "Unable to load more customer orders");
-      if (!data) return;
+      const data = await api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selectedId)}/history?${params.toString()}`, "Unable to load more customer orders");
+      if (requestId !== historyRequestRef.current || !data) return;
       setHistoryOrders((previous) => [
         ...previous,
         ...(Array.isArray(data.content) ? data.content.filter((order) => !previous.some((existing) => existing.id === order.id)) : []),
@@ -4322,9 +4333,9 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
         last: Boolean(data.last),
       });
     } catch (err) {
-      setHistoryError(err.message || "Unable to load more customer orders");
+      if (requestId === historyRequestRef.current) setHistoryError(err.message || "Unable to load more customer orders");
     } finally {
-      setHistoryLoading(false);
+      if (requestId === historyRequestRef.current) setHistoryLoading(false);
     }
   };
 
@@ -6351,6 +6362,7 @@ export default function AdminDashboard() {
   const orderFiltersRef = useRef({});
   const orderRequestRef = useRef(0);
   const appointmentRequestRef = useRef(0);
+  const customerRequestRef = useRef(0);
   const [customersPageInfo, setCustomersPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [productsPageInfo, setProductsPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [loading, setLoading] = useState({});
@@ -6443,7 +6455,8 @@ export default function AdminDashboard() {
   // Loads one list into state, with its own loading flag
   const loadList = useCallback(
     async (key, page = 0, append = false) => {
-      const requestId = key === "appointments" ? ++appointmentRequestRef.current : null;
+      const requestId = key === "appointments" ? ++appointmentRequestRef.current
+        : key === "customers" ? ++customerRequestRef.current : null;
       const { url, message } = LIST_SOURCES[key];
       const requestUrl = key === "appointments"
         ? `${url}?page=${page}&size=50`
@@ -6455,6 +6468,7 @@ export default function AdminDashboard() {
       try {
         const data = await getJson(requestUrl, message);
         if (key === "appointments" && requestId !== appointmentRequestRef.current) return;
+        if (key === "customers" && requestId !== customerRequestRef.current) return;
         if (key === "appointments" && Array.isArray(data?.content)) {
           setLists((prev) => ({
             ...prev,
@@ -6482,7 +6496,9 @@ export default function AdminDashboard() {
         } else if (key === "customers" && Array.isArray(data?.content)) {
           setLists((prev) => ({
             ...prev,
-            customers: append ? [...prev.customers, ...data.content] : data.content,
+            customers: append
+              ? [...prev.customers, ...data.content.filter((item) => !prev.customers.some((existing) => existing.id === item.id))]
+              : data.content,
           }));
           setCustomersPageInfo({
             number: Number(data.number || 0),
@@ -6507,10 +6523,12 @@ export default function AdminDashboard() {
         setListErrors((prev) => ({ ...prev, [key]: "" }));
       } catch (err) {
         if (key === "appointments" && requestId !== appointmentRequestRef.current) return;
+        if (key === "customers" && requestId !== customerRequestRef.current) return;
         setListErrors((prev) => ({ ...prev, [key]: err.message || message }));
         setError(err.message || message);
       } finally {
-        if (key !== "appointments" || requestId === appointmentRequestRef.current) {
+        if ((key !== "appointments" || requestId === appointmentRequestRef.current)
+            && (key !== "customers" || requestId === customerRequestRef.current)) {
           setLoading((prev) => ({ ...prev, [key]: false }));
         }
       }
