@@ -2227,16 +2227,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const confirmProductRemoval = async (event) => {
     event.preventDefault();
     if (!removeProductTarget?.id || removeProductSaving) return;
-    if (stockCountActive) { onError("Cancel or post the active stock count before removing a product."); return; }
-    if (!removeProductReason.trim()) { onError("Enter a reason for removing this product."); return; }
-    if (!removeProductPassword.trim()) { onError("Enter your staff password to authorize product removal."); return; }
+    if (stockCountActive) { onError("Cancel or post the active stock count before archiving a product."); return; }
+    if (!removeProductReason.trim()) { onError("Enter a reason for archiving this product."); return; }
+    if (!removeProductPassword.trim()) { onError("Enter your staff password to authorize product archiving."); return; }
 
     setRemoveProductSaving(true);
     setProductStatusUpdatingId(removeProductTarget.id);
     onError("");
     try {
       const authorizationToken = await authorizePosAction("INVENTORY_ADJUSTMENT", removeProductPassword);
-      const result = await apiRequest("/admin/inventory/products/" + removeProductTarget.id + "/remove", {
+      const result = await apiRequest("/admin/inventory/products/" + removeProductTarget.id + "/archive", {
         method: "POST",
         headers: { "X-Admin-Action-Authorization": authorizationToken },
         body: JSON.stringify({ idempotencyKey: newIdempotencyKey(), reason: removeProductReason.trim() }),
@@ -3093,7 +3093,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </div>
           {archivedProductsLoading ? <p>Loading archived products…</p> : archivedProducts.length === 0 ? <p>No archived products found.</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>On-hand when archived</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>On-hand at archive (all locations)</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
               <tbody>{archivedProducts.map((product) => <tr key={product.id}>
                 <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
                 <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
@@ -3121,7 +3121,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <AlertTriangle size={18} />
             <div><strong>{removeProductTarget.name}</strong><p>This switches the product off across active POS and customer catalogues. Existing on-hand and reserved quantities remain in inventory; no stock is deducted. Existing orders can still consume or release their reservations. Restore the product to make it sellable again.</p></div>
           </div>
-          <p className="pos-product-removal-stock">Current selected location stock: <strong>{getProductOnHandStock(removeProductTarget.id)}</strong>. Reserved stock remains attached to existing orders and does not block archiving.</p>
+          <p className="pos-product-removal-stock">Selected location — on hand: <strong>{getProductStockSummary(removeProductTarget.id).onHand}</strong>, reserved: <strong>{getProductStockSummary(removeProductTarget.id).reserved}</strong>, available: <strong>{getProductStockSummary(removeProductTarget.id).available}</strong>. Reservations remain attached to existing orders and do not block archiving.</p>
           <form className="pos-inventory-form" onSubmit={confirmProductRemoval}>
             <label>Archive reason
               <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being archived?" />
