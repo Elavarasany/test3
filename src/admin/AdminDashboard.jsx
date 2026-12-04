@@ -6350,6 +6350,7 @@ export default function AdminDashboard() {
   const [ordersPageInfo, setOrdersPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const orderFiltersRef = useRef({});
   const orderRequestRef = useRef(0);
+  const appointmentRequestRef = useRef(0);
   const [customersPageInfo, setCustomersPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [productsPageInfo, setProductsPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [loading, setLoading] = useState({});
@@ -6442,6 +6443,7 @@ export default function AdminDashboard() {
   // Loads one list into state, with its own loading flag
   const loadList = useCallback(
     async (key, page = 0, append = false) => {
+      const requestId = key === "appointments" ? ++appointmentRequestRef.current : null;
       const { url, message } = LIST_SOURCES[key];
       const requestUrl = key === "appointments"
         ? `${url}?page=${page}&size=50`
@@ -6452,10 +6454,13 @@ export default function AdminDashboard() {
       setLoading((prev) => ({ ...prev, [key]: true }));
       try {
         const data = await getJson(requestUrl, message);
+        if (key === "appointments" && requestId !== appointmentRequestRef.current) return;
         if (key === "appointments" && Array.isArray(data?.content)) {
           setLists((prev) => ({
             ...prev,
-            appointments: append ? [...prev.appointments, ...data.content] : data.content,
+            appointments: append
+              ? [...prev.appointments, ...data.content.filter((item) => !prev.appointments.some((existing) => existing.id === item.id))]
+              : data.content,
           }));
           setAppointmentsPageInfo({
             number: Number(data.number || 0),
@@ -6501,10 +6506,13 @@ export default function AdminDashboard() {
         }
         setListErrors((prev) => ({ ...prev, [key]: "" }));
       } catch (err) {
+        if (key === "appointments" && requestId !== appointmentRequestRef.current) return;
         setListErrors((prev) => ({ ...prev, [key]: err.message || message }));
         setError(err.message || message);
       } finally {
-        setLoading((prev) => ({ ...prev, [key]: false }));
+        if (key !== "appointments" || requestId === appointmentRequestRef.current) {
+          setLoading((prev) => ({ ...prev, [key]: false }));
+        }
       }
     },
     [getJson]
