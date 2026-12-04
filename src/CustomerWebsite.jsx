@@ -2132,25 +2132,45 @@ function MarketingBanners({ banners, placement }) {
     )
     .sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0));
   const [activeIndex, setActiveIndex] = useState(0);
+  const [manuallyPaused, setManuallyPaused] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const paused = manuallyPaused || hasFocus || prefersReducedMotion;
 
   useEffect(() => {
     setActiveIndex((current) => (visible.length ? current % visible.length : 0));
   }, [visible.length]);
 
   useEffect(() => {
-    if (visible.length <= 1) return undefined;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(media.matches);
+    updatePreference();
+    media.addEventListener?.("change", updatePreference);
+    return () => media.removeEventListener?.("change", updatePreference);
+  }, []);
+
+  useEffect(() => {
+    if (visible.length <= 1 || paused) return undefined;
     const timer = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % visible.length);
     }, 4000);
     return () => window.clearInterval(timer);
-  }, [visible.length]);
+  }, [visible.length, paused]);
 
   if (visible.length === 0) return null;
 
   const moveTo = (index) => setActiveIndex((index + visible.length) % visible.length);
 
   return (
-    <section className="marketing-banners" aria-label="Promotions" aria-roledescription="carousel">
+    <section
+      className="marketing-banners"
+      aria-label="Promotions"
+      aria-roledescription="carousel"
+      onFocusCapture={() => setHasFocus(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      }}
+    >
       <div className="marketing-banner-track">
         {visible.map((banner, index) => {
           const active = index === activeIndex;
@@ -2176,9 +2196,20 @@ function MarketingBanners({ banners, placement }) {
 
       {visible.length > 1 && (
         <>
+          <button
+            className="marketing-banner-toggle"
+            type="button"
+            onClick={() => setManuallyPaused((current) => !current)}
+            disabled={prefersReducedMotion}
+            aria-label={prefersReducedMotion
+              ? "Automatic promotion rotation is disabled by reduced-motion preference"
+              : paused ? "Play automatic promotions" : "Pause automatic promotions"}
+          >
+            {prefersReducedMotion ? "Autoplay off" : paused ? "Play" : "Pause"}
+          </button>
           <button className="marketing-banner-arrow is-prev" type="button" aria-label="Previous promotion" onClick={() => moveTo(activeIndex - 1)}>‹</button>
           <button className="marketing-banner-arrow is-next" type="button" aria-label="Next promotion" onClick={() => moveTo(activeIndex + 1)}>›</button>
-          <div className="marketing-banner-dots" aria-label="Choose promotion">
+          <div className="marketing-banner-dots" role="group" aria-label="Choose promotion">
             {visible.map((banner, index) => (
               <button
                 key={banner.id}
