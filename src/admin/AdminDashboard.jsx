@@ -1511,13 +1511,17 @@ const handleFieldChange = (setForm) => (e) => {
 ========================= */
 
 function DashboardPage({ api, products, summary, summaryLoading, summaryError, onLoadSummary, refreshing, onRefresh, onViewProducts, onNotice }) {
-  const { dashboardRows } = usePrefs();
+  const { lowStockThreshold, dashboardRows } = usePrefs();
   const [range, setRange] = useState(EMPTY_RANGE);
-  const bulk = useBulkClear({ api, onNotice, onReload: onRefresh });
+  const refreshCurrentRange = useCallback(
+    () => onRefresh(range, lowStockThreshold),
+    [onRefresh, range, lowStockThreshold]
+  );
+  const bulk = useBulkClear({ api, onNotice, onReload: refreshCurrentRange });
 
   useEffect(() => {
-    onLoadSummary(range);
-  }, [range, onLoadSummary]);
+    onLoadSummary(range, lowStockThreshold);
+  }, [range, lowStockThreshold, onLoadSummary]);
 
   const stats = summary || {
     totalAppointments: 0,
@@ -1539,7 +1543,7 @@ function DashboardPage({ api, products, summary, summaryLoading, summaryError, o
     { label: "Total Products", value: stats.totalProducts, hint: "Products in catalogue", icon: Package, tone: "blue" },
     { label: "Total Orders", value: stats.totalOrders, hint: `${stats.paidOrders} paid orders`, icon: ShoppingCart, tone: "gold" },
     { label: "Total Revenue", value: formatINR(stats.revenue), hint: "Successfully paid orders", icon: TrendingUp, tone: "green" },
-    { label: "Low Stock", value: stats.lowStock, hint: "At or below a location's reorder level", icon: AlertTriangle, tone: "red" },
+    { label: "Low Stock", value: stats.lowStock, hint: `${lowStockThreshold} or fewer available units across active locations`, icon: AlertTriangle, tone: "red" },
   ];
 
   // Dashboard figures come from orders and appointments, so both are cleared
@@ -1563,7 +1567,7 @@ function DashboardPage({ api, products, summary, summaryLoading, summaryError, o
         description="Here's what's happening at your store."
         action={
           <div className="admin-dashboard-actions">
-            <RefreshButton onClick={onRefresh} loading={refreshing} />
+            <RefreshButton onClick={refreshCurrentRange} loading={refreshing} />
             <ClearButton label="Clear Dashboard" onClick={handleClear} busy={bulk.clearing} />
           </div>
         }
@@ -6406,11 +6410,12 @@ export default function AdminDashboard() {
   const api = useAdminApi(token, endSession);
   const { getJson } = api;
 
-  const loadDashboardSummary = useCallback(async (range = EMPTY_RANGE) => {
+  const loadDashboardSummary = useCallback(async (range = EMPTY_RANGE, lowStockThreshold = DEFAULT_PREFS.lowStockThreshold) => {
     const requestId = ++dashboardSummaryRequestRef.current;
     const params = new URLSearchParams();
     if (range.start) params.set("startDate", range.start);
     if (range.end) params.set("endDate", range.end);
+    params.set("lowStockThreshold", String(lowStockThreshold));
     const url = params.size
       ? `${ENDPOINTS.dashboardSummary}?${params.toString()}`
       : ENDPOINTS.dashboardSummary;
@@ -6564,14 +6569,14 @@ export default function AdminDashboard() {
     Marketing: () => Promise.all([loadMarketing(), reloadImages()]),
   };
 
-  const refreshDashboard = async (range = EMPTY_RANGE) => {
+  const refreshDashboard = async (range = EMPTY_RANGE, lowStockThreshold = DEFAULT_PREFS.lowStockThreshold) => {
     setDashboardRefreshing(true);
     try {
       await Promise.all([
         reloaders.Products(),
         reloaders.Orders(),
         reloaders.Appointments(),
-        loadDashboardSummary(range),
+        loadDashboardSummary(range, lowStockThreshold),
       ]);
     } finally {
       setDashboardRefreshing(false);
