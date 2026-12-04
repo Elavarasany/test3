@@ -5848,6 +5848,7 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
 
 function StaffManagementPage({ api, onNotice }) {
   const confirm = useConfirm();
+  const staffRequestRef = useRef(0);
   const [staff, setStaff] = useState([]);
   const [locations, setLocations] = useState([]);
   const [assignmentDrafts, setAssignmentDrafts] = useState({});
@@ -5859,6 +5860,7 @@ function StaffManagementPage({ api, onNotice }) {
   const filteredStaff = staff.filter((account) => `${account.username} ${account.role} ${account.enabled ? "active" : "disabled"}`.toLowerCase().includes(searchTerm.trim().toLowerCase()));
 
   const loadStaff = useCallback(async () => {
+    const requestId = ++staffRequestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -5866,6 +5868,7 @@ function StaffManagementPage({ api, onNotice }) {
         api.getJson(`${API_BASE_URL}/admin/staff`, "Unable to load staff accounts."),
         api.getJson(`${API_BASE_URL}/admin/pos/locations`, "Unable to load active locations for staff assignments."),
       ]);
+      if (requestId !== staffRequestRef.current) return;
       const accounts = Array.isArray(data) ? data : [];
       const activeLocations = Array.isArray(locationData) ? locationData : [];
       const assignmentRows = await Promise.all(accounts
@@ -5877,13 +5880,15 @@ function StaffManagementPage({ api, onNotice }) {
           );
           return [account.id, Array.isArray(result?.locationIds) ? result.locationIds.map(Number) : []];
         }));
+      if (requestId !== staffRequestRef.current) return;
       setStaff(accounts);
       setLocations(activeLocations);
       setAssignmentDrafts(Object.fromEntries(assignmentRows));
     } catch (err) {
+      if (requestId !== staffRequestRef.current) return;
       setError(err.message || "Unable to load staff accounts.");
     } finally {
-      setLoading(false);
+      if (requestId === staffRequestRef.current) setLoading(false);
     }
   }, [api]);
 
@@ -6213,6 +6218,7 @@ function StaffManagementPage({ api, onNotice }) {
 }
 
 function AdminAuditLogPage({ api }) {
+  const auditRequestRef = useRef(0);
   const [events, setEvents] = useState([]);
   const [page, setPage] = useState(0);
   const [pageInfo, setPageInfo] = useState({ totalElements: 0, totalPages: 0, first: true, last: true });
@@ -6222,6 +6228,7 @@ function AdminAuditLogPage({ api }) {
   const [integrityError, setIntegrityError] = useState("");
 
   const loadEvents = useCallback(async () => {
+    const requestId = ++auditRequestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -6229,6 +6236,7 @@ function AdminAuditLogPage({ api }) {
         `${API_BASE_URL}/admin/audit/events?page=${page}&size=50`,
         "Unable to load the admin audit log."
       );
+      if (requestId !== auditRequestRef.current) return;
       setEvents(Array.isArray(result?.content) ? result.content : []);
       setPageInfo({
         totalElements: Number(result?.totalElements || 0),
@@ -6241,17 +6249,20 @@ function AdminAuditLogPage({ api }) {
           `${API_BASE_URL}/admin/audit/events/integrity`,
           "Unable to verify audit-chain integrity."
         );
+        if (requestId !== auditRequestRef.current) return;
         setIntegrity(check);
         setIntegrityError("");
       } catch (integrityFailure) {
+        if (requestId !== auditRequestRef.current) return;
         setIntegrity(null);
         setIntegrityError(integrityFailure.message || "Audit-chain integrity could not be checked.");
       }
     } catch (err) {
+      if (requestId !== auditRequestRef.current) return;
       setError(err.message || "Unable to load the admin audit log.");
       setEvents([]);
     } finally {
-      setLoading(false);
+      if (requestId === auditRequestRef.current) setLoading(false);
     }
   }, [api, page]);
 
