@@ -2786,14 +2786,18 @@ function SettlementReconciliationPage({ api }) {
   const [entries, setEntries] = useState([]);
   const [entriesPageInfo, setEntriesPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0, last: true });
   const [entriesLoading, setEntriesLoading] = useState(false);
+  const settlementRequestRef = useRef(0);
+  const entriesRequestRef = useRef(0);
 
   const loadSettlements = useCallback(async (page = 0) => {
+    const requestId = ++settlementRequestRef.current;
     setLoading(true);
     try {
       const data = await api.getJson(
         `${ENDPOINTS.settlements}?page=${page}&size=50`,
         "Unable to load Razorpay settlements"
       );
+      if (requestId !== settlementRequestRef.current) return;
       setSettlements(Array.isArray(data?.content) ? data.content : []);
       setPageInfo({
         number: Number(data?.number || 0),
@@ -2804,9 +2808,11 @@ function SettlementReconciliationPage({ api }) {
       });
       setError("");
     } catch (err) {
-      setError(err.message || "Unable to load Razorpay settlements");
+      if (requestId === settlementRequestRef.current) {
+        setError(err.message || "Unable to load Razorpay settlements");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === settlementRequestRef.current) setLoading(false);
     }
   }, [api.getJson]);
 
@@ -2829,9 +2835,11 @@ function SettlementReconciliationPage({ api }) {
         "Unable to synchronize Razorpay settlements"
       );
       if (!result) return;
-      setNotice(result.message || "Razorpay settlement report synchronized.");
+      entriesRequestRef.current += 1;
       setSelected(null);
       setEntries([]);
+      setEntriesPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
+      setNotice(result.message || "Razorpay settlement report synchronized.");
       await loadSettlements(0);
     } catch (err) {
       setError(err.message || "Unable to synchronize Razorpay settlements");
@@ -2841,13 +2849,18 @@ function SettlementReconciliationPage({ api }) {
   };
 
   const viewEntries = async (settlement) => {
+    const requestId = ++entriesRequestRef.current;
     setSelected(settlement);
+    setEntries([]);
+    setEntriesPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
     setEntriesLoading(true);
+    setError("");
     try {
       const data = await api.getJson(
         `${ENDPOINTS.settlements}/${settlement.id}/entries?page=0&size=100`,
         "Unable to load settlement entries"
       );
+      if (requestId !== entriesRequestRef.current) return;
       setEntries(Array.isArray(data?.content) ? data.content : []);
       setEntriesPageInfo({
         number: Number(data?.number || 0),
@@ -2856,21 +2869,26 @@ function SettlementReconciliationPage({ api }) {
         last: Boolean(data?.last),
       });
     } catch (err) {
-      setError(err.message || "Unable to load settlement entries");
+      if (requestId === entriesRequestRef.current) {
+        setError(err.message || "Unable to load settlement entries");
+      }
     } finally {
-      setEntriesLoading(false);
+      if (requestId === entriesRequestRef.current) setEntriesLoading(false);
     }
   };
 
   const loadMoreEntries = async () => {
     if (!selected || entriesLoading || entriesPageInfo.last) return;
+    const settlementId = selected.id;
+    const requestId = ++entriesRequestRef.current;
     setEntriesLoading(true);
     try {
       const nextPage = entriesPageInfo.number + 1;
       const data = await api.getJson(
-        `${ENDPOINTS.settlements}/${selected.id}/entries?page=${nextPage}&size=100`,
+        `${ENDPOINTS.settlements}/${settlementId}/entries?page=${nextPage}&size=100`,
         "Unable to load more settlement entries"
       );
+      if (requestId !== entriesRequestRef.current) return;
       setEntries((current) => [...current, ...(Array.isArray(data?.content) ? data.content : [])]);
       setEntriesPageInfo({
         number: Number(data?.number || nextPage),
@@ -2879,9 +2897,11 @@ function SettlementReconciliationPage({ api }) {
         last: Boolean(data?.last),
       });
     } catch (err) {
-      setError(err.message || "Unable to load more settlement entries");
+      if (requestId === entriesRequestRef.current) {
+        setError(err.message || "Unable to load more settlement entries");
+      }
     } finally {
-      setEntriesLoading(false);
+      if (requestId === entriesRequestRef.current) setEntriesLoading(false);
     }
   };
 
@@ -3002,7 +3022,7 @@ function SettlementReconciliationPage({ api }) {
               <h3>Settlement rows · {selected.providerSettlementId}</h3>
               <p>{selected.utr || "No UTR returned"} · {entriesPageInfo.totalElements.toLocaleString("en-IN")} provider entries</p>
             </div>
-            <button type="button" className="admin-secondary-button" onClick={() => { setSelected(null); setEntries([]); }}>Close</button>
+            <button type="button" className="admin-secondary-button" onClick={() => { entriesRequestRef.current += 1; setSelected(null); setEntries([]); setEntriesPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true }); setEntriesLoading(false); }}>Close</button>
           </div>
           <div className="admin-table-scroll">
             <table className="admin-table">
