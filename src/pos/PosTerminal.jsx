@@ -511,6 +511,11 @@ function PosCustomerTerminal() {
   const [history, setHistory] = useState({ online: [], offline: [] });
   const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyPageLoading, setHistoryPageLoading] = useState("");
+  const [historyPages, setHistoryPages] = useState({
+    online: { number: 0, totalPages: 0, totalElements: 0, last: true },
+    offline: { number: 0, totalPages: 0, totalElements: 0, last: true },
+  });
   const [historyError, setHistoryError] = useState("");
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
   const [prescriptionError, setPrescriptionError] = useState("");
@@ -538,27 +543,58 @@ function PosCustomerTerminal() {
 
   useEffect(() => { loadCustomers(); }, []);
 
+  const loadCustomerHistoryPage = async (customer, channel, page) => {
+    const phone = encodeURIComponent(customer.phone || customer.customerKey || "");
+    const endpoint = channel === "online" ? "/admin/pos/customers/online-history" : "/admin/pos/customers/history";
+    const result = await apiRequest(endpoint + "?phone=" + phone + "&page=" + page + "&size=50");
+    setHistory((current) => ({
+      ...current,
+      [channel]: Array.isArray(result?.content) ? result.content : [],
+    }));
+    setHistoryPages((current) => ({
+      ...current,
+      [channel]: {
+        number: Number(result?.number || 0),
+        totalPages: Number(result?.totalPages || 0),
+        totalElements: Number(result?.totalElements || 0),
+        last: Boolean(result?.last ?? true),
+      },
+    }));
+  };
+
   const openCustomerDetails = async (customer) => {
     setSelectedCustomer(customer);
     setHistory({ online: [], offline: [] });
+    setHistoryPages({
+      online: { number: 0, totalPages: 0, totalElements: 0, last: true },
+      offline: { number: 0, totalPages: 0, totalElements: 0, last: true },
+    });
     setHistoryTab("offline");
     setHistoryError("");
     setPrescriptionError("");
     setHistoryLoading(true);
     try {
-      const phone = encodeURIComponent(customer.phone || customer.customerKey || "");
-      const [onlineResult, offlineResult] = await Promise.all([
-        apiRequest("/admin/pos/customers/online-history?phone=" + phone + "&page=0&size=100"),
-        apiRequest("/admin/pos/customers/history?phone=" + phone + "&page=0&size=100"),
+      await Promise.all([
+        loadCustomerHistoryPage(customer, "online", 0),
+        loadCustomerHistoryPage(customer, "offline", 0),
       ]);
-      setHistory({
-        online: Array.isArray(onlineResult?.content) ? onlineResult.content : [],
-        offline: Array.isArray(offlineResult?.content) ? offlineResult.content : [],
-      });
     } catch (requestError) {
       setHistoryError(requestError.message || "Unable to load this customer's purchase history.");
     } finally {
       setHistoryLoading(false);
+    }
+  };
+
+  const changeCustomerHistoryPage = async (channel, page) => {
+    if (!selectedCustomer || historyPageLoading) return;
+    setHistoryPageLoading(channel);
+    setHistoryError("");
+    try {
+      await loadCustomerHistoryPage(selectedCustomer, channel, page);
+    } catch (requestError) {
+      setHistoryError(requestError.message || "Unable to load this purchase-history page.");
+    } finally {
+      setHistoryPageLoading("");
     }
   };
 
@@ -772,6 +808,23 @@ function PosCustomerTerminal() {
                   {(historyTab === "online" ? history.online : history.offline).length
                     ? (historyTab === "online" ? history.online : history.offline).map((purchase) => renderPurchase(purchase, historyTab))
                     : <div className="pos-customer-history-empty"><UserRound size={22} /><strong>No {historyTab === "online" ? "online orders" : "in-store sales"} found</strong><span>This customer has no records in this channel.</span></div>}
+                  {historyPages[historyTab].totalPages > 1 && (
+                    <div className="pos-pagination pos-customer-history-pagination">
+                      <span>Page {historyPages[historyTab].number + 1} of {historyPages[historyTab].totalPages} · {historyPages[historyTab].totalElements} records</span>
+                      <div>
+                        <button type="button" className="pos-button secondary compact"
+                          disabled={historyPages[historyTab].number <= 0 || historyPageLoading !== ""}
+                          onClick={() => changeCustomerHistoryPage(historyTab, historyPages[historyTab].number - 1)}>
+                          Previous
+                        </button>
+                        <button type="button" className="pos-button secondary compact"
+                          disabled={historyPages[historyTab].last || historyPageLoading !== ""}
+                          onClick={() => changeCustomerHistoryPage(historyTab, historyPages[historyTab].number + 1)}>
+                          {historyPageLoading === historyTab ? "Loading…" : "Next"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </section>
               )}
             </div>
