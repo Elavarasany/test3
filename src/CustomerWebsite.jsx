@@ -2133,9 +2133,8 @@ function MarketingBanners({ banners, placement }) {
     .sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0));
   const [activeIndex, setActiveIndex] = useState(0);
   const [manuallyPaused, setManuallyPaused] = useState(false);
-  const [hasFocus, setHasFocus] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const paused = manuallyPaused || hasFocus || prefersReducedMotion;
+  const paused = manuallyPaused || prefersReducedMotion;
 
   useEffect(() => {
     setActiveIndex((current) => (visible.length ? current % visible.length : 0));
@@ -2166,10 +2165,6 @@ function MarketingBanners({ banners, placement }) {
       className="marketing-banners"
       aria-label="Promotions"
       aria-roledescription="carousel"
-      onFocusCapture={() => setHasFocus(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
-      }}
     >
       <div className="marketing-banner-track">
         {visible.map((banner, index) => {
