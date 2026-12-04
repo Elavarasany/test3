@@ -2119,15 +2119,24 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   }, [locationId, onError]);
 
-  const getProductStockSummary = (productId) => inventoryBalances
-    .filter((balance) => String(balance.productId) === String(productId))
-    .reduce((total, balance) => ({
-      onHand: total.onHand + Number(balance.onHandQuantity || 0),
-      reserved: total.reserved + Number(balance.reservedQuantity || 0),
-      available: total.available + Number(balance.availableQuantity ?? (
+  const getProductStockSummary = (productId) => {
+    const rows = inventoryBalances.filter((balance) => String(balance.productId) === String(productId));
+    return {
+      onHand: rows.reduce((total, balance) => total + Number(balance.onHandQuantity || 0), 0),
+      reserved: rows.reduce((total, balance) => total + Number(balance.reservedQuantity || 0), 0),
+      available: rows.reduce((total, balance) => total + Number(balance.availableQuantity ?? (
         Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0)
-      )),
-    }), { onHand: 0, reserved: 0, available: 0 });
+      )), 0),
+      variants: rows.map((balance) => ({
+        label: [balance.variantName, balance.sku].filter(Boolean).join(" · ") || "Variant " + balance.variantId,
+        onHand: Number(balance.onHandQuantity || 0),
+        reserved: Number(balance.reservedQuantity || 0),
+        available: Number(balance.availableQuantity ?? (
+          Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0)
+        )),
+      })),
+    };
+  };
 
   const getProductOnHandStock = (productId) => getProductStockSummary(productId).onHand;
 
@@ -3067,7 +3076,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
               {filteredProducts.map((product) => <tr key={product.id}>
-                <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small></>; })()}</td><td><span className={"pos-product-status-button " + (product.active === false ? "is-inactive" : "is-active")}>{product.active === false ? "INACTIVE" : "ACTIVE"}</span></td>
+                <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>Total across variants — On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small>{stock.variants.map((variant, index) => <small key={index} style={{ display: "block" }}>{variant.label}: OH {variant.onHand} · R {variant.reserved} · Avail {variant.available}</small>)}</>; })()}</td><td><span className={"pos-product-status-button " + (product.active === false ? "is-inactive" : "is-active")}>{product.active === false ? "INACTIVE" : "ACTIVE"}</span></td>
                 <td><div className="pos-procurement-form-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
