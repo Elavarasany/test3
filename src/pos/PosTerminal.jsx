@@ -4168,7 +4168,8 @@ export default function PosTerminal() {
       setVoidRetry(false);
       setVoidPassword("");
       await Promise.all([loadHistory(historyPage), loadCatalog(), loadSalesReport()]);
-      setNotice(`Sale ${result.invoiceNumber} voided. Refund ${money(result.refundTotal)} recorded.`);
+      const refundedNow = (result.refundPayments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      setNotice(`Sale ${result.invoiceNumber} voided. Returned value: ${money(result.refundTotal)}. Actual refund: ${money(refundedNow)}.${Number(selectedHistorySale.balanceDue || 0) > 0 ? ` Original unpaid balance remains ${money(selectedHistorySale.balanceDue)}.` : ""}`);
     } catch (err) {
       const uncertain = !err.status || err.status >= 500 || err.status === 409;
       setVoidRetry(uncertain);
@@ -4967,7 +4968,8 @@ export default function PosTerminal() {
       pendingReturnRecord.current = null;
       setReturnRetryPending(false);
       setReturnPassword("");
-      setNotice(`Return ${record.returnNumber} recorded. Refund total: ${money(record.refundTotal)}.`);
+      const refundedNow = (record.refundPayments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      setNotice(`Return ${record.returnNumber} recorded. Returned value: ${money(record.refundTotal)}. Actual refund: ${money(refundedNow)}.${Number(returnSale.balanceDue || 0) > 0 ? ` Original unpaid balance remains ${money(returnSale.balanceDue)}.` : ""}`);
       await Promise.all([loadCatalog(), loadCurrentShift(), loadHistory(historyPage)]);
     } catch (err) {
       const uncertain = !err.status || err.status >= 500 || err.status === 409;
