@@ -866,13 +866,21 @@ async function captureReceiptAsPng(element) {
   if (!width || !height || height > 12000) throw new Error("Invoice dimensions are invalid or too large to capture.");
   const cloneWithComputedStyles = (source) => {
     const clone = source.cloneNode(false);
+    // Keep the serialized receipt independent from page stylesheets and remote
+    // assets. Computed visual styles are copied inline below.
+    clone.removeAttribute("class");
+    clone.removeAttribute("id");
+    clone.removeAttribute("aria-hidden");
+    ["src", "srcset", "href", "xlink:href", "poster"].forEach((attribute) => {
+      const value = clone.getAttribute(attribute);
+      if (value && !value.trim().startsWith("#")) clone.removeAttribute(attribute);
+    });
+    clone.removeAttribute("style");
     const computed = window.getComputedStyle(source);
     for (let i = 0; i < computed.length; i += 1) {
       const property = computed[i];
       const value = computed.getPropertyValue(property);
-      // SVG foreignObject rendering can taint the export canvas when computed
-      // styles reference cross-origin resources (for example Google Fonts or
-      // remote background images). Keep the receipt self-contained for capture.
+      // A remote CSS resource inside SVG foreignObject can taint the export canvas.
       if (/\burl\s*\(/i.test(value)) continue;
       if (property === "font-family") {
         clone.style.setProperty(property, "Arial, Helvetica, sans-serif");
@@ -880,8 +888,6 @@ async function captureReceiptAsPng(element) {
       }
       clone.style.setProperty(property, value, computed.getPropertyPriority(property));
     }
-    clone.removeAttribute("id");
-    clone.removeAttribute("aria-hidden");
     Array.from(source.childNodes).forEach((child) => {
       if (child.nodeType === Node.ELEMENT_NODE) clone.appendChild(cloneWithComputedStyles(child));
       else clone.appendChild(child.cloneNode(true));
