@@ -2150,7 +2150,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
   const restoreArchivedProduct = async (product) => {
     const productName = product.name || product.specifications?.brand || product.category || "this product";
-    if (!window.confirm("Restore \"" + productName + "\" to active POS inventory? Stock will remain at zero and must be added separately.")) return;
+    if (!window.confirm("Restore \"" + productName + "\" to the active POS and website catalogue? Archived available stock was written off; any units reserved for existing orders remain reserved. Receive new stock before accepting new sales.")) return;
     setArchivedRestoreId(product.id);
     onError("");
     try {
@@ -2159,7 +2159,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         body: JSON.stringify({}),
       });
       await Promise.all([loadArchivedProducts(), loadProducts(), onRefreshCatalog()]);
-      onNotice("Product restored. Existing inventory balances were retained; verify available stock before selling.");
+      onNotice("Product restored. Archived available stock was written off; existing order reservations remain. Receive stock before new sales.");
     } catch (err) {
       onError(err.message || "Unable to restore product.");
     } finally {
@@ -3191,7 +3191,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <AlertTriangle size={18} />
             <div><strong>{removeProductTarget.name}</strong><p>This switches the product off across active POS and customer catalogues. Existing on-hand and reserved quantities remain in inventory; no stock is deducted. Existing orders can still consume or release their reservations. Restore the product to make it sellable again.</p></div>
           </div>
-          <p className="pos-product-removal-stock">Selected location — on hand: <strong>{getProductStockSummary(removeProductTarget.id).onHand}</strong>, reserved: <strong>{getProductStockSummary(removeProductTarget.id).reserved}</strong>, available: <strong>{getProductStockSummary(removeProductTarget.id).available}</strong>. Reservations remain attached to existing orders and do not block archiving.</p>
+          <p className="pos-product-removal-stock">All locations — on hand: <strong>{getProductStockSummary(removeProductTarget.id).onHand}</strong>, reserved: <strong>{getProductStockSummary(removeProductTarget.id).reserved}</strong>, available: <strong>{getProductStockSummary(removeProductTarget.id).available}</strong>. Available stock across all locations will be written off and recorded in the stock ledger. Reserved units remain tied to existing orders.</p>
           <form className="pos-inventory-form" onSubmit={confirmProductRemoval}>
             <label>Archive reason
               <textarea value={removeProductReason} onChange={(event) => setRemoveProductReason(event.target.value)} maxLength={450} rows={3} required disabled={removeProductSaving} placeholder="Why is this product being archived?" />
