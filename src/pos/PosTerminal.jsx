@@ -1052,7 +1052,7 @@ function ReceiptView({ sale, onClose }) {
               .map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
           </div>
           <p className="pos-receipt-thanks">Thank you for shopping with NMK Opticals.</p>
-          <p className="pos-receipt-footnote">POS-generated receipt · GST tax breakdown and statutory invoice numbering are not configured</p>
+          <p className="pos-receipt-footnote">POS-generated receipt · No GST charged</p>
         </div>
         <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
           {whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}
@@ -2269,15 +2269,15 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           description: product.description || "",
           price: Number(product.price || 0),
           active: nextActive,
+          websiteVisible: nextActive,
           version: product.version,
           imageUrl: product.imageUrl || null,
-          stockQuantity: product.stockQuantity || 0,
           specifications: product.specifications || {},
         }),
       });
       await loadProducts();
       await onRefreshCatalog();
-      onNotice(nextActive ? "Product activated for POS." : "Product deactivated for POS. Website visibility was not changed.");
+      onNotice(nextActive ? "Product activated for POS and customer website." : "Product deactivated for POS and hidden from the customer website.");
     } catch (err) {
       onError(err.message || "Unable to update POS product status.");
     } finally {
@@ -5283,7 +5283,7 @@ export default function PosTerminal() {
               </div>
               <div className="pos-stock-policy">
                 <span><Package size={14} /> Stock is reserved on checkout and deducted only when the invoice is generated, not when an item is added to the bill.</span>
-                <small>Prices include applicable GST</small>
+                <small>No GST charged</small>
               </div>
               {(catalogLoading && catalog.length === 0) || locationsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading store catalogue…</span></div>
                 : !locationId ? <div className="pos-empty-state"><Store /><strong>Store location required</strong><span>Configure an active inventory location to start selling.</span></div>
