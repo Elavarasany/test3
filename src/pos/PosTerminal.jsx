@@ -3158,12 +3158,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       </section>
 
       <section id="inventory-archived-products" style={{ display: view === "suppliers" || !(staffRole === "ADMIN" || staffRole === "MANAGER") || activeInventorySection !== "inventory-archived-products" ? "none" : undefined }} className="pos-inventory-card pos-stock-card pos-archived-products">
-          <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Removed products are kept here for audit history. Restoring a product does not recreate its stock.</p></div>
+          <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Available stock is written off and recorded in the stock ledger. Reservations remain attached to existing orders. Restoring does not recreate written-off stock.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadArchivedProducts} disabled={archivedProductsLoading}><RefreshCw size={14} /> Refresh archived</button>
           </div>
           {archivedProductsLoading ? <p>Loading archived products…</p> : archivedProducts.length === 0 ? <p>No archived products found.</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>On-hand at archive (all locations)</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Available stock written off</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
               <tbody>{archivedProducts.map((product) => <tr key={product.id}>
                 <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
                 <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
@@ -3173,7 +3173,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <td><button type="button" className="pos-button primary compact" onClick={() => restoreArchivedProduct(product)} disabled={archivedRestoreId != null}>{archivedRestoreId === product.id ? "Restoring…" : "Restore"}</button></td>
               </tr>)}</tbody>
             </table></div>}
-          <p className="pos-retry-note">Restored products return to active inventory with their existing on-hand and reserved balances. Check available stock before selling.</p>
+          <p className="pos-retry-note">Restored products return to the active catalogue with any remaining order reservations intact. Receive stock before accepting new sales.</p>
       </section>
 
       {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
