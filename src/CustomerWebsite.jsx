@@ -36,6 +36,32 @@ const API_URL = `${API_BASE}/products`;
 const CART_KEY = "nmk-cart";
 const WISHLIST_KEY = "nmk-wishlist";
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+const CHECKOUT_IDEMPOTENCY_STORAGE_KEY = "nmk.customer.checkout-idempotency.v1";
+let checkoutIdempotencyKeyFallback = null;
+
+function getCheckoutIdempotencyKey() {
+  try {
+    let key = sessionStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    if (!key) {
+      key = globalThis.crypto?.randomUUID?.() || ("nmk-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+      sessionStorage.setItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY, key);
+    }
+    checkoutIdempotencyKeyFallback = key;
+    return key;
+  } catch {
+    checkoutIdempotencyKeyFallback ||= globalThis.crypto?.randomUUID?.() || ("nmk-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    return checkoutIdempotencyKeyFallback;
+  }
+}
+
+function clearCheckoutIdempotencyKey() {
+  checkoutIdempotencyKeyFallback = null;
+  try {
+    sessionStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+  } catch {
+    // Session storage may be unavailable in restricted browser contexts.
+  }
+}
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const SKELETON_COUNT = 8;
 const TOAST_DURATION_MS = 2500;
@@ -3338,6 +3364,7 @@ const cartTotal = cart.reduce(
         throw new Error(verifyData.message || "Payment verification failed.");
       }
 
+      clearCheckoutIdempotencyKey();
       setPendingPaymentResponse(null);
       cartRef.current = [];
       setCart([]);
@@ -3406,6 +3433,7 @@ const cartTotal = cart.reduce(
         headers: JSON_HEADERS,
         body: JSON.stringify({
           ...customer,
+          checkoutIdempotencyKey: getCheckoutIdempotencyKey(),
           items: cart.map((item) => ({
             productId: Number(item.id),
             variantId: Number(item.variantId),
