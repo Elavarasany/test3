@@ -869,7 +869,16 @@ async function captureReceiptAsPng(element) {
     const computed = window.getComputedStyle(source);
     for (let i = 0; i < computed.length; i += 1) {
       const property = computed[i];
-      clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+      const value = computed.getPropertyValue(property);
+      // SVG foreignObject rendering can taint the export canvas when computed
+      // styles reference cross-origin resources (for example Google Fonts or
+      // remote background images). Keep the receipt self-contained for capture.
+      if (/\\burl\\s*\\(/i.test(value)) continue;
+      if (property === "font-family") {
+        clone.style.setProperty(property, "Arial, Helvetica, sans-serif");
+        continue;
+      }
+      clone.style.setProperty(property, value, computed.getPropertyPriority(property));
     }
     clone.removeAttribute("id");
     clone.removeAttribute("aria-hidden");
