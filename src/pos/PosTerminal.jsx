@@ -128,7 +128,7 @@ async function apiRequest(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -858,7 +858,73 @@ function ProductImage({ src, name }) {
   return <img src={src} alt={name} onError={() => setFailed(true)} loading="lazy" />;
 }
 
+async function captureReceiptAsPng(element) {
+  if (!element) throw new Error("Invoice preview is not ready.");
+  if (document.fonts?.ready) await document.fonts.ready;
+  const width = Math.ceil(element.getBoundingClientRect().width);
+  const height = Math.ceil(element.scrollHeight);
+  if (!width || !height || height > 12000) throw new Error("Invoice dimensions are invalid or too large to capture.");
+  const cloneWithComputedStyles = (source) => {
+    const clone = source.cloneNode(false);
+    const computed = window.getComputedStyle(source);
+    for (let i = 0; i < computed.length; i += 1) {
+      const property = computed[i];
+      clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+    }
+    clone.removeAttribute("id");
+    clone.removeAttribute("aria-hidden");
+    Array.from(source.childNodes).forEach((child) => {
+      if (child.nodeType === Node.ELEMENT_NODE) clone.appendChild(cloneWithComputedStyles(child));
+      else clone.appendChild(child.cloneNode(true));
+    });
+    return clone;
+  };
+  const clone = cloneWithComputedStyles(element);
+  clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  clone.style.setProperty("box-sizing", "border-box");
+  clone.style.setProperty("width", width + "px");
+  clone.style.setProperty("height", height + "px");
+  clone.style.setProperty("max-height", "none");
+  clone.style.setProperty("overflow", "visible");
+  const markup = new XMLSerializer().serializeToString(clone);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (width * 2) + '" height="' + (height * 2) + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const objectUrl = URL.createObjectURL(svgBlob);
+  try {
+    const image = new Image();
+    image.decoding = "sync";
+    image.src = objectUrl;
+    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("Browser could not render the invoice for image capture.")); });
+    const canvas = document.createElement("canvas");
+    canvas.width = width * 2; canvas.height = height * 2;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Browser image capture is unavailable.");
+    context.scale(2, 2); context.drawImage(image, 0, 0, width, height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob || blob.size === 0 || blob.size > 5 * 1024 * 1024) throw new Error("Captured invoice image is empty or exceeds WhatsApp's 5 MB image limit.");
+    return blob;
+  } finally { URL.revokeObjectURL(objectUrl); }
+}
 function ReceiptView({ sale, onClose }) {
+  const receiptElementRef = useRef(null);
+  const [whatsAppImageState, setWhatsAppImageState] = useState("CAPTURING");
+  const [whatsAppImageError, setWhatsAppImageError] = useState("");
+  const uploadExactReceiptImage = async () => {
+    setWhatsAppImageState("CAPTURING");
+    setWhatsAppImageError("");
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const imageBlob = await captureReceiptAsPng(receiptElementRef.current);
+      const form = new FormData();
+      form.append("file", imageBlob, String(sale.invoiceNumber || sale.id || "nmk-invoice") + ".png");
+      const result = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-invoice-image", { method: "POST", body: form });
+      setWhatsAppImageState(result?.queued ? "QUEUED" : "NOT_QUEUED");
+    } catch (error) {
+      setWhatsAppImageError(error?.message || "Could not attach the POS invoice image.");
+      setWhatsAppImageState("FAILED");
+    }
+  };
+  useEffect(() => { if (sale?.id) uploadExactReceiptImage(); }, [sale?.id]);
   if (!sale) return null;
   const print = () => window.print();
   const renderInvoicePower = (item) => {
@@ -933,7 +999,7 @@ function ReceiptView({ sale, onClose }) {
           <div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div>
           <button className="pos-icon-button" type="button" onClick={onClose} aria-label="Close receipt"><X /></button>
         </div>
-        <div className="pos-receipt-print">
+        <div className="pos-receipt-print" ref={receiptElementRef}>
           <div className="pos-receipt-brand">
             <strong>NMK OPTICALS</strong>
             <span>POS SALES RECEIPT</span>
@@ -987,6 +1053,12 @@ function ReceiptView({ sale, onClose }) {
           </div>
           <p className="pos-receipt-thanks">Thank you for shopping with NMK Opticals.</p>
           <p className="pos-receipt-footnote">POS-generated receipt · GST tax breakdown and statutory invoice numbering are not configured</p>
+        </div>
+        <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
+          {whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}
+          {whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}
+          {whatsAppImageState === "NOT_QUEUED" && "WhatsApp delivery was not queued for this sale (disabled or customer has not opted in)."}
+          {whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
         </div>
         <div className="pos-modal-actions">
           <button type="button" className="pos-button secondary" onClick={onClose}>Close</button>
