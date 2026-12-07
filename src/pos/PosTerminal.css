@@ -2411,3 +2411,21 @@
     width: 100%;
   }
 }
+
+
+.pos-receipt-whatsapp-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #e5e9ef;
+  color: #526176;
+  background: #f8fafc;
+  font-size: 11px;
+}
+.pos-receipt-whatsapp-status .pos-button { min-height: 32px; }
+@media print {
+  .pos-receipt-whatsapp-status { display: none !important; }
+}
