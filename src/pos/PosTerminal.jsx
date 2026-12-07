@@ -927,6 +927,7 @@ function ReceiptView({ sale, onClose }) {
   useEffect(() => { if (sale?.id) uploadExactReceiptImage(); }, [sale?.id]);
   if (!sale) return null;
   const print = () => window.print();
+  const closeReceipt = () => { if (whatsAppImageState !== "CAPTURING") onClose(); };
   const renderInvoicePower = (item) => {
     const prescription = item.prescription || null;
     const mode = String(prescription?.mode || "").toLowerCase();
@@ -992,12 +993,12 @@ function ReceiptView({ sale, onClose }) {
   };
   return (
     <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
+      if (event.target === event.currentTarget) closeReceipt();
     }}>
       <section className="pos-receipt-modal" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
         <div className="pos-modal-toolbar">
           <div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div>
-          <button className="pos-icon-button" type="button" onClick={onClose} aria-label="Close receipt"><X /></button>
+          <button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={whatsAppImageState === "CAPTURING"} aria-label="Close receipt"><X /></button>
         </div>
         <div className="pos-receipt-print" ref={receiptElementRef}>
           <div className="pos-receipt-brand">
@@ -1061,7 +1062,7 @@ function ReceiptView({ sale, onClose }) {
           {whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
         </div>
         <div className="pos-modal-actions">
-          <button type="button" className="pos-button secondary" onClick={onClose}>Close</button>
+          <button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={whatsAppImageState === "CAPTURING"}>Close</button>
           <button type="button" className="pos-button primary" onClick={print}><Printer size={17} /> Print receipt</button>
         </div>
       </section>
