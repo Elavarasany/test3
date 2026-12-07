@@ -873,7 +873,7 @@ async function captureReceiptAsPng(element) {
       // SVG foreignObject rendering can taint the export canvas when computed
       // styles reference cross-origin resources (for example Google Fonts or
       // remote background images). Keep the receipt self-contained for capture.
-      if (/\\burl\\s*\\(/i.test(value)) continue;
+      if (/\burl\s*\(/i.test(value)) continue;
       if (property === "font-family") {
         clone.style.setProperty(property, "Arial, Helvetica, sans-serif");
         continue;
