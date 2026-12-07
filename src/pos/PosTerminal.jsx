@@ -2209,7 +2209,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     };
   };
 
-  const getProductOnHandStock = (productId) => getProductStockSummary(productId).onHand;
 
   const filteredProducts = products.filter((product) => {
     if (product.archivedAt != null) return false;
@@ -5347,7 +5346,7 @@ export default function PosTerminal() {
 
               <div className="pos-cart-form">
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span></div>
-                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 10))} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
+                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 10))} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
                 <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={openCustomerHistory} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length < 10}><History size={15}/> View customer purchase & power history</button>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
