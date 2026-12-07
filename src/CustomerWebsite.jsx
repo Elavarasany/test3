@@ -59,7 +59,7 @@ function clearCheckoutIdempotencyKey() {
   try {
     localStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
   } catch {
-    // Session storage may be unavailable in restricted browser contexts.
+    // Browser storage may be unavailable in restricted contexts.
   }
 }
 const JSON_HEADERS = { "Content-Type": "application/json" };
