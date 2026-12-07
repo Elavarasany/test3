@@ -3223,7 +3223,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   version: productEditTarget.version,
                   price: Number(productEditForm.price),
                   imageUrl: productEditTarget.imageUrl || null,
-                  stockQuantity: productEditTarget.stockQuantity || 0,
                   specifications: productEditTarget.specifications || {},
                 }),
               });
@@ -3276,7 +3275,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </div>
             <div className="pos-inventory-fields">
               <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productEditForm.price} onChange={(e) => setProductEditForm(v => ({ ...v, price: e.target.value }))} required disabled={productEditSaving} /></label>
-              <label>Current stock (read only)<input type="number" value={getProductOnHandStock(productEditTarget.id)} readOnly disabled /></label>
+              {(() => {
+                const stock = getProductStockSummary(productEditTarget.id);
+                return (
+                  <>
+                    <label>On-hand · all variants<input type="number" value={stock.onHand} readOnly disabled /></label>
+                    <label>Reserved · all variants<input type="number" value={stock.reserved} readOnly disabled /></label>
+                    <label>Available · all variants<input type="number" value={stock.available} readOnly disabled /></label>
+                  </>
+                );
+              })()}
             </div>
             <label>Description<textarea rows={3} maxLength={1000} value={productEditForm.description} onChange={(e) => setProductEditForm(v => ({ ...v, description: e.target.value }))} disabled={productEditSaving} /></label>
             
@@ -4669,6 +4677,8 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
+      if (!customerName.trim()) { setError("Enter the customer name before completing the sale."); return; }
+      if (!/^[6-9][0-9]{9}$/.test(customerPhone.replace(/[^0-9]/g, ""))) { setError("Enter a valid 10-digit Indian mobile number before completing the sale."); return; }
       if (walletCreditAmount > 0 && customerPhone.replace(/[^0-9]/g, "").length < 10) { setError("Enter a valid customer mobile number before adding money to their wallet."); return; }
       if (walletCreditAmount > 0 && pendingBalance > 0.001) { setError("Wallet rewards can be credited only when the bill is fully paid."); return; }
       if (paymentTotal <= 0 && grandTotal > 0) {
@@ -4692,7 +4702,7 @@ export default function PosTerminal() {
       locationId: Number(locationId),
       shiftId: Number(shift.id),
       customerName: customerName.trim() || null,
-      customerPhone: customerPhone.trim() || null,
+      customerPhone: customerPhone.replace(/[^0-9]/g, ""),
       discountAmount: Number(amount(discountValue)),
       walletCreditPercent: Number(walletCreditPercent.toFixed(2)),
       walletRedeemAmount: Number(amount(walletRedeemAmount)),
@@ -5336,8 +5346,8 @@ export default function PosTerminal() {
                 </div>)}</div>}
 
               <div className="pos-cart-form">
-                <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Optional</span></div>
-                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone number" maxLength={30} inputMode="tel" /></div>
+                <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span></div>
+                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 10))} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
                 <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={openCustomerHistory} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length < 10}><History size={15}/> View customer purchase & power history</button>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
