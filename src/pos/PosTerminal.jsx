@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import html2canvas from "html2canvas";
 import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
@@ -863,62 +864,45 @@ async function captureReceiptAsPng(element) {
   if (document.fonts?.ready) await document.fonts.ready;
   const width = Math.ceil(element.getBoundingClientRect().width);
   const height = Math.ceil(element.scrollHeight);
-  if (!width || !height || height > 12000) throw new Error("Invoice dimensions are invalid or too large to capture.");
-  const cloneWithComputedStyles = (source) => {
-    const clone = source.cloneNode(false);
-    // Keep the serialized receipt independent from page stylesheets and remote
-    // assets. Computed visual styles are copied inline below.
-    clone.removeAttribute("class");
-    clone.removeAttribute("id");
-    clone.removeAttribute("aria-hidden");
-    ["src", "srcset", "href", "xlink:href", "poster"].forEach((attribute) => {
-      const value = clone.getAttribute(attribute);
-      if (value && !value.trim().startsWith("#")) clone.removeAttribute(attribute);
-    });
-    clone.removeAttribute("style");
-    const computed = window.getComputedStyle(source);
-    for (let i = 0; i < computed.length; i += 1) {
-      const property = computed[i];
-      const value = computed.getPropertyValue(property);
-      // A remote CSS resource inside SVG foreignObject can taint the export canvas.
-      if (/\burl\s*\(/i.test(value)) continue;
-      if (property === "font-family") {
-        clone.style.setProperty(property, "Arial, Helvetica, sans-serif");
-        continue;
-      }
-      clone.style.setProperty(property, value, computed.getPropertyPriority(property));
+  if (!width || !height || height > 12000) {
+    throw new Error("Invoice dimensions are invalid or too large to capture.");
+  }
+
+  // Render the live receipt DOM directly. Unlike the previous SVG foreignObject
+  // pipeline, html2canvas paints DOM nodes onto a clean canvas and skips
+  // cross-origin images when they cannot be safely loaded.
+  const canvas = await html2canvas(element, {
+    backgroundColor: "#ffffff",
+    scale: 2,
+    width,
+    height,
+    windowWidth: Math.max(document.documentElement.clientWidth, width),
+    windowHeight: Math.max(document.documentElement.clientHeight, height),
+    scrollX: 0,
+    scrollY: 0,
+    useCORS: true,
+    allowTaint: false,
+    imageTimeout: 15000,
+    logging: false,
+    removeContainer: true
+  });
+  if (!canvas || !canvas.width || !canvas.height) {
+    throw new Error("Browser could not render the invoice for image capture.");
+  }
+  const blob = await new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob((value) => {
+        if (value) resolve(value);
+        else reject(new Error("Browser could not export the invoice image."));
+      }, "image/png");
+    } catch (error) {
+      reject(error);
     }
-    Array.from(source.childNodes).forEach((child) => {
-      if (child.nodeType === Node.ELEMENT_NODE) clone.appendChild(cloneWithComputedStyles(child));
-      else clone.appendChild(child.cloneNode(true));
-    });
-    return clone;
-  };
-  const clone = cloneWithComputedStyles(element);
-  clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
-  clone.style.setProperty("box-sizing", "border-box");
-  clone.style.setProperty("width", width + "px");
-  clone.style.setProperty("height", height + "px");
-  clone.style.setProperty("max-height", "none");
-  clone.style.setProperty("overflow", "visible");
-  const markup = new XMLSerializer().serializeToString(clone);
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (width * 2) + '" height="' + (height * 2) + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
-  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(svgBlob);
-  try {
-    const image = new Image();
-    image.decoding = "sync";
-    image.src = objectUrl;
-    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("Browser could not render the invoice for image capture.")); });
-    const canvas = document.createElement("canvas");
-    canvas.width = width * 2; canvas.height = height * 2;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Browser image capture is unavailable.");
-    context.scale(2, 2); context.drawImage(image, 0, 0, width, height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob || blob.size === 0 || blob.size > 5 * 1024 * 1024) throw new Error("Captured invoice image is empty or exceeds WhatsApp's 5 MB image limit.");
-    return blob;
-  } finally { URL.revokeObjectURL(objectUrl); }
+  });
+  if (!blob.size || blob.size > 5 * 1024 * 1024) {
+    throw new Error("Captured invoice image is empty or exceeds WhatsApp's 5 MB image limit.");
+  }
+  return blob;
 }
 function ReceiptView({ sale, onClose }) {
   const receiptElementRef = useRef(null);
