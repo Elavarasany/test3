@@ -41,10 +41,10 @@ let checkoutIdempotencyKeyFallback = null;
 
 function getCheckoutIdempotencyKey() {
   try {
-    let key = sessionStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    let key = localStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
     if (!key) {
       key = globalThis.crypto?.randomUUID?.() || ("nmk-" + Date.now() + "-" + Math.random().toString(36).slice(2));
-      sessionStorage.setItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY, key);
+      localStorage.setItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY, key);
     }
     checkoutIdempotencyKeyFallback = key;
     return key;
@@ -57,7 +57,7 @@ function getCheckoutIdempotencyKey() {
 function clearCheckoutIdempotencyKey() {
   checkoutIdempotencyKeyFallback = null;
   try {
-    sessionStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    localStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
   } catch {
     // Session storage may be unavailable in restricted browser contexts.
   }
@@ -3449,7 +3449,10 @@ const cartTotal = cart.reduce(
       });
 
       const data = await readJson(response);
-      if (!response.ok) throw new Error(data.message || "Unable to create order.");
+      if (!response.ok) {
+        if (data.code === "CHECKOUT_CLOSED") clearCheckoutIdempotencyKey();
+        throw new Error(data.message || "Unable to create order.");
+      }
 
       // OPEN RAZORPAY
       const loaded = await loadRazorpayScript();
