@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2,
+  Building2, Package, Plus, RefreshCw, ClipboardList, CheckCircle2, FileText,
   Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
@@ -47,7 +47,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [loadingMaster, setLoadingMaster] = useState(true);
   const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0, review: 0 });
   const [pageError, setPageError] = useState("");
-  const [supplierSearch, setSupplierSearch] = useState("");
 
   const [pendingDraftPayload, setPendingDraftPayload] = useState(readPendingDraft);
   const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
@@ -84,15 +83,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     () => suppliers.filter((supplier) => supplier.active !== false),
     [suppliers]
   );
-  const filteredSuppliers = useMemo(() => {
-    const term = supplierSearch.trim().toLowerCase();
-    if (!term) return activeSuppliers;
-    return activeSuppliers.filter((supplier) =>
-      [supplier.name, supplier.contactName, supplier.phone, supplier.email]
-        .filter(Boolean).join(" ").toLowerCase().includes(term)
-    );
-  }, [activeSuppliers, supplierSearch]);
-
   const selectedSupplier = activeSuppliers.find((supplier) => String(supplier.id) === String(supplierId));
 
   const loadMasterData = useCallback(async () => {
