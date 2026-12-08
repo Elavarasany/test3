@@ -272,7 +272,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
             received > expected || !Number.isInteger(accepted) || accepted < 0 ||
             !Number.isInteger(damaged) || damaged < 0 || received !== accepted + damaged ||
-            !Number.isFinite(cost) || cost < 0) {
+            !Number.isFinite(cost) || cost < 0 || (accepted > 0 && cost <= 0)) {
           setPageError("Check quantities and unit cost for " + line.productName + " — " + line.variantName + ". Received must equal accepted plus damaged and cannot exceed expected.");
           return;
         }
@@ -458,8 +458,8 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     <section className="admin-content supplier-management-page">
       <div className="supplier-page-heading">
         <div>
-          <h1>Supplier Management</h1>
-          <p>Manage registered suppliers and receive supplier deliveries into location-based inventory.</p>
+          <h1>Receive Stock</h1>
+          <p>Create stock receipt drafts, review accepted quantities and post confirmed stock into inventory.</p>
         </div>
         <button type="button" className="admin-secondary-button" onClick={() => { loadMasterData(); loadReceipts(); }} disabled={loadingMaster || receiptsLoading}>
           <RefreshCw size={16} /> Refresh
@@ -477,7 +477,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       <div className="supplier-tabs" role="tablist" aria-label="Supplier management sections">
         <button type="button" role="tab" aria-selected={activeTab === "receiving"} className={activeTab === "receiving" ? "active" : ""} onClick={() => setActiveTab("receiving")}><Package size={16} /> Stock Receiving</button>
         <button type="button" role="tab" aria-selected={activeTab === "drafts"} className={activeTab === "drafts" ? "active" : ""} onClick={() => setActiveTab("drafts")}><ClipboardList size={16} /> Review Drafts <span>{drafts.length}</span></button>
-        <button type="button" role="tab" aria-selected={activeTab === "suppliers"} className={activeTab === "suppliers" ? "active" : ""} onClick={() => setActiveTab("suppliers")}><Building2 size={16} /> Suppliers</button>
         <button type="button" role="tab" aria-selected={activeTab === "history"} className={activeTab === "history" ? "active" : ""} onClick={() => setActiveTab("history")}><History size={16} /> Receipt History</button>
       </div>
 
@@ -552,15 +551,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
           <div className="supplier-section-heading"><div><h2>Drafts awaiting review</h2><p>Open a draft, verify quantities and confirm it to post accepted stock.</p></div><button type="button" className="admin-secondary-button" onClick={loadReceipts} disabled={receiptsLoading}><RefreshCw size={15} /> Refresh</button></div>
           {receiptsLoading ? <p className="supplier-muted">Loading drafts...</p> : drafts.length === 0 ? <div className="supplier-empty-products"><ClipboardList size={28} /><strong>No drafts awaiting review</strong><span>Saved stock receipts will appear here.</span></div> :
             <div className="supplier-receipt-list">{drafts.map((row) => <article key={row.id} className="supplier-receipt-row"><div><strong>{row.receiptNumber}</strong><span>{row.supplierName} · {row.createdAt ? new Date(row.createdAt).toLocaleString("en-IN") : "Date unavailable"}</span></div><span className="supplier-status draft">Draft</span><button type="button" className="admin-primary-button" onClick={() => openReview(row.id)}>Review Draft</button></article>)}</div>}
-        </section>
-      )}
-
-      {activeTab === "suppliers" && (
-        <section className="supplier-list-card">
-          <div className="supplier-section-heading"><div><h2>Registered Suppliers</h2><p>Only active registered suppliers can be selected for a stock receipt.</p></div><span className="supplier-count">{activeSuppliers.length} active</span></div>
-          <div className="supplier-search"><Search size={17} /><input value={supplierSearch} onChange={(event) => setSupplierSearch(event.target.value)} placeholder="Search supplier name, contact or phone..." /></div>
-          {loadingMaster ? <p className="supplier-muted">Loading suppliers...</p> : filteredSuppliers.length === 0 ? <p className="supplier-muted">No matching active suppliers. Register or activate a supplier in the existing POS supplier directory.</p> :
-            <div className="supplier-directory-grid">{filteredSuppliers.map((supplier) => <article key={supplier.id} className="supplier-directory-card"><Building2 size={19} /><div><strong>{supplier.name}</strong><span>{supplier.contactName || "No contact person"}</span><span>{supplier.phone || supplier.email || "No contact details"}</span></div><span className="supplier-status active">Active</span></article>)}</div>}
         </section>
       )}
 
