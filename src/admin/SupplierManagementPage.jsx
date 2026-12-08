@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Building2, Package, Plus, RefreshCw, ClipboardList, CheckCircle2, FileText,
+  Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2, FileText,
   Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
