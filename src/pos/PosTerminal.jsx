@@ -503,7 +503,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
 function PosCustomerTerminal() {
   const [directorySearch, setDirectorySearch] = useState("");
   const [customerPeriod, setCustomerPeriod] = useState("ALL");
-  const [customerSort, setCustomerSort] = useState({ key: "customerName", direction: "asc" });
+  const [customerSort, setCustomerSort] = useState({ key: null, direction: "desc" });
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -523,6 +523,7 @@ function PosCustomerTerminal() {
   const [prescriptionError, setPrescriptionError] = useState("");
 
   const loadCustomers = async (page = 0, append = false, period = customerPeriod) => {
+    if (!append) setCustomerSort({ key: null, direction: "desc" });
     setLoading(true);
     setError("");
     try {
@@ -621,6 +622,9 @@ function PosCustomerTerminal() {
       .some((value) => String(value || "").toLowerCase().includes(term))
   ).sort((a, b) => {
     const { key, direction } = customerSort;
+    // The API already returns customers by most recent purchase; preserve that order
+    // until the user explicitly chooses a column sort.
+    if (!key) return 0;
     const numericKeys = new Set(["onlineOrders", "inStoreSales", "totalSpent", "pendingBalance"]);
     let comparison;
     if (numericKeys.has(key)) {
