@@ -3781,7 +3781,7 @@ export default function PosTerminal() {
     if (openShiftPayload.current) { setOpenShiftConfirmOpen(true); return; }
     if (!registerId) { setError("Select a register before opening a shift."); return; }
     const rawFloat = String(openingFloat).trim();
-    if (!rawFloat || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.test(rawFloat)) {
+    if (!rawFloat || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(rawFloat)) {
       setError("Enter the physical opening cash amount in rupees (up to 2 decimal places). Enter 0 only if the drawer genuinely starts empty.");
       return;
     }
