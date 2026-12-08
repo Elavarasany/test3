@@ -268,6 +268,10 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         setPageError("Use either IGST or CGST + SGST, not both.");
         return;
       }
+      if (goodsSubtotal <= 0 && [cgst, sgst, igst, discount, charges].some((value) => value > 0)) {
+        setPageError("Invoice adjustments require at least one accepted goods line.");
+        return;
+      }
       if (discount > goodsSubtotal) {
         setPageError("Bill discount cannot exceed the accepted goods subtotal.");
         return;
