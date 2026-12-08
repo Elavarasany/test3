@@ -4301,7 +4301,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
 
   const visibleCustomers = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return customers.filter((c) => matchesTerm(term, c.customerName, c.email, c.phone));
+    return customers.filter((c) => matchesTerm(term, c.customerId, c.customerName, c.email, c.phone));
   }, [customers, search]);
 
   useEffect(() => {
@@ -4310,7 +4310,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     setHistoryCustomerKey(null);
     setHistoryPageInfo({ number: 0, totalPages: 0, totalElements: 0, last: true });
     setHistoryError("");
-    if (!selected?.id) {
+    if (!selected?.id || !(selected.customerKey || selected.phone)) {
       setHistoryLoading(false);
       return undefined;
     }
@@ -4318,7 +4318,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
     let active = true;
     setHistoryCustomerKey(selected.id);
     setHistoryLoading(true);
-    api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.id)}/history?page=0&size=25`, "Unable to load customer purchase history")
+    api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selected.customerKey || selected.phone)}/history?page=0&size=25`, "Unable to load customer purchase history")
       .then((data) => {
         if (!active || requestId !== historyRequestRef.current || !data) return;
         const rows = Array.isArray(data.content) ? data.content : [];
@@ -4340,20 +4340,21 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
         if (active && requestId === historyRequestRef.current) setHistoryLoading(false);
       });
     return () => { active = false; };
-  }, [api, selected?.id, selectedKey]);
+  }, [api, selected?.id, selected?.customerKey, selected?.phone, selectedKey]);
 
 
   const loadMoreHistory = async () => {
     if (!selected || historyLoading || historyPageInfo.last) return;
     const requestId = historyRequestRef.current;
-    const selectedId = selected.id;
+    const selectedPhone = selected.customerKey || selected.phone;
+    if (!selectedPhone) return;
     const nextPage = historyPageInfo.number + 1;
     const params = new URLSearchParams({ page: String(nextPage), size: "25" });
 
     setHistoryLoading(true);
     setHistoryError("");
     try {
-      const data = await api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selectedId)}/history?${params.toString()}`, "Unable to load more customer orders");
+      const data = await api.getJson(`${ENDPOINTS.customers}/${encodeURIComponent(selectedPhone)}/history?${params.toString()}`, "Unable to load more customer orders");
       if (requestId !== historyRequestRef.current || !data) return;
       setHistoryOrders((previous) => [
         ...previous,
