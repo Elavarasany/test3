@@ -884,7 +884,26 @@ async function captureReceiptAsPng(element) {
     allowTaint: false,
     imageTimeout: 15000,
     logging: false,
-    removeContainer: true
+    removeContainer: true,
+    // The receipt lives inside a max-height/overflow:auto modal. Expand only the
+    // cloned ancestors so html2canvas captures the entire invoice, not just the
+    // portion visible inside the modal's scroll viewport.
+    onclone: (clonedDocument) => {
+      const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
+      const clonedModal = clonedReceipt?.closest(".pos-receipt-modal");
+      if (clonedModal) {
+        clonedModal.style.maxHeight = "none";
+        clonedModal.style.height = "auto";
+        clonedModal.style.overflow = "visible";
+      }
+      const clonedBackdrop = clonedModal?.parentElement;
+      if (clonedBackdrop) {
+        clonedBackdrop.style.position = "static";
+        clonedBackdrop.style.display = "block";
+        clonedBackdrop.style.overflow = "visible";
+        clonedBackdrop.style.padding = "0";
+      }
+    }
   });
   if (!canvas || !canvas.width || !canvas.height) {
     throw new Error("Browser could not render the invoice for image capture.");
@@ -925,7 +944,13 @@ function ReceiptView({ sale, onClose }) {
     }
   };
   useEffect(() => {
-    if (!sale?.id || uploadStartedForSaleRef.current === sale.id) return;
+    if (!sale?.id) {
+      // Reset after the receipt is closed so reopening the same sale (for
+      // example, after the customer opts in) captures and attaches it again.
+      uploadStartedForSaleRef.current = null;
+      return;
+    }
+    if (uploadStartedForSaleRef.current === sale.id) return;
     // React StrictMode replays effects in development. Submit one image per sale.
     uploadStartedForSaleRef.current = sale.id;
     uploadExactReceiptImage();
