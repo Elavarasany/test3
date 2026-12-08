@@ -3768,6 +3768,7 @@ export default function PosTerminal() {
     try {
       const data = await apiRequest(`/admin/pos/shifts/current?registerId=${encodeURIComponent(registerId)}`);
       setShift(data || null);
+      if (!data || data.status !== "OPEN") setOpeningFloat("");
       setClosingCashCount(data?.expectedCash != null ? amount(data.expectedCash) : "");
     } catch (err) {
       setShift(null);
@@ -3929,6 +3930,7 @@ export default function PosTerminal() {
       setPendingClosePayload(null);
       sessionStorage.removeItem("nmk.pos.pending-close-shift.v1");
       setShift(closed);
+      setOpeningFloat("");
       setNotice(`Shift closed. Cash variance: ${money(closed.cashVariance)}.`);
     } catch (err) {
       const uncertain = !err.status || err.status >= 500 || err.status === 409;
