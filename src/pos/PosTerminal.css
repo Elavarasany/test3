@@ -2429,3 +2429,49 @@
 @media print {
   .pos-receipt-whatsapp-status { display: none !important; }
 }
+
+.pos-product-details-modal { width: min(920px, calc(100vw - 28px)); }
+.pos-product-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+}
+.pos-product-details-grid > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #e8edf2;
+  border-radius: 9px;
+  background: #fafbfd;
+}
+.pos-product-details-grid span,
+.pos-product-details-description > span {
+  color: #788596;
+  font-size: 10px;
+}
+.pos-product-details-grid strong {
+  overflow-wrap: anywhere;
+  color: var(--pos-navy);
+  font-size: 12px;
+}
+.pos-product-details-description {
+  margin-top: 12px;
+  padding: 11px;
+  border: 1px solid #e8edf2;
+  border-radius: 9px;
+}
+.pos-product-details-description p {
+  margin: 5px 0 0;
+  color: var(--pos-navy);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.pos-product-details-section { margin-top: 17px; }
+.pos-product-details-section h3 {
+  margin: 0 0 9px;
+  color: var(--pos-navy);
+  font-size: 13px;
+}
+.pos-product-details-section .pos-history-table { min-width: 760px; }
