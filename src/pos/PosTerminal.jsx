@@ -1188,6 +1188,15 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [archivedSearch, setArchivedSearch] = useState("");
   const [archivedSort, setArchivedSort] = useState({ key: "name", direction: "asc" });
   const [inventoryReportSearch, setInventoryReportSearch] = useState("");
+
+  // Keep report search comprehensive by loading all report pages while a search is active.
+  useEffect(() => {
+    if (inventoryReportSearch.trim() && inventoryReport?.itemsHasNext
+      && !inventoryReportLoading && !inventoryReportMoreLoading) {
+      loadMoreInventoryReportEntries();
+    }
+  }, [inventoryReportSearch, inventoryReport?.itemsHasNext, inventoryReport?.itemsPage,
+    inventoryReportLoading, inventoryReportMoreLoading, loadMoreInventoryReportEntries]);
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
@@ -4218,14 +4227,6 @@ export default function PosTerminal() {
       if (requestId === inventoryReportRequestRef.current) setInventoryReportMoreLoading(false);
     }
   }, [locationId, inventoryReport, inventoryReportMoreLoading]);
-
-  useEffect(() => {
-    if (inventoryReportSearch.trim() && inventoryReport?.itemsHasNext
-      && !inventoryReportLoading && !inventoryReportMoreLoading) {
-      loadMoreInventoryReportEntries();
-    }
-  }, [inventoryReportSearch, inventoryReport?.itemsHasNext, inventoryReport?.itemsPage,
-    inventoryReportLoading, inventoryReportMoreLoading, loadMoreInventoryReportEntries]);
 
   const loadProcurementCostReport = useCallback(async () => {
     if (!locationId || !reportFrom || !reportTo || reportTo < reportFrom) return;
