@@ -1211,8 +1211,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [variants, setVariants] = useState([]);
   const [variantsLoading, setVariantsLoading] = useState(false);
-  const [variantSaving, setVariantSaving] = useState(false);
-  const [variantForm, setVariantForm] = useState({ size: "", color: "", stockQuantity: "0" });
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
@@ -3543,13 +3541,10 @@ export default function PosTerminal() {
   // Product and variant editor state belongs to PosTerminal because the editor
   // is opened from the checkout catalogue, not from InventoryPanel.
   const [productModalOpen, setProductModalOpen] = useState(false);
-  const [variantModalProduct, setVariantModalProduct] = useState(null);
+  const [productDetailsTarget, setProductDetailsTarget] = useState(null);
   const [productSaving, setProductSaving] = useState(false);
-  const [variantSaving, setVariantSaving] = useState(false);
   const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
-  const [variantForm, setVariantForm] = useState({ size: "", color: "", stockQuantity: "0" });
-  const [catalogSelectedProductId, setCatalogSelectedProductId] = useState("");
   const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
@@ -4054,37 +4049,6 @@ export default function PosTerminal() {
       setNotice(Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected POS location." : "Product and first variant created with zero opening stock.");
     } catch (err) { setError(err.message || "Unable to create product."); }
     finally { setProductSaving(false); }
-  };
-
-  const createCatalogVariant = async (event) => {
-    event.preventDefault();
-    setError("");
-    if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!variantModalProduct?.productId) { setError("Choose an existing product before creating a variant."); return; }
-    if (!variantForm.size || !variantForm.color.trim()) { setError("Choose a size and enter a colour."); return; }
-    if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setError("Variant stock must be a whole number of 0 or more."); return; }
-    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !catalogReceiptPassword.trim())) { setError("Choose a POS location and enter your staff password to receive this variant stock."); return; }
-    const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-    const variantName = variantForm.size + " / " + variantForm.color.trim();
-    const body = { sku: "NMK-" + variantModalProduct.productId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now(), variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
-    setVariantSaving(true);
-    try {
-      const created = await apiRequest("/admin/products/" + variantModalProduct.productId + "/variants", { method: "POST", body: JSON.stringify(body) });
-      if (Number(variantForm.stockQuantity) > 0) {
-        try {
-          const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", catalogReceiptPassword);
-          await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during variant creation" }) });
-        } catch (stockError) {
-          throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; use the Stock Receipt section to add stock. ${stockError.message}`);
-        }
-      }
-      setCatalogReceiptPassword("");
-      setVariantForm({ size: "", color: "", stockQuantity: "0" });
-      await loadCatalog();
-      setVariantModalProduct(null);
-      setNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created?.variantName || variantName) + " and its stock were added to the selected POS location." : "Variant " + (created?.variantName || variantName) + " created with zero opening stock.");
-    } catch (err) { setError(err.message || "Unable to create variant."); }
-    finally { setVariantSaving(false); }
   };
 
   const invalidateSalesReport = useCallback(() => {
@@ -5344,7 +5308,6 @@ export default function PosTerminal() {
               <div className="pos-panel-heading">
                 <div><h2>Product catalogue</h2><p>{filteredProducts.length} products available at this store</p></div>
                 <div className="pos-catalog-heading-actions">
-                  {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-button secondary" onClick={() => { setProductModalOpen(true); setError(""); }} disabled={locationStockCountLocked}><Plus size={15} /> Add Product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
                 </div>
               </div>
@@ -5382,7 +5345,7 @@ export default function PosTerminal() {
                         </div>
                         <div className="pos-product-title-row">
                           <h3>{product.name}</h3>
-                          {(staffRole === "ADMIN" || staffRole === "MANAGER") && <button type="button" className="pos-add-variant-button" onClick={() => { setVariantModalProduct(product); setCatalogSelectedProductId(String(product.productId)); setVariantForm({ size: "", color: "", stockQuantity: "0" }); setError(""); }} disabled={locationStockCountLocked} title={`Add a variant to ${product.name}`}><Plus size={14} /> Add Variant</button>}
+                          <button type="button" className="pos-button secondary compact" onClick={() => setProductDetailsTarget(product)} aria-label={`View details for ${product.name}`}>View details</button>
                         </div>
                         <label className="pos-variant-label">Variant
                           <select value={variant?.variantId || ""} onChange={(e) => setSelectedVariants((current) => ({ ...current, [product.productId]: Number(e.target.value) }))}>
@@ -5996,28 +5959,53 @@ export default function PosTerminal() {
           </section>
         </div>
       )}
-      {variantModalProduct && (
-        <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !variantSaving) setVariantModalProduct(null); }}>
-          <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-add-variant-title">
-            <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT VARIANT</span><h2 id="pos-add-variant-title">Add Variant</h2></div>
-              <button type="button" className="pos-icon-button" onClick={() => setVariantModalProduct(null)} disabled={variantSaving} aria-label="Close add variant"><X /></button></div>
-            <p>Add a size and colour to <strong>{variantModalProduct.name}</strong>. SKU and variant name are generated automatically.</p>
-            <form onSubmit={createCatalogVariant} className="pos-inventory-form">
-              <div className="pos-inventory-fields">
-                <label>Size<select value={variantForm.size} onChange={(event) => setVariantForm((current) => ({ ...current, size: event.target.value }))} required disabled={variantSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-                <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={variantSaving || locationStockCountLocked} /></label>
-                <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={variantSaving || locationStockCountLocked} /></label>
+      {productDetailsTarget && (
+        <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setProductDetailsTarget(null);
+        }}>
+          <section className="pos-procurement-modal pos-product-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-product-details-title">
+            <div className="pos-modal-toolbar">
+              <div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-product-details-title">{productDetailsTarget.name || "Product details"}</h2></div>
+              <button type="button" className="pos-icon-button" onClick={() => setProductDetailsTarget(null)} aria-label="Close product details"><X /></button>
+            </div>
+            <div className="pos-product-details-grid">
+              <div><span>Product ID</span><strong>{productDetailsTarget.productId}</strong></div>
+              <div><span>Category</span><strong>{productDetailsTarget.category || "—"}</strong></div>
+              <div><span>Gender / audience</span><strong>{productDetailsTarget.gender || "—"}</strong></div>
+              <div><span>Base selling price</span><strong>{money(productDetailsTarget.basePrice)}</strong></div>
+              <div><span>Product image URL</span><strong>{productDetailsTarget.imageUrl || "—"}</strong></div>
+              <div><span>POS availability</span><strong>{productDetailsTarget.active === false ? "Inactive" : "Active"}</strong></div>
+            </div>
+            {productDetailsTarget.description && <div className="pos-product-details-description"><span>Description</span><p>{productDetailsTarget.description}</p></div>}
+            {Object.entries(productDetailsTarget.specifications || {}).filter(([, value]) => value != null && String(value).trim() !== "").length > 0 && (
+              <section className="pos-product-details-section">
+                <h3>Product specifications</h3>
+                <div className="pos-product-details-grid">
+                  {Object.entries(productDetailsTarget.specifications || {}).filter(([, value]) => value != null && String(value).trim() !== "").map(([key, value]) => (
+                    <div key={key}><span>{key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}</span><strong>{Array.isArray(value) ? value.join(", ") : String(value)}</strong></div>
+                  ))}
+                </div>
+              </section>
+            )}
+            <section className="pos-product-details-section">
+              <h3>Variants and stock</h3>
+              <div className="pos-history-table-wrap">
+                <table className="pos-history-table">
+                  <thead><tr><th>Variant</th><th>SKU</th><th>Barcode</th><th>Price</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead>
+                  <tbody>{(productDetailsTarget.variants || []).map((variant) => (
+                    <tr key={variant.variantId}>
+                      <td><strong>{variant.variantName || "—"}</strong><small>{Object.entries(variant.attributes || {}).map(([key, value]) => `${key}: ${value}`).join(" · ")}</small></td>
+                      <td>{variant.sku || "—"}</td><td>{variant.barcode || "—"}</td><td>{money(variant.sellingPrice)}</td>
+                      <td>{variant.onHandQuantity}</td><td>{variant.reservedQuantity}</td><td>{variant.availableQuantity}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
               </div>
-              <label>Staff password (required when stock is greater than zero)<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={variantSaving || locationStockCountLocked} /></label>
-              <div className="pos-modal-actions">
-                <button type="button" className="pos-button secondary" onClick={() => setVariantModalProduct(null)} disabled={variantSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={variantSaving || locationStockCountLocked || !variantForm.size || !variantForm.color.trim()}>{variantSaving ? "Creating…" : <><Plus size={16} /> Create variant</>}</button>
-              </div>
-            </form>
+            </section>
+            <div className="pos-modal-actions"><button type="button" className="pos-button primary" onClick={() => setProductDetailsTarget(null)}>Close</button></div>
           </section>
         </div>
       )}
-
       {cartToast && createPortal(
         <div className="pos-cart-toast" role="status" aria-live="polite">
           <CheckCircle2 size={18} />
