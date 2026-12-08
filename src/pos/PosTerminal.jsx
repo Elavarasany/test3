@@ -1171,7 +1171,7 @@ function ProcurementHistory({ purchaseOrderId }) {
   );
 }
 
-function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, shift, loadCurrentShift, onOpenProductEditor, onOpenVariantEditor }) {
+function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefreshCatalog, onNotice, onError, navHost, view = "inventory", inventoryReport, inventoryReportLoading, inventoryReportMoreLoading, loadInventoryReport, loadMoreInventoryReportEntries, shift, loadCurrentShift, onOpenProductEditor }) {
   const [activeInventorySection, setActiveInventorySection] = useState(view === "suppliers" ? "supplier-management" : "inventory-stock-count");
   useEffect(() => {
     setActiveInventorySection(view === "suppliers" ? "supplier-management" : "inventory-stock-count");
@@ -1222,6 +1222,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productSaving, setProductSaving] = useState(false);
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [variantModalProduct, setVariantModalProduct] = useState(null);
+  const [variantForm, setVariantForm] = useState({ size: "", color: "", barcode: "", stockQuantity: "0" });
+  const [variantSaving, setVariantSaving] = useState(false);
   const [productForm, setProductForm] = useState({
     category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {}
   });
@@ -2591,13 +2593,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
     const sku = "NMK-" + selectedProductId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
     const variantName = variantForm.size + " / " + variantForm.color.trim();
-    const body = { sku, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
+    const body = { sku, barcode: variantForm.barcode.trim() || null, variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
     setVariantSaving(true);
     try {
       const created = await apiRequest("/admin/products/" + selectedProductId + "/variants", { method: "POST", body: JSON.stringify(body) });
       if (created?.id) setSelectedVariantId(String(created.id));
       await loadVariants(selectedProductId);
-      setVariantForm({ size: "", color: "", stockQuantity: "0" });
+      setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "0" });
       if (Number(variantForm.stockQuantity) > 0) {
         try {
           const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", receiptPassword);
@@ -3233,7 +3235,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>Total across variants — On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small>{stock.variants.map((variant, index) => <small key={index} style={{ display: "block" }}>{variant.label}: OH {variant.onHand} · R {variant.reserved} · Avail {variant.available}</small>)}</>; })()}</td>
                 <td><div className="pos-procurement-form-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button>
-                  <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
+                  <button type="button" className="pos-button secondary compact" onClick={() => { setSelectedProductId(String(product.id)); setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "0" }); setReceiptPassword(""); setVariantModalProduct({ productId: product.id, name: product.name }); onError(""); }} disabled={product.active === false || stockCountActive}>Add Variant</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
                   {product.archivedAt == null && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Archive Product</button>}
                 </div></td>
@@ -3554,6 +3556,34 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </div>
       </section>
     </section>
+      {variantModalProduct && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !variantSaving) setVariantModalProduct(null);
+      }}>
+        <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="add-variant-title">
+          <div className="pos-modal-toolbar">
+            <div><span className="pos-eyebrow">PRODUCT VARIANT</span><h2 id="add-variant-title">Add variant · {variantModalProduct.name}</h2></div>
+            <button type="button" className="pos-icon-button" onClick={() => setVariantModalProduct(null)} disabled={variantSaving} aria-label="Close add variant"><X /></button>
+          </div>
+          <p>Create a distinct SKU and optional barcode for this size and colour combination.</p>
+          <form onSubmit={createVariant}>
+            <div className="pos-inventory-fields">
+              <label>Size<select value={variantForm.size} onChange={(event) => setVariantForm(current => ({ ...current, size: event.target.value }))} disabled={variantSaving} required>
+                <option value="">Select size</option>{POS_VARIANT_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+              </select></label>
+              <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="e.g. Blue" disabled={variantSaving} required /></label>
+              <label>Barcode (optional)<input value={variantForm.barcode} onChange={(event) => setVariantForm(current => ({ ...current, barcode: event.target.value }))} maxLength={100} placeholder="Scan or enter barcode" disabled={variantSaving} /></label>
+              <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm(current => ({ ...current, stockQuantity: event.target.value }))} disabled={variantSaving} required /></label>
+            </div>
+            {Number(variantForm.stockQuantity) > 0 && <label className="pos-return-field">Staff password to receive opening stock
+              <input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={variantSaving} required />
+            </label>}
+            <div className="pos-modal-actions">
+              <button type="button" className="pos-button secondary" onClick={() => setVariantModalProduct(null)} disabled={variantSaving}>Cancel</button>
+              <button type="submit" className="pos-button primary" disabled={variantSaving || stockCountActive || !variantForm.size || !variantForm.color.trim() || (Number(variantForm.stockQuantity) > 0 && !receiptPassword.trim())}>{variantSaving ? "Creating…" : "Create variant"}</button>
+            </div>
+          </form>
+        </section>
+      </div>}
     </>
   );
 }
@@ -5542,7 +5572,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0" }); setProductModalOpen(true); }} onOpenVariantEditor={(product) => { setVariantForm({ size: "", color: "", stockQuantity: "0" }); setCatalogReceiptPassword(""); setVariantModalProduct({ productId: product.id, name: product.name }); }} />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0" }); setProductModalOpen(true); }}  />
         ) : activeTab === "supplier-management" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} view="suppliers" navHost={supplierNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
