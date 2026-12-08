@@ -369,7 +369,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const [coatings,setCoatings]=useState(Array.isArray(item.coatings)?item.coatings:[]);
  const framePrice=Number(item.framePrice ?? item.unitPrice ?? 0);
  const coatingTotal=coatings.reduce((sum,row)=>sum+(Number(row.price)||0),0);
- const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:""}]);
+ const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:"",overrideReason:""}]);
  const updateCoating=(index,field,value)=>setCoatings(rows=>rows.map((row,i)=>i===index?{...row,[field]:value}:row));
  const removeCoating=index=>setCoatings(rows=>rows.filter((_,i)=>i!==index));
  const commit=details=>onSave({...details,coatings,framePrice,unitPrice:framePrice+coatingTotal});
@@ -393,7 +393,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    if(!res.ok||!data?.publicId||!data?.signature)throw new Error(data?.message||"Prescription upload failed.");
    setAsset(data);setFileName(data.imageName||file.name);
   }catch(e){setError(e.message||"Unable to upload prescription.");}finally{setUploading(false);}};
- const saveFrameOnly=()=>{setError("");if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
+ const saveFrameOnly=()=>{setError("");if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0||String(row.overrideReason||"").trim().length<5||String(row.overrideReason||"").trim().length>250)){setError("Complete each coating type, lens brand, valid price and override reason (5–250 characters), or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
  const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
   for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
@@ -426,6 +426,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
       <label>Coating type<input value={row.type} maxLength={100} placeholder="e.g. Anti-reflective" onChange={e=>updateCoating(index,"type",e.target.value)}/></label>
       <label>Lens brand<input value={row.brand} maxLength={100} placeholder="e.g. Crizal" onChange={e=>updateCoating(index,"brand",e.target.value)}/></label>
       <label>Price (₹)<input type="number" min="0" step="0.01" value={row.price} placeholder="0.00" onChange={e=>updateCoating(index,"price",e.target.value)}/></label>
+      <label>Price override reason<input value={row.overrideReason||""} maxLength={250} placeholder="Why is this price being charged?" onChange={e=>updateCoating(index,"overrideReason",e.target.value)}/></label>
       <button type="button" className="pos-icon-button" onClick={()=>removeCoating(index)} aria-label="Remove coating"><X size={16}/></button>
     </div>)}
     <button type="button" className="pos-button secondary compact" onClick={addCoating}><Plus size={15}/> Add another coating</button>
