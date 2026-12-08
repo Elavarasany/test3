@@ -2941,7 +2941,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} required placeholder="Supplier business name" /></label>
             <div className="pos-inventory-fields">
               <label>Contact person<input value={supplierContact} onChange={(event) => setSupplierContact(event.target.value)} maxLength={120} placeholder="Optional" /></label>
-              <label>Phone<input value={supplierPhone} onChange={(event) => setSupplierPhone(event.target.value)} maxLength={30} placeholder="Optional" /></label>
+              <label>Mobile number<input type="tel" value={supplierPhone} onChange={(event) => setSupplierPhone(event.target.value)} maxLength={30} required placeholder="Required mobile number" /></label>
               <label>Email<input type="email" value={supplierEmail} onChange={(event) => setSupplierEmail(event.target.value)} maxLength={160} placeholder="Optional" /></label>
               <label>Address<input value={supplierAddress} onChange={(event) => setSupplierAddress(event.target.value)} maxLength={500} placeholder="Optional" /></label>
               <label>GSTIN<input value={supplierGstin} onChange={e=>setSupplierGstin(e.target.value.toUpperCase())} maxLength={20} /></label>
