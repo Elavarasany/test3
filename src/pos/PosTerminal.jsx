@@ -3525,7 +3525,8 @@ export default function PosTerminal() {
   const [shift, setShift] = useState(null);
   const [shiftLoading, setShiftLoading] = useState(false);
   const [shiftSaving, setShiftSaving] = useState(false);
-  const [openingFloat, setOpeningFloat] = useState("0.00");
+  const [openingFloat, setOpeningFloat] = useState("");
+  const [openShiftConfirmOpen, setOpenShiftConfirmOpen] = useState(false);
   const [closingCashCount, setClosingCashCount] = useState("");
   const [closingReason, setClosingReason] = useState("");
   const [pendingClosePayload, setPendingClosePayload] = useState(() => readPendingOperation("nmk.pos.pending-close-shift.v1", (p) => p?.shiftId && p?.closingCashCount != null));
@@ -3776,6 +3777,20 @@ export default function PosTerminal() {
     }
   }, [registerId]);
 
+  const requestOpenShift = () => {
+    if (openShiftPayload.current) { setOpenShiftConfirmOpen(true); return; }
+    if (!registerId) { setError("Select a register before opening a shift."); return; }
+    const rawFloat = String(openingFloat).trim();
+    if (!rawFloat || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.test(rawFloat)) {
+      setError("Enter the physical opening cash amount in rupees (up to 2 decimal places). Enter 0 only if the drawer genuinely starts empty.");
+      return;
+    }
+    const float = Number(rawFloat);
+    if (!Number.isFinite(float) || float < 0) { setError("Enter a valid non-negative opening cash float."); return; }
+    setError("");
+    setOpenShiftConfirmOpen(true);
+  };
+
   const openShift = async () => {
     if (!openShiftPayload.current) {
       if (!registerId) { setError("Select a register before opening a shift."); return; }
@@ -3800,11 +3815,14 @@ export default function PosTerminal() {
       setShift(opened);
       setClosingCashCount(amount(opened.expectedCash));
       setNotice("Cashier shift opened.");
+      setOpenShiftConfirmOpen(false);
+      setOpeningFloat("");
     } catch (err) {
       const uncertain = !err.status || err.status >= 500 || err.status === 409;
       if (!uncertain) {
         openShiftPayload.current = null;
         sessionStorage.removeItem("nmk.pos.pending-open-shift.v1");
+        setOpenShiftConfirmOpen(false);
       }
       setError(`${err.message}${uncertain ? " Retry the exact same shift-opening request; its idempotency key is retained." : ""}`);
       if (uncertain) await loadCurrentShift();
@@ -5204,6 +5222,25 @@ export default function PosTerminal() {
 
         {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
 
+        {openShiftConfirmOpen && (
+          <div className="pos-modal-backdrop" role="presentation">
+            <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-open-shift-confirm-title">
+              <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CASH REGISTER CONTROL</span><h2 id="pos-open-shift-confirm-title">Confirm opening cash</h2></div></div>
+              <p>Count the physical notes and coins in the drawer. This amount becomes the opening float used in cash reconciliation.</p>
+              <div className="pos-exchange-settlement">
+                <div><span>Register</span><strong>{registers.find((item) => String(item.id) === String(openShiftPayload.current?.registerId || registerId))?.registerCode || "Selected register"}</strong></div>
+                <div className="difference"><span>Opening cash float</span><strong>{money(openShiftPayload.current?.openingFloat ?? Number(openingFloat))}</strong></div>
+              </div>
+              {Number(openShiftPayload.current?.openingFloat ?? openingFloat) === 0 && <p className="pos-return-warning">You are confirming ₹0.00. Continue only if the drawer genuinely starts with no cash.</p>}
+              {openShiftPayload.current && <p className="pos-retry-note">Recovered request: retry sends the exact original amount and idempotency key.</p>}
+              <div className="pos-modal-actions">
+                <button type="button" className="pos-button secondary" onClick={() => setOpenShiftConfirmOpen(false)} disabled={shiftSaving}>Cancel</button>
+                <button type="button" className="pos-button primary" onClick={openShift} disabled={shiftSaving}>{shiftSaving ? "Opening…" : "Confirm and open shift"}</button>
+              </div>
+            </section>
+          </div>
+        )}
+
         {activeTab === "customers" && <PosCustomerTerminal />}
 
         {activeTab === "checkout" && (
@@ -5235,10 +5272,11 @@ export default function PosTerminal() {
             ) : (!shift?.id || shift.status === "CLOSED") ? (
               <>
                 <label>Opening cash float (₹)
-                  <input type="number" min="0" step="0.01" value={openingFloat} onFocus={(event) => { if (Number(event.target.value) === 0) setOpeningFloat(""); }} onBlur={() => { if (openingFloat === "") setOpeningFloat("0.00"); }} onChange={(event) => setOpeningFloat(event.target.value)} disabled={shiftSaving || !registerId} />
+                  <input type="number" min="0" step="0.01" value={openingFloat} onChange={(event) => setOpeningFloat(event.target.value)} disabled={shiftSaving || shiftLoading || !registerId || !!openShiftPayload.current} required aria-describedby="pos-opening-float-help" placeholder="Enter cash physically in the drawer" />
                 </label>
-                <button type="button" className="pos-button primary" onClick={openShift} disabled={shiftSaving || shiftLoading || !registerId}>
-                  {shiftSaving ? "Opening…" : "Open shift"}
+                <small id="pos-opening-float-help" className="pos-retry-note">Count the notes and coins in the drawer before opening. Enter 0 only when there is no opening cash.</small>
+                <button type="button" className="pos-button primary" onClick={requestOpenShift} disabled={shiftSaving || shiftLoading || !registerId}>
+                  {shiftSaving ? "Opening…" : openShiftPayload.current ? "Confirm / retry shift opening" : "Review opening cash"}
                 </button>
               </>
             ) : (
