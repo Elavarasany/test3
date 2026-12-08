@@ -3632,7 +3632,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
                   );
                 })}
 
-                {items.length === 0 && <EmptyRow colSpan={5}>No items recorded for this order.</EmptyRow>}
+                {items.length === 0 && <EmptyRow colSpan={6}>No items recorded for this order.</EmptyRow>}
               </tbody>
             </table>
           </div>
@@ -4413,6 +4413,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
             <table className="admin-table">
               <thead>
                 <tr>
+                  <th scope="col">Customer ID</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Email</th>
                   <th scope="col">Phone</th>
@@ -4431,6 +4432,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                       key={key || customer.customerName}
                       className={isSelected ? "customer-row selected" : "customer-row"}
                     >
+                      <td><strong className="admin-customer-id">{customer.customerId || "—"}</strong></td>
                       <td>
                         <button
                           type="button"
@@ -4471,6 +4473,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
               <div className="admin-section-header">
                 <div>
                   <h2>{selected.customerName}</h2>
+                  <p><strong className="admin-customer-id">{selected.customerId || "—"}</strong></p>
                   <p>{selected.email || "No email"}</p>
                   <p>{selected.phone || "No phone"} · Online customer</p>
                 </div>
