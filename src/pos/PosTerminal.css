@@ -2505,3 +2505,43 @@
   font-size: 13px;
 }
 .pos-product-details-section .pos-history-table { min-width: 760px; }
+
+
+/* Supplier directory and accounts-payable workflow */
+.pos-supplier-directory-search {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  color: var(--pos-muted, #64748b);
+  font-size: 12px;
+  font-weight: 650;
+}
+.pos-supplier-directory-search input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--pos-border, #dbe2ea);
+  border-radius: 9px;
+  background: var(--pos-card, #fff);
+  color: var(--pos-text, #172235);
+  font: inherit;
+}
+.pos-supplier-details-panel { margin-top: 16px; }
+.pos-supplier-details-panel .pos-inventory-fields > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--pos-border, #e2e8f0);
+  border-radius: 8px;
+}
+.pos-supplier-details-panel small {
+  color: var(--pos-muted, #64748b);
+  font-size: 11px;
+}
+.pos-supplier-details-panel strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.pos-supplier-bill-filters { margin: 10px 0 14px; }
