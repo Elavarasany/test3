@@ -1180,6 +1180,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
   const inventoryRequestRef = useRef({ balances: 0, lowStock: 0, movements: 0, stockCount: 0 });
   const [productSearch, setProductSearch] = useState("");
+  const [productSort, setProductSort] = useState({ key: "name", direction: "asc" });
+  const [archivedSearch, setArchivedSearch] = useState("");
+  const [archivedSort, setArchivedSort] = useState({ key: "name", direction: "asc" });
+  const [inventoryReportSearch, setInventoryReportSearch] = useState("");
   const [productEditTarget, setProductEditTarget] = useState(null);
   const [productEditForm, setProductEditForm] = useState({ name: "", category: "", gender: "", description: "", price: "", active: true });
   const [productEditSaving, setProductEditSaving] = useState(false);
@@ -1294,7 +1298,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [movementPage, setMovementPage] = useState(0);
   const [movementPages, setMovementPages] = useState(0);
   const [movementLoading, setMovementLoading] = useState(false);
-  const [movementVariantId, setMovementVariantId] = useState("");
+  const [movementSearch, setMovementSearch] = useState("");
   const stockCountActive = stockCount && ["COUNTING", "READY_FOR_REVIEW"].includes(stockCount.status);
   const currentStaffUsername = sessionStorage.getItem("adminUsername") || "";
   const currentStaffPreparedCount = Boolean(stockCount && currentStaffUsername && (
@@ -1989,16 +1993,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const loadMovementHistory = useCallback(async (page = 0) => {
     const requestId = ++inventoryRequestRef.current.movements;
     const requestedLocationId = locationId;
-    const requestedVariantId = movementVariantId;
+    const requestedSearch = movementSearch.trim();
     if (!requestedLocationId) {
       setMovementRows([]); setMovementPage(0); setMovementPages(0); setMovementLoading(false);
       return;
     }
     setMovementLoading(true);
     try {
-      const variantFilter = requestedVariantId ? `&variantId=${encodeURIComponent(requestedVariantId)}` : "";
+      const searchFilter = requestedSearch ? `&search=${encodeURIComponent(requestedSearch)}` : "";
       const data = await apiRequest(
-        `/admin/inventory/movements?locationId=${encodeURIComponent(requestedLocationId)}${variantFilter}&page=${page}&size=20`
+        `/admin/inventory/movements?locationId=${encodeURIComponent(requestedLocationId)}${searchFilter}&page=${page}&size=20`
       );
       if (requestId === inventoryRequestRef.current.movements) {
         setMovementRows(Array.isArray(data?.content) ? data.content : []);
@@ -2010,7 +2014,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     } finally {
       if (requestId === inventoryRequestRef.current.movements) setMovementLoading(false);
     }
-  }, [locationId, movementVariantId, onError]);
+  }, [locationId, movementSearch, onError]);
 
   const updateReorderLevel = async (variantId, currentLevel) => {
     const raw = reorderDrafts[variantId] ?? currentLevel;
@@ -2245,13 +2249,42 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (product.archivedAt != null) return false;
     const query = productSearch.trim().toLowerCase();
     if (!query) return true;
-    return [
-      product.name,
-      product.id,
-      product.category,
-      product.gender,
-      product.specifications?.gender,
-    ].some((value) => String(value ?? "").toLowerCase().includes(query));
+    return [product.name, product.id, product.category, product.gender, product.specifications?.gender]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
+  }).sort((a, b) => {
+    const key = productSort.key;
+    const left = key === "stock" ? getProductStockSummary(a.id).available : key === "gender"
+      ? (a.gender || a.specifications?.gender || "") : a[key];
+    const right = key === "stock" ? getProductStockSummary(b.id).available : key === "gender"
+      ? (b.gender || b.specifications?.gender || "") : b[key];
+    const numeric = key === "price" || key === "stock";
+    const result = numeric ? Number(left || 0) - Number(right || 0)
+      : String(left ?? "").localeCompare(String(right ?? ""), "en", { numeric: true, sensitivity: "base" });
+    return result * (productSort.direction === "asc" ? 1 : -1);
+  });
+  const toggleProductSort = (key) => setProductSort((current) => ({
+    key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+  }));
+  const productSortHeader = (label, key) => (
+    <button type="button" className="pos-inventory-sort-button" onClick={() => toggleProductSort(key)}>
+      {label} <ArrowUpDown size={12} />{productSort.key === key ? (productSort.direction === "asc" ? " ↑" : " ↓") : ""}
+    </button>
+  );
+  const filteredArchivedProducts = archivedProducts.filter((product) => {
+    const query = archivedSearch.trim().toLowerCase();
+    return !query || [product.name, product.id, product.category, product.gender, product.archiveReason]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
+  }).sort((a, b) => {
+    const key = archivedSort.key;
+    const left = key === "archivedAt" ? (a.archivedAt || "") : key === "price" ? Number(a.price || 0) : (a[key] || "");
+    const right = key === "archivedAt" ? (b.archivedAt || "") : key === "price" ? Number(b.price || 0) : (b[key] || "");
+    const result = key === "price" ? left - right : String(left).localeCompare(String(right), "en", { numeric: true, sensitivity: "base" });
+    return result * (archivedSort.direction === "asc" ? 1 : -1);
+  });
+  const inventoryReportRows = (inventoryReport?.items || []).filter((row) => {
+    const query = inventoryReportSearch.trim().toLowerCase();
+    return !query || [row.productName, row.variantName, row.sku, row.status]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
   });
 
   const openProductEditor = async (product) => {
@@ -3175,9 +3208,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products by name, ID, category or gender…" aria-label="Search POS inventory products" />
           </div>
           {productsLoading ? <p>Loading products…</p> : filteredProducts.length === 0 ? <p>{products.length === 0 ? "No products found." : "No products match your search."}</p> :
-            <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>{productSortHeader("Product", "name")}</th><th>{productSortHeader("Category", "category")}</th><th>{productSortHeader("Gender", "gender")}</th><th>{productSortHeader("Price", "price")}</th><th>{productSortHeader("Stock", "stock")}</th><th>Actions</th></tr></thead><tbody>
               {filteredProducts.map((product) => <tr key={product.id}>
-                <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>Total across variants — On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small>{stock.variants.map((variant, index) => <small key={index} style={{ display: "block" }}>{variant.label}: OH {variant.onHand} · R {variant.reserved} · Avail {variant.available}</small>)}</>; })()}</td><td><span className={"pos-product-status-button " + (product.active === false ? "is-inactive" : "is-active")}>{product.active === false ? "INACTIVE" : "ACTIVE"}</span></td>
+                <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>Total across variants — On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small>{stock.variants.map((variant, index) => <small key={index} style={{ display: "block" }}>{variant.label}: OH {variant.onHand} · R {variant.reserved} · Avail {variant.available}</small>)}</>; })()}</td>
                 <td><div className="pos-procurement-form-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => onOpenVariantEditor(product)} disabled={product.active === false || stockCountActive}>Add Variant</button>
@@ -3192,10 +3225,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           <div className="pos-panel-heading"><div><h4>Archived Products</h4><p>Available stock is written off and recorded in the stock ledger. Reservations remain attached to existing orders. Restoring does not recreate written-off stock.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadArchivedProducts} disabled={archivedProductsLoading}><RefreshCw size={14} /> Refresh archived</button>
           </div>
-          {archivedProductsLoading ? <p>Loading archived products…</p> : archivedProducts.length === 0 ? <p>No archived products found.</p> :
+          <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
+            <input type="search" value={archivedSearch} onChange={(event) => setArchivedSearch(event.target.value)} placeholder="Search archived products…" aria-label="Search archived products" />
+          </div>
+          {archivedProductsLoading ? <p>Loading archived products…</p> : filteredArchivedProducts.length === 0 ? <p>{archivedProducts.length ? "No archived products match your search." : "No archived products found."}</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table">
               <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Available stock written off</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
-              <tbody>{archivedProducts.map((product) => <tr key={product.id}>
+              <tbody>{filteredArchivedProducts.map((product) => <tr key={product.id}>
                 <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
                 <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
                 <td>{money(product.price)}</td><td>{Number(product.archivedStockQuantity || 0)}</td>
@@ -3425,9 +3461,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       </div>}
 
       <section id="inventory-low-stock" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-low-stock" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
-        <div className="pos-inventory-card-heading"><AlertTriangle size={18} /><div><h3>Low stock alerts</h3><p>Variants at or below their configured reorder level.</p></div></div>
+        <div className="pos-inventory-card-heading"><AlertTriangle size={18} /><div><h3>Low stock alerts</h3><p>Variants with 5 or fewer available units.</p></div></div>
         <div className="pos-low-stock-alerts">
-          <div className="pos-low-stock-heading"><strong>Low stock alerts</strong><span>{lowStockLoading ? "Refreshing…" : `${lowStockAlerts.length} variants at or below reorder level`}</span></div>
+          <div className="pos-low-stock-heading"><strong>Low stock alerts</strong><span>{lowStockLoading ? "Refreshing…" : `${lowStockAlerts.length} variants with 5 or fewer available units`}</span></div>
           {lowStockLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading alerts…</span></div>
             : lowStockAlerts.length === 0 ? <p>No low-stock alerts. Set a reorder level above zero on a variant to enable alerts.</p>
               : <div className="pos-low-stock-list">{lowStockAlerts.map((item) => <div key={item.variantId}>
@@ -3448,9 +3484,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <article><span>Available</span><strong>{inventoryReport.availableQuantity}</strong></article>
             <article><span>Low stock</span><strong>{inventoryReport.lowStockCount}</strong></article>
           </div>
+          <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 420 }}>
+            <input type="search" value={inventoryReportSearch} onChange={(event) => setInventoryReportSearch(event.target.value)} placeholder="Search product, variant or SKU…" aria-label="Search inventory report" />
+          </div>
           <div className="pos-history-table-wrap"><table className="pos-history-table">
             <thead><tr><th>Product</th><th>Variant / SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder level</th><th>Status</th></tr></thead>
-            <tbody>{(inventoryReport.items || []).map(row => <tr key={row.variantId}>
+            <tbody>{inventoryReportRows.map(row => <tr key={row.variantId}>
               <td>{row.productName}</td><td>{row.variantName || "—"}<small>{row.sku}</small></td>
               <td>{row.onHandQuantity}</td><td>{row.reservedQuantity}</td><td>{row.availableQuantity}</td>
               <td>{row.reorderLevel}</td><td>{row.lowStock ? "Low stock" : "In range"}</td>
@@ -3467,15 +3506,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <RefreshCw size={15} className={movementLoading ? "pos-spin" : ""} /> Refresh
           </button>
         </div>
-        <div className="pos-report-filters">
-          <label>Filter variant
-            <select value={movementVariantId} onChange={(event) => setMovementVariantId(event.target.value)}>
-              <option value="">All variants</option>
-              {catalog.flatMap((product) => (product.variants || []).map((variant) => (
-                <option key={variant.variantId} value={variant.variantId}>{product.name} · {variant.variantName || variant.sku} · {variant.sku}</option>
-              )))}
-            </select>
-          </label>
+        <div className="pos-product-search" style={{ margin: "12px 0", maxWidth: 460 }}>
+          <input type="search" value={movementSearch} onChange={(event) => setMovementSearch(event.target.value)} placeholder="Search product, SKU, movement, reference or reason…" aria-label="Search stock movement history" />
         </div>
         {movementLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading stock movements…</span></div>
           : movementRows.length === 0 ? <div className="pos-empty-state"><ClipboardCheck /><strong>No stock movements found</strong><span>Receipts, sales and other stock ledger events will appear here.</span></div>
