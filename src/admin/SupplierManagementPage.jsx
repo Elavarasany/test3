@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2,
+  Building2, Package, Search, Plus, RefreshCw, ClipboardList, CheckCircle2, FileText,
   Clock3, History, X, ChevronLeft, ChevronRight, MapPin, AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
@@ -47,7 +47,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [loadingMaster, setLoadingMaster] = useState(true);
   const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0, review: 0 });
   const [pageError, setPageError] = useState("");
-  const [supplierSearch, setSupplierSearch] = useState("");
 
   const [pendingDraftPayload, setPendingDraftPayload] = useState(readPendingDraft);
   const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
@@ -84,15 +83,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     () => suppliers.filter((supplier) => supplier.active !== false),
     [suppliers]
   );
-  const filteredSuppliers = useMemo(() => {
-    const term = supplierSearch.trim().toLowerCase();
-    if (!term) return activeSuppliers;
-    return activeSuppliers.filter((supplier) =>
-      [supplier.name, supplier.contactName, supplier.phone, supplier.email]
-        .filter(Boolean).join(" ").toLowerCase().includes(term)
-    );
-  }, [activeSuppliers, supplierSearch]);
-
   const selectedSupplier = activeSuppliers.find((supplier) => String(supplier.id) === String(supplierId));
 
   const loadMasterData = useCallback(async () => {
@@ -272,7 +262,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
             received > expected || !Number.isInteger(accepted) || accepted < 0 ||
             !Number.isInteger(damaged) || damaged < 0 || received !== accepted + damaged ||
-            !Number.isFinite(cost) || cost < 0) {
+            !Number.isFinite(cost) || cost < 0 || (accepted > 0 && cost <= 0)) {
           setPageError("Check quantities and unit cost for " + line.productName + " — " + line.variantName + ". Received must equal accepted plus damaged and cannot exceed expected.");
           return;
         }
@@ -358,7 +348,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       closeReview();
       setConfirmPassword("");
       await loadReceipts();
-      onNotice("Receipt " + result.receiptNumber + " confirmed. Accepted quantities are now in inventory.");
+      onNotice("Receipt " + result.receiptNumber + " confirmed. Accepted quantities are now in inventory." + (result.supplierBill ? " Supplier payable created: ₹" + Number(result.supplierBill.outstandingAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 }) + "." : " No payable was created because the receipt has no accepted stock."));
     } catch (error) {
       setPageError(error.message || "Unable to confirm stock receipt.");
     } finally {
@@ -458,8 +448,8 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     <section className="admin-content supplier-management-page">
       <div className="supplier-page-heading">
         <div>
-          <h1>Supplier Management</h1>
-          <p>Manage registered suppliers and receive supplier deliveries into location-based inventory.</p>
+          <h1>Receive Stock</h1>
+          <p>Create stock receipt drafts, review accepted quantities and post confirmed stock into inventory.</p>
         </div>
         <button type="button" className="admin-secondary-button" onClick={() => { loadMasterData(); loadReceipts(); }} disabled={loadingMaster || receiptsLoading}>
           <RefreshCw size={16} /> Refresh
@@ -477,7 +467,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       <div className="supplier-tabs" role="tablist" aria-label="Supplier management sections">
         <button type="button" role="tab" aria-selected={activeTab === "receiving"} className={activeTab === "receiving" ? "active" : ""} onClick={() => setActiveTab("receiving")}><Package size={16} /> Stock Receiving</button>
         <button type="button" role="tab" aria-selected={activeTab === "drafts"} className={activeTab === "drafts" ? "active" : ""} onClick={() => setActiveTab("drafts")}><ClipboardList size={16} /> Review Drafts <span>{drafts.length}</span></button>
-        <button type="button" role="tab" aria-selected={activeTab === "suppliers"} className={activeTab === "suppliers" ? "active" : ""} onClick={() => setActiveTab("suppliers")}><Building2 size={16} /> Suppliers</button>
         <button type="button" role="tab" aria-selected={activeTab === "history"} className={activeTab === "history" ? "active" : ""} onClick={() => setActiveTab("history")}><History size={16} /> Receipt History</button>
       </div>
 
@@ -555,15 +544,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         </section>
       )}
 
-      {activeTab === "suppliers" && (
-        <section className="supplier-list-card">
-          <div className="supplier-section-heading"><div><h2>Registered Suppliers</h2><p>Only active registered suppliers can be selected for a stock receipt.</p></div><span className="supplier-count">{activeSuppliers.length} active</span></div>
-          <div className="supplier-search"><Search size={17} /><input value={supplierSearch} onChange={(event) => setSupplierSearch(event.target.value)} placeholder="Search supplier name, contact or phone..." /></div>
-          {loadingMaster ? <p className="supplier-muted">Loading suppliers...</p> : filteredSuppliers.length === 0 ? <p className="supplier-muted">No matching active suppliers. Register or activate a supplier in the existing POS supplier directory.</p> :
-            <div className="supplier-directory-grid">{filteredSuppliers.map((supplier) => <article key={supplier.id} className="supplier-directory-card"><Building2 size={19} /><div><strong>{supplier.name}</strong><span>{supplier.contactName || "No contact person"}</span><span>{supplier.phone || supplier.email || "No contact details"}</span></div><span className="supplier-status active">Active</span></article>)}</div>}
-        </section>
-      )}
-
       {activeTab === "history" && (
         <section className="supplier-list-card">
           <div className="supplier-section-heading"><div><h2>Receipt History</h2><p>View confirmed and cancelled receipts for the selected inventory location.</p></div><button type="button" className="admin-secondary-button" onClick={loadReceipts} disabled={receiptsLoading}><RefreshCw size={15} /> Refresh</button></div>
@@ -631,8 +611,9 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
           <section className="supplier-review-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-review-title">
             <header><div><h2 id="supplier-review-title">{reviewReceipt.receiptNumber} · {reviewReceipt.status}</h2><p>{reviewReceipt.supplierName} · {reviewReceipt.createdAt ? new Date(reviewReceipt.createdAt).toLocaleString("en-IN") : "Date unavailable"}</p></div><button type="button" onClick={() => setReviewReceipt(null)} aria-label="Close receipt review"><X /></button></header>
             <div className="supplier-review-meta"><span>Location: {reviewReceipt.locationId}</span><span>Reason: {reviewReceipt.reason}</span><span>Created by: {reviewReceipt.createdBy || "—"}</span></div>
+            {reviewReceipt.supplierBill && <div className="supplier-selected-summary"><FileText size={17} /><div><strong>Supplier payable · {reviewReceipt.supplierBill.supplierBillReference}</strong><span>Bill amount ₹{Number(reviewReceipt.supplierBill.supplierBillAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} · Outstanding ₹{Number(reviewReceipt.supplierBill.outstandingAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span></div></div>}
             <div className="supplier-review-table-wrap"><table className="admin-table"><thead><tr><th>Product / Variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Unit cost</th></tr></thead><tbody>{(reviewReceipt.items || []).map((item) => <tr key={item.id}><td><strong>{item.productName}</strong><small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td><td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td><td>{item.missingQuantity}</td><td>₹{Number(item.unitCost || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td></tr>)}</tbody></table></div>
-            {reviewReceipt.status === "DRAFT" ? <div className="supplier-review-actions"><label>Admin password to authorize confirmation<input type="password" autoComplete="current-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label><div><button type="button" className="admin-secondary-button" onClick={() => setReviewReceipt(null)} disabled={confirming}>Close</button><button type="button" className="admin-secondary-button" onClick={cancelReceipt} disabled={confirming || !confirmPassword.trim()}>Cancel Draft</button><button type="button" className="admin-primary-button" onClick={confirmReceipt} disabled={confirming || !confirmPassword.trim()}><CheckCircle2 size={16} /> {confirming ? "Processing..." : "Confirm & Add to Inventory"}</button></div></div> :
+            {reviewReceipt.status === "DRAFT" ? <div className="supplier-review-actions"><label>Admin password to authorize confirmation<input type="password" autoComplete="current-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label><div><button type="button" className="admin-secondary-button" onClick={() => setReviewReceipt(null)} disabled={confirming}>Close</button><button type="button" className="admin-secondary-button" onClick={cancelReceipt} disabled={confirming || !confirmPassword.trim()}>Cancel Draft</button><button type="button" className="admin-primary-button" onClick={confirmReceipt} disabled={confirming || !confirmPassword.trim()}><CheckCircle2 size={16} /> {confirming ? "Processing..." : "Confirm Receipt & Post Payable"}</button></div></div> :
               <div className="supplier-review-actions"><span className={"supplier-status " + (reviewReceipt.status === "CONFIRMED" ? "confirmed" : "cancelled")}>{reviewReceipt.status}</span><button type="button" className="admin-secondary-button" onClick={() => setReviewReceipt(null)}>Close</button></div>}
           </section>
         </div>

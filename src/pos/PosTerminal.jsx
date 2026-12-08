@@ -1331,6 +1331,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [procurementLoading, setProcurementLoading] = useState(false);
   const [procurementSaving, setProcurementSaving] = useState(false);
   const [supplierName, setSupplierName] = useState("");
+  const [supplierDirectorySearch, setSupplierDirectorySearch] = useState("");
+  const [supplierDetailsTarget, setSupplierDetailsTarget] = useState(null);
   const [supplierContact, setSupplierContact] = useState("");
   const [supplierPhone, setSupplierPhone] = useState("");
   const [supplierEmail, setSupplierEmail] = useState("");
@@ -1345,6 +1347,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierEditId, setSupplierEditId] = useState(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [supplierBills, setSupplierBills] = useState([]);
+  const [supplierBillFilter, setSupplierBillFilter] = useState("ALL");
+  const [supplierBillItemsTarget, setSupplierBillItemsTarget] = useState(null);
+  const [supplierBillItems, setSupplierBillItems] = useState([]);
+  const [supplierBillItemsLoading, setSupplierBillItemsLoading] = useState(false);
   const [supplierBillsLoading, setSupplierBillsLoading] = useState(false);
   const [supplierPayablesAging, setSupplierPayablesAging] = useState(null);
   const [supplierPayablesAgingLoading, setSupplierPayablesAgingLoading] = useState(false);
@@ -1363,7 +1369,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierCreditNotesLoading, setSupplierCreditNotesLoading] = useState(false);
   const [supplierBillForm, setSupplierBillForm] = useState(() => {
     const today = new Date();
-    return { invoiceNumber: "", invoiceDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, dueDate: "", amount: "", billType: "GOODS", purchaseOrderId: "" };
+    return { invoiceNumber: "", invoiceDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, dueDate: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "" };
   });
   const [supplierBillPassword, setSupplierBillPassword] = useState("");
   const [supplierBillSaving, setSupplierBillSaving] = useState(false);
@@ -1491,11 +1497,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const submitSupplierBill = async (event) => {
     event.preventDefault();
     if (staffRole !== "ADMIN") { onError("Only an administrator can post supplier bills."); return; }
-    if (!supplierBillPayload && (!selectedSupplierId || !supplierBillForm.invoiceNumber.trim() || !supplierBillForm.amount)) {
-      onError("Choose a supplier and enter the supplier invoice number and amount."); return;
-    }
-    if (!supplierBillPayload && ["GOODS", "LANDED_COST"].includes(supplierBillForm.billType) && !supplierBillForm.purchaseOrderId) {
-      onError("Choose the purchase order linked to this supplier invoice."); return;
+    if (!supplierBillPayload && (!selectedSupplierId || !supplierBillForm.amount)) {
+      onError("Choose a registered supplier and enter the bill amount."); return;
     }
     let payload = supplierBillPayload;
     if (!payload) {
@@ -1506,11 +1509,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         directGoodsReceiptId: supplierBillForm.directGoodsReceiptId ? Number(supplierBillForm.directGoodsReceiptId) : null,
         cgst: Number(supplierBillForm.cgst || 0), sgst: Number(supplierBillForm.sgst || 0), igst: Number(supplierBillForm.igst || 0),
         discount: Number(supplierBillForm.discount || 0), charges: Number(supplierBillForm.charges || 0), attachmentUrl: supplierBillForm.attachmentUrl.trim() || null,
-        invoiceNumber: supplierBillForm.invoiceNumber.trim(),
+        invoiceNumber: supplierBillForm.invoiceNumber.trim() || ("MANUAL-" + newIdempotencyKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 24)),
         invoiceDate: supplierBillForm.invoiceDate,
         dueDate: supplierBillForm.dueDate || null,
         amount: Number(supplierBillForm.amount),
-        billType: supplierBillForm.billType,
+        billType: "OTHER",
+        billTypeLabel: supplierBillForm.billTypeLabel.trim() || null,
         idempotencyKey: newIdempotencyKey(),
       };
       pendingSupplierBillRecord.current = payload;
@@ -1530,7 +1534,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillPayload(null);
       sessionStorage.removeItem("nmk.pos.pending-supplier-bill.v1");
       setSupplierBillPassword("");
-      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
+      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
       await loadSupplierBills();
       onNotice(`Supplier bill ${created.invoiceNumber} posted. Outstanding: ${money(created.outstandingAmount)}.`);
     } catch (err) {
@@ -1541,6 +1545,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       }
       onError(`${err.message}${!err.status || err.status >= 500 || err.status === 409 ? " Retry the exact same bill; its idempotency key is retained." : ""}`);
     } finally { setSupplierBillSaving(false); }
+  };
+
+  const loadSupplierBillItems = async (bill) => {
+    setSupplierBillItemsTarget(bill);
+    setSupplierBillItems([]);
+    setSupplierBillItemsLoading(true);
+    try {
+      const rows = await apiRequest(`/admin/procurement/supplier-bills/${bill.id}/items`);
+      setSupplierBillItems(Array.isArray(rows) ? rows : []);
+    } catch (err) { onError(err.message); }
+    finally { setSupplierBillItemsLoading(false); }
   };
 
   const loadSupplierCreditNotes = async (billId) => {
@@ -2884,6 +2899,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const procurementVariants = catalog.flatMap((product) => (product.variants || []).map((variant) => ({
     ...variant, productName: product.name,
   })));
+  const visibleSuppliers = suppliers.filter((supplier) => [supplier.name, supplier.contactName, supplier.phone, supplier.email, supplier.gstin, supplier.address, supplier.paymentTerms]
+    .filter(Boolean).join(" ").toLowerCase().includes(supplierDirectorySearch.trim().toLowerCase()));
+  const filteredSupplierBills = supplierBills.filter((bill) => {
+    const outstanding = Number(bill.outstandingAmount || 0);
+    const settled = Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0);
+    if (supplierBillFilter === "FINISHED") return outstanding <= 0;
+    if (supplierBillFilter === "PENDING") return outstanding > 0 && settled <= 0;
+    if (supplierBillFilter === "NON_FINISHED") return outstanding > 0;
+    return true;
+  });
 
   return (
     <>
@@ -2892,7 +2917,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <div className="pos-inventory-subnav-inner">
                   {(view === "suppliers" ? [
                     { id: "supplier-management", label: "Supplier Directory", icon: Truck },
-                    { id: "supplier-stock-receiving", label: "Supplier Management", icon: Package },
+                    { id: "supplier-stock-receiving", label: "Receive Stock", icon: Package },
                     ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Supplier Accounts Payable", icon: FileText }] : []),
                     { id: "supplier-procurement-reports", label: "Procurement Reports", icon: BarChart3 },
                   ] : [
@@ -2985,7 +3010,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
       <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
         <div id="supplier-management-directory" style={{ display: activeInventorySection === "supplier-management" ? undefined : "none" }}>
-          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage supplier profiles and contact details.</p></div>
+          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier Directory</h3><p>Register suppliers and search or inspect their saved contact, tax and bank details.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           </div>
           <div className="pos-procurement-grid">
@@ -3009,9 +3034,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </form>
           <section className="pos-supplier-bills">
             <h4>Registered suppliers</h4>
-            {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : suppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
+            <label className="pos-supplier-directory-search">Search suppliers<input value={supplierDirectorySearch} onChange={(event) => setSupplierDirectorySearch(event.target.value)} placeholder="Search name, contact, phone, email or GSTIN" /></label>
+            {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : visibleSuppliers.length === 0 ? <p>No suppliers match this search.</p> : visibleSuppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
               <div><strong>{supplier.name}</strong><span>{supplier.contactName || "No contact"} · {supplier.phone || "No phone"} · {supplier.gstin || "GSTIN not added"}</span><span>{supplier.paymentTerms || "Payment terms not set"}</span></div>
               <div className="pos-procurement-form-actions">
+                <button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(supplier)}>View details</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => {
                   setSupplierEditId(supplier.id); setSupplierName(supplier.name || ""); setSupplierContact(supplier.contactName || "");
                   setSupplierPhone(supplier.phone || ""); setSupplierEmail(supplier.email || ""); setSupplierAddress(supplier.address || "");
@@ -3028,6 +3055,23 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </article>)}
           </section>
           </div>
+          {supplierDetailsTarget && <section className="pos-supplier-bills pos-supplier-details-panel">
+            <div className="pos-panel-heading"><div><h4>{supplierDetailsTarget.name}</h4><p>Registered supplier details</p></div><button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(null)}>Close</button></div>
+            <div className="pos-inventory-fields">
+              <div><small>Contact person</small><strong>{supplierDetailsTarget.contactName || "—"}</strong></div>
+              <div><small>Mobile</small><strong>{supplierDetailsTarget.phone || "—"}</strong></div>
+              <div><small>Email</small><strong>{supplierDetailsTarget.email || "—"}</strong></div>
+              <div><small>Address</small><strong>{supplierDetailsTarget.address || "—"}</strong></div>
+              <div><small>GSTIN</small><strong>{supplierDetailsTarget.gstin || "—"}</strong></div>
+              <div><small>Payment terms</small><strong>{supplierDetailsTarget.paymentTerms || "—"}</strong></div>
+              <div><small>Bank</small><strong>{supplierDetailsTarget.bankName || "—"}</strong></div>
+              <div><small>Account holder</small><strong>{supplierDetailsTarget.bankAccountName || "—"}</strong></div>
+              <div><small>Account number</small><strong>{supplierDetailsTarget.bankAccountNumber || "—"}</strong></div>
+              <div><small>IFSC</small><strong>{supplierDetailsTarget.bankIfsc || "—"}</strong></div>
+              <div><small>Notes</small><strong>{supplierDetailsTarget.notes || "—"}</strong></div>
+              <div><small>Status</small><strong>{supplierDetailsTarget.active ? "Active" : "Inactive"}</strong></div>
+            </div>
+          </section>}
         </div>
 
         <section id="supplier-stock-receiving" style={{ display: activeInventorySection === "supplier-stock-receiving" ? undefined : "none" }} className="pos-inventory-card pos-supplier-management-embedded">
@@ -3046,36 +3090,20 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           />
         </section>
         {staffRole === "ADMIN" && <section id="inventory-payables" style={{ display: activeInventorySection === "supplier-accounts-payable" ? undefined : "none" }} className="pos-supplier-accounting">
-          <div className="pos-panel-heading"><div><h4>Supplier accounts payable</h4><p>Post supplier invoices, record authorized payments and inspect receipt-level landed-cost allocations.</p></div>
+          <div className="pos-panel-heading"><div><h4>Supplier Accounts Payable</h4><p>Record non-stock supplier expenses, settle bills created from accepted stock receipts, and track outstanding balances.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); loadSupplierPayablesAging(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
           <div className="pos-supplier-accounting-grid">
             <form className="pos-procurement-form" onSubmit={submitSupplierBill}>
-              <h5>Purchase Invoices · Post supplier invoice</h5>
+              <h5>Other supplier bill · Add payable</h5>
               <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={Boolean(supplierBillPayload)} required>
                 <option value="">Choose supplier</option>
                 {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
               </select></label>
-              <label>Bill type<select value={supplierBillForm.billType} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billType: event.target.value, purchaseOrderId: "" }))} disabled={Boolean(supplierBillPayload)}>
-                <option value="GOODS">Goods invoice</option><option value="OTHER">Other supplier expense</option>
-              </select></label>
-
-              {supplierBillForm.billType === "GOODS" && <label>Confirmed goods receipt (optional)<select value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)}>
-                <option value="">No GRN link</option>
-                {directGoodsReceipts.filter(row => String(row.supplierId) === String(selectedSupplierId) && row.status === "CONFIRMED").map(row => <option key={row.id} value={row.id}>{row.receiptNumber} · {row.supplierName}</option>)}
-              </select></label>}
-              <label>Supplier invoice number<input value={supplierBillForm.invoiceNumber} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceNumber: event.target.value }))} maxLength={100} required disabled={Boolean(supplierBillPayload)} /></label>
+              <label>Bill type (optional)<input value={supplierBillForm.billTypeLabel} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billTypeLabel: event.target.value }))} maxLength={80} placeholder="e.g. Transport, maintenance, service" disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
-                <label>Invoice date<input type="date" value={supplierBillForm.invoiceDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceDate: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Due date<input type="date" value={supplierBillForm.dueDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, dueDate: event.target.value }))} disabled={Boolean(supplierBillPayload)} /></label>
                 <label>Bill amount (₹)<input type="number" min="0.01" step="0.01" value={supplierBillForm.amount} onChange={(event) => setSupplierBillForm((current) => ({ ...current, amount: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
-                <label>CGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.cgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,cgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>SGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.sgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,sgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>IGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.igst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,igst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Discount (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.discount || "0"} onChange={e=>setSupplierBillForm(v=>({...v,discount:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Other charges (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.charges || "0"} onChange={e=>setSupplierBillForm(v=>({...v,charges:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
               </div>
-              <label>Invoice attachment reference (optional)<input value={supplierBillForm.attachmentUrl || ""} onChange={e=>setSupplierBillForm(v=>({...v,attachmentUrl:e.target.value}))} maxLength={1000} disabled={Boolean(supplierBillPayload)} /></label>
               <label className="pos-action-password">Administrator password
                 <input type="password" autoComplete="current-password" value={supplierBillPassword} onChange={(event) => setSupplierBillPassword(event.target.value)} disabled={supplierBillSaving} />
               </label>
@@ -3094,12 +3122,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <article><span>61–90 days overdue</span><strong>{money(supplierPayablesAging.overdue61To90Days)}</strong></article>
                 <article><span>Over 90 days overdue</span><strong>{money(supplierPayablesAging.overdueOver90Days)}</strong><small>{supplierPayablesAging.overdueBillCount} overdue bills</small></article>
               </div>}
+              <div className="pos-procurement-form-actions pos-supplier-bill-filters">
+                {[["ALL", "All bills"], ["PENDING", "Pending"], ["NON_FINISHED", "Non-finished"], ["FINISHED", "Finished"]].map(([value, label]) => <button key={value} type="button" className={"pos-button " + (supplierBillFilter === value ? "primary" : "secondary") + " compact"} onClick={() => setSupplierBillFilter(value)}>{label}</button>)}
+              </div>
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills recorded for this supplier.</span></div>
-                  : supplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billType.replaceAll("_", " ")} · Invoice {bill.invoiceDate} · Due {bill.dueDate || "on receipt"}</span></div>
+                  : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
+                  : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
+                      {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierPaymentHistory(bill.id)}>Payment history</button>
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierCreditNotes(bill.id)}>Credit notes</button>
                       {bill.billType === "LANDED_COST" && <button type="button" className="pos-button secondary compact" onClick={() => loadLandedCostAllocations(bill.id)}>View allocations</button>}
@@ -3109,6 +3142,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       </>}
                     </div>
                   </article>)}
+              {supplierBillItemsTarget && <div className="pos-supplier-payment-history">
+                <div className="pos-panel-heading"><h5>Accepted products · {supplierBillItemsTarget.invoiceNumber}</h5><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierBillItemsTarget(null); setSupplierBillItems([]); }}>Close</button></div>
+                {supplierBillItemsLoading ? <p>Loading accepted products…</p> : !supplierBillItems.length ? <p>No accepted product lines were recorded for this bill.</p> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product / SKU</th><th>Accepted qty</th><th>Unit cost</th><th>Line amount</th></tr></thead><tbody>{supplierBillItems.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.acceptedQuantity}</td><td>{money(item.unitCost)}</td><td>{money(item.lineAmount)}</td></tr>)}</tbody></table></div>}
+              </div>}
               {supplierPaymentHistoryBillId && <div className="pos-supplier-payment-history">
                 <h5>Payment history · Bill #{supplierPaymentHistoryBillId}</h5>
                 {supplierPaymentHistoryLoading ? <p>Loading payments…</p> : !supplierPaymentHistory.length
@@ -5261,7 +5298,7 @@ export default function PosTerminal() {
           <button type="button" className={`pos-primary-link ${activeTab === "checkout" ? "active" : ""}`} aria-current={activeTab === "checkout" ? "page" : undefined} onClick={() => setActiveTab("checkout")}><ShoppingCart size={15} /><span>New sale</span></button>
           <button type="button" className={`pos-primary-link ${activeTab === "customers" ? "active" : ""}`} aria-current={activeTab === "customers" ? "page" : undefined} onClick={() => setActiveTab("customers")}><UserRound size={15} /><span>Customer details</span></button>
           {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "inventory" ? "active" : ""}`} aria-current={activeTab === "inventory" ? "page" : undefined} onClick={() => setActiveTab("inventory")}><Package size={15} /><span>Inventory</span></button>}
-          {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={15} /><span>Supplier Management</span></button>}
+          {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={15} /><span>Supplier Operations</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "history" ? "active" : ""}`} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><History size={15} /><span>Sales history</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "reports" || activeTab === "inventory-report" ? "active" : ""}`} aria-current={activeTab === "reports" || activeTab === "inventory-report" ? "page" : undefined} onClick={() => setActiveTab("reports")}><BarChart3 size={15} /><span>Reports</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "shift-history" ? "active" : ""}`} aria-current={activeTab === "shift-history" ? "page" : undefined} onClick={() => setActiveTab("shift-history")}><Clock3 size={15} /><span>Shift history</span></button>}
