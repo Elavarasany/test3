@@ -3768,6 +3768,17 @@ export default function PosTerminal() {
     try {
       const data = await apiRequest(`/admin/pos/shifts/current?registerId=${encodeURIComponent(registerId)}`);
       setShift(data || null);
+      const pendingOpen = openShiftPayload.current;
+      if (data?.status === "OPEN"
+          && pendingOpen
+          && Number(data.registerId) === Number(pendingOpen.registerId)
+          && data.openedByUsername === sessionStorage.getItem("adminUsername")
+          && Number(data.openingFloat) === Number(pendingOpen.openingFloat)) {
+        // The server created the shift but the original response may have been lost.
+        // The current-shift read confirms success, so discard the stale retry key.
+        openShiftPayload.current = null;
+        sessionStorage.removeItem("nmk.pos.pending-open-shift.v1");
+      }
       setClosingCashCount(data?.expectedCash != null ? amount(data.expectedCash) : "");
     } catch (err) {
       setShift(null);
