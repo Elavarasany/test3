@@ -1204,7 +1204,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [selectedProductId, setSelectedProductId] = useState("");
   const [productSaving, setProductSaving] = useState(false);
   const [productModalOpen, setProductModalOpen] = useState(false);
-  const [productDetailsTarget, setProductDetailsTarget] = useState(null);
+  const [variantModalProduct, setVariantModalProduct] = useState(null);
   const [productForm, setProductForm] = useState({
     category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {}
   });
@@ -3541,7 +3541,7 @@ export default function PosTerminal() {
   // Product and variant editor state belongs to PosTerminal because the editor
   // is opened from the checkout catalogue, not from InventoryPanel.
   const [productModalOpen, setProductModalOpen] = useState(false);
-  const [variantModalProduct, setVariantModalProduct] = useState(null);
+  const [productDetailsTarget, setProductDetailsTarget] = useState(null);
   const [productSaving, setProductSaving] = useState(false);
   const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
