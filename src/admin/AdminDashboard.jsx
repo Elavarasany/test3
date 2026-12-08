@@ -3522,6 +3522,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
               </div>
             </div>
             <dl className="od-kv">
+              {order.customerId && <div><dt>Customer ID</dt><dd><strong className="admin-customer-id">{order.customerId}</strong></dd></div>}
               <div>
                 <dt>Phone</dt>
                 <dd>{order.phone ? <a href={`tel:${order.phone}`}>{order.phone}</a> : "Not provided"}</dd>
