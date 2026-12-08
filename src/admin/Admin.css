@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
-
 /* =========================================
    DESIGN TOKENS
    Scoped to admin screens so the customer site is unaffected.
@@ -29,7 +27,7 @@
   --admin-radius: 10px;
   --admin-radius-sm: 7px;
   --admin-focus-ring: 0 0 0 3px rgba(185, 154, 102, 0.18);
-  --admin-font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --admin-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* =========================================
