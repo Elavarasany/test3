@@ -2122,14 +2122,22 @@
 /* POS customer directory and purchase history */
 .pos-customer-directory-table { min-width: 920px; }
 .pos-customer-mode {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 66px; padding: 5px 9px; border: 1px solid #d8dce5;
-  border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em;
-  background: #f5f6f8; color: #202536;
+  display: inline-flex; align-items: center; gap: 7px;
+  min-width: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; color: #475467;
+  font-size: 12px; font-weight: 600; letter-spacing: 0;
+  white-space: nowrap;
 }
-.pos-customer-mode.online { background: #eef3ff; border-color: #cbd7ff; color: #243f88; }
-.pos-customer-mode.offline { background: #f2f3f5; border-color: #d8dce5; color: #353b49; }
-.pos-customer-mode.both { background: #eaf5ef; border-color: #c4e1cf; color: #245d3a; }
+.pos-customer-mode::before {
+  content: ""; width: 7px; height: 7px; flex: 0 0 7px;
+  border-radius: 50%; background: #98a2b3;
+}
+.pos-customer-mode.online { color: #3157a4; }
+.pos-customer-mode.online::before { background: #5278d4; }
+.pos-customer-mode.offline { color: #475467; }
+.pos-customer-mode.offline::before { background: #667085; }
+.pos-customer-mode.both { color: #28734a; }
+.pos-customer-mode.both::before { background: #32945f; }
 .pos-customer-details-modal { width: min(1040px, calc(100vw - 32px)); max-width: 1040px; max-height: min(88vh, 900px); overflow: auto; }
 .pos-customer-details-modal > .pos-modal-toolbar p { margin: 5px 0 0; color: #687083; font-size: 13px; }
 .pos-customer-history-summary {
