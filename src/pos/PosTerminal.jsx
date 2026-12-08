@@ -906,6 +906,7 @@ async function captureReceiptAsPng(element) {
 }
 function ReceiptView({ sale, onClose }) {
   const receiptElementRef = useRef(null);
+  const uploadStartedForSaleRef = useRef(null);
   const [whatsAppImageState, setWhatsAppImageState] = useState("CAPTURING");
   const [whatsAppImageError, setWhatsAppImageError] = useState("");
   const uploadExactReceiptImage = async () => {
@@ -923,7 +924,12 @@ function ReceiptView({ sale, onClose }) {
       setWhatsAppImageState("FAILED");
     }
   };
-  useEffect(() => { if (sale?.id) uploadExactReceiptImage(); }, [sale?.id]);
+  useEffect(() => {
+    if (!sale?.id || uploadStartedForSaleRef.current === sale.id) return;
+    // React StrictMode replays effects in development. Submit one image per sale.
+    uploadStartedForSaleRef.current = sale.id;
+    uploadExactReceiptImage();
+  }, [sale?.id]);
   if (!sale) return null;
   const print = () => window.print();
   const closeReceipt = () => { if (whatsAppImageState !== "CAPTURING") onClose(); };
