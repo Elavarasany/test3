@@ -3614,6 +3614,8 @@ export default function PosTerminal() {
   const [historyPages, setHistoryPages] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyLocationFilter, setHistoryLocationFilter] = useState("ALL");
+  const [historyFromDate, setHistoryFromDate] = useState("");
+  const [historyToDate, setHistoryToDate] = useState("");
   const salesHistoryRequestRef = useRef(0);
   const [reportFrom, setReportFrom] = useState(() => {
     const today = new Date();
@@ -4345,15 +4347,19 @@ export default function PosTerminal() {
   const loadHistory = useCallback(async (page = 0) => {
     const requestId = ++salesHistoryRequestRef.current;
     const requestedLocationFilter = String(historyLocationFilter || "ALL");
-    const locationQuery = requestedLocationFilter !== "ALL"
-      ? `&locationId=${encodeURIComponent(requestedLocationFilter)}`
-      : "";
+    const requestedFromDate = historyFromDate;
+    const requestedToDate = historyToDate;
+    const params = new URLSearchParams({ page: String(page), size: "20" });
+    if (requestedLocationFilter !== "ALL") params.set("locationId", requestedLocationFilter);
+    if (requestedFromDate) params.set("fromDate", requestedFromDate);
+    if (requestedToDate) params.set("toDate", requestedToDate);
     setHistoryLoading(true);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/sales?page=${page}&size=20${locationQuery}`);
+      const data = await apiRequest(`/admin/pos/sales?${params.toString()}`);
       if (requestId !== salesHistoryRequestRef.current
-          || requestedLocationFilter !== String(historyLocationFilter || "ALL")) return;
+          || requestedLocationFilter !== String(historyLocationFilter || "ALL")
+          || requestedFromDate !== historyFromDate || requestedToDate !== historyToDate) return;
       setHistory(Array.isArray(data?.content) ? data.content : []);
       setHistoryPage(Number(data?.number || 0));
       setHistoryPages(Number(data?.totalPages || 0));
@@ -4362,7 +4368,7 @@ export default function PosTerminal() {
     } finally {
       if (requestId === salesHistoryRequestRef.current) setHistoryLoading(false);
     }
-  }, [historyLocationFilter]);
+  }, [historyLocationFilter, historyFromDate, historyToDate]);
 
   useEffect(() => {
     const pending = pendingVoidRecord.current || pendingReturnRecord.current || pendingExchangeRecord.current;
@@ -5676,7 +5682,7 @@ export default function PosTerminal() {
           </section>
         ) : activeTab === "history" ? (
           <section className="pos-history-panel">
-            <div className="pos-panel-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
+            <div className="pos-panel-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><label className="pos-filter-label">From date<input aria-label="Sales history from date" type="date" value={historyFromDate} max={historyToDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryFromDate(event.target.value); }} /></label><label className="pos-filter-label">To date<input aria-label="Sales history to date" type="date" value={historyToDate} min={historyFromDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryToDate(event.target.value); }} /></label>{(historyFromDate || historyToDate) && <button type="button" className="pos-button secondary compact" onClick={() => { setHistoryPage(0); setHistoryFromDate(""); setHistoryToDate(""); }}>Clear dates</button>}<button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
             {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading sales…</span></div> : history.length === 0 ? <div className="pos-empty-state"><History /><strong>No POS sales found</strong><span>{historyLocationFilter === "ALL" ? "No POS sales were found in your accessible locations. Online Store orders are listed separately in Online Store Orders." : "No POS sales were found for this location. Try All accessible locations to check other stores."}</span></div> :
               <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Payment</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>{history.map((sale) => <tr key={sale.id}>
                 <td><strong>{sale.invoiceNumber}</strong><small>#{sale.id}</small></td><td>{formatDate(sale.createdAt)}</td><td>{sale.customerName || "Walk-in"}<small>{sale.customerId || "No customer ID"} · {sale.customerPhone || "No phone"}</small></td><td>{(sale.payments || []).map((p) => p.paymentMethod).join(" + ") || "—"}</td><td><strong>{money(sale.grandTotal)}</strong></td><td><span className={sale.status === "COMPLETED" ? "pos-sale-status completed" : "pos-sale-status"}>{sale.status || "UNKNOWN"}</span></td><td><button type="button" className="pos-view-button" onClick={() => openHistorySale(sale)}>View details</button></td>
