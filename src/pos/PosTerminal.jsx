@@ -1500,9 +1500,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!supplierBillPayload && (!selectedSupplierId || !supplierBillForm.amount)) {
       onError("Choose a registered supplier and enter the bill amount."); return;
     }
-    if (!supplierBillPayload && ["GOODS", "LANDED_COST"].includes(supplierBillForm.billType) && !supplierBillForm.purchaseOrderId) {
-      onError("Choose the purchase order linked to this supplier invoice."); return;
-    }
     let payload = supplierBillPayload;
     if (!payload) {
       payload = {
