@@ -5973,6 +5973,7 @@ export default function PosTerminal() {
               <div><span>Category</span><strong>{productDetailsTarget.category || "—"}</strong></div>
               <div><span>Gender / audience</span><strong>{productDetailsTarget.gender || "—"}</strong></div>
               <div><span>Base selling price</span><strong>{money(productDetailsTarget.basePrice)}</strong></div>
+              <div><span>Product image URL</span><strong>{productDetailsTarget.imageUrl || "—"}</strong></div>
               <div><span>POS availability</span><strong>{productDetailsTarget.active === false ? "Inactive" : "Active"}</strong></div>
             </div>
             {productDetailsTarget.description && <div className="pos-product-details-description"><span>Description</span><p>{productDetailsTarget.description}</p></div>}
