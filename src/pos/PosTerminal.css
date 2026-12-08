@@ -2438,6 +2438,28 @@
   .pos-receipt-whatsapp-status { display: none !important; }
 }
 
+
+/* Inventory table sorting controls */
+.pos-inventory-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pos-inventory-sort-button:hover,
+.pos-inventory-sort-button:focus-visible {
+  color: #3157a4;
+  text-decoration: underline;
+  outline-offset: 3px;
+}
+
 .pos-product-details-modal { width: min(920px, calc(100vw - 28px)); }
 .pos-product-details-grid {
   display: grid;
