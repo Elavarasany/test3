@@ -2276,11 +2276,20 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       .some((value) => String(value ?? "").toLowerCase().includes(query));
   }).sort((a, b) => {
     const key = archivedSort.key;
-    const left = key === "archivedAt" ? (a.archivedAt || "") : key === "price" ? Number(a.price || 0) : (a[key] || "");
-    const right = key === "archivedAt" ? (b.archivedAt || "") : key === "price" ? Number(b.price || 0) : (b[key] || "");
-    const result = key === "price" ? left - right : String(left).localeCompare(String(right), "en", { numeric: true, sensitivity: "base" });
+    const numeric = key === "price" || key === "archivedStockQuantity";
+    const left = numeric ? Number(a[key] || 0) : (a[key] || "");
+    const right = numeric ? Number(b[key] || 0) : (b[key] || "");
+    const result = numeric ? left - right : String(left).localeCompare(String(right), "en", { numeric: true, sensitivity: "base" });
     return result * (archivedSort.direction === "asc" ? 1 : -1);
   });
+  const toggleArchivedSort = (key) => setArchivedSort((current) => ({
+    key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+  }));
+  const archivedSortHeader = (label, key) => (
+    <button type="button" className="pos-inventory-sort-button" onClick={() => toggleArchivedSort(key)}>
+      {label} <ArrowUpDown size={12} />{archivedSort.key === key ? (archivedSort.direction === "asc" ? " ↑" : " ↓") : ""}
+    </button>
+  );
   const inventoryReportRows = (inventoryReport?.items || []).filter((row) => {
     const query = inventoryReportSearch.trim().toLowerCase();
     return !query || [row.productName, row.variantName, row.sku, row.status]
@@ -3230,7 +3239,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </div>
           {archivedProductsLoading ? <p>Loading archived products…</p> : filteredArchivedProducts.length === 0 ? <p>{archivedProducts.length ? "No archived products match your search." : "No archived products found."}</p> :
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Product</th><th>Category</th><th>Gender</th><th>Price</th><th>Available stock written off</th><th>Archived on</th><th>Reason</th><th>Action</th></tr></thead>
+              <thead><tr><th>{archivedSortHeader("Product", "name")}</th><th>{archivedSortHeader("Category", "category")}</th><th>{archivedSortHeader("Gender", "gender")}</th><th>{archivedSortHeader("Price", "price")}</th><th>{archivedSortHeader("Stock written off", "archivedStockQuantity")}</th><th>{archivedSortHeader("Archived on", "archivedAt")}</th><th>{archivedSortHeader("Reason", "archiveReason")}</th><th>Action</th></tr></thead>
               <tbody>{filteredArchivedProducts.map((product) => <tr key={product.id}>
                 <td><strong>{product.name || product.specifications?.brand || product.category || "Product"}</strong><small>ID: {product.id}</small></td>
                 <td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td>
@@ -4239,6 +4248,14 @@ export default function PosTerminal() {
       if (requestId === inventoryReportRequestRef.current) setInventoryReportMoreLoading(false);
     }
   }, [locationId, inventoryReport, inventoryReportMoreLoading]);
+
+  useEffect(() => {
+    if (inventoryReportSearch.trim() && inventoryReport?.itemsHasNext
+      && !inventoryReportLoading && !inventoryReportMoreLoading) {
+      loadMoreInventoryReportEntries();
+    }
+  }, [inventoryReportSearch, inventoryReport?.itemsHasNext, inventoryReport?.itemsPage,
+    inventoryReportLoading, inventoryReportMoreLoading, loadMoreInventoryReportEntries]);
 
   const loadProcurementCostReport = useCallback(async () => {
     if (!locationId || !reportFrom || !reportTo || reportTo < reportFrom) return;
