@@ -2364,6 +2364,8 @@
   .pos-power-modal-backdrop .pos-coating-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  .pos-power-modal-backdrop .pos-coating-row label:nth-child(3) { grid-column: 1; }
+  .pos-power-modal-backdrop .pos-coating-row label:nth-child(4) { grid-column: 1 / -1; }
 }
 
 
