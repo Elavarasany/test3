@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     LockKeyhole,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
+import { prepareAdminLogin, schedulePendingCheckoutCleanup } from "./session";
 
 const API_URL = `${API_BASE_URL}/admin/auth/login`;
 
@@ -20,6 +21,10 @@ export default function AdminLogin() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        schedulePendingCheckoutCleanup();
+    }, []);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -44,6 +49,7 @@ export default function AdminLogin() {
                 throw new Error(data.message || "Login failed");
             }
 
+            prepareAdminLogin(data.username);
             const role = data.role || "CASHIER";
             sessionStorage.setItem("adminToken", data.token);
             sessionStorage.setItem("adminUsername", data.username);
