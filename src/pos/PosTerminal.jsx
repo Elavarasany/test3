@@ -3526,7 +3526,7 @@ export default function PosTerminal() {
   const [shift, setShift] = useState(null);
   const [shiftLoading, setShiftLoading] = useState(false);
   const [shiftSaving, setShiftSaving] = useState(false);
-  const [openingFloat, setOpeningFloat] = useState("0.00");
+  const [openingFloat, setOpeningFloat] = useState("");
   const [closingCashCount, setClosingCashCount] = useState("");
   const [closingReason, setClosingReason] = useState("");
   const [pendingClosePayload, setPendingClosePayload] = useState(() => readPendingOperation("nmk.pos.pending-close-shift.v1", (p) => p?.shiftId && p?.closingCashCount != null));
@@ -3780,6 +3780,10 @@ export default function PosTerminal() {
   const openShift = async () => {
     if (!openShiftPayload.current) {
       if (!registerId) { setError("Select a register before opening a shift."); return; }
+      if (openingFloat.trim() === "") {
+        setError("Enter the opening cash float. Enter 0 only if the drawer is intentionally starting empty.");
+        return;
+      }
       const float = Number(openingFloat);
       if (!Number.isFinite(float) || float < 0) { setError("Enter a valid opening cash float."); return; }
       openShiftPayload.current = {
@@ -5235,8 +5239,9 @@ export default function PosTerminal() {
               </div>
             ) : (!shift?.id || shift.status === "CLOSED") ? (
               <>
-                <label>Opening cash float (₹)
-                  <input type="number" min="0" step="0.01" value={openingFloat} onFocus={(event) => { if (Number(event.target.value) === 0) setOpeningFloat(""); }} onBlur={() => { if (openingFloat === "") setOpeningFloat("0.00"); }} onChange={(event) => setOpeningFloat(event.target.value)} disabled={shiftSaving || !registerId} />
+                <label>Opening cash float (₹) — required
+                  <input type="number" min="0" step="0.01" value={openingFloat} placeholder="Enter counted starting cash" onChange={(event) => setOpeningFloat(event.target.value)} required aria-describedby="pos-opening-float-help" disabled={shiftSaving || !registerId} />
+                  <small id="pos-opening-float-help">Count the cash in the drawer before opening. Enter 0 only when the drawer is intentionally empty.</small>
                 </label>
                 <button type="button" className="pos-button primary" onClick={openShift} disabled={shiftSaving || shiftLoading || !registerId}>
                   {shiftSaving ? "Opening…" : "Open shift"}
