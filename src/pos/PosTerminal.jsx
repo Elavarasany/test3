@@ -1331,6 +1331,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [procurementLoading, setProcurementLoading] = useState(false);
   const [procurementSaving, setProcurementSaving] = useState(false);
   const [supplierName, setSupplierName] = useState("");
+  const [supplierDirectorySearch, setSupplierDirectorySearch] = useState("");
+  const [supplierDetailsTarget, setSupplierDetailsTarget] = useState(null);
   const [supplierContact, setSupplierContact] = useState("");
   const [supplierPhone, setSupplierPhone] = useState("");
   const [supplierEmail, setSupplierEmail] = useState("");
@@ -2884,6 +2886,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const procurementVariants = catalog.flatMap((product) => (product.variants || []).map((variant) => ({
     ...variant, productName: product.name,
   })));
+  const visibleSuppliers = suppliers.filter((supplier) => [supplier.name, supplier.contactName, supplier.phone, supplier.email, supplier.gstin, supplier.address, supplier.paymentTerms]
+    .filter(Boolean).join(" ").toLowerCase().includes(supplierDirectorySearch.trim().toLowerCase()));
 
   return (
     <>
@@ -2892,7 +2896,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <div className="pos-inventory-subnav-inner">
                   {(view === "suppliers" ? [
                     { id: "supplier-management", label: "Supplier Directory", icon: Truck },
-                    { id: "supplier-stock-receiving", label: "Supplier Management", icon: Package },
+                    { id: "supplier-stock-receiving", label: "Receive Stock", icon: Package },
                     ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Supplier Accounts Payable", icon: FileText }] : []),
                     { id: "supplier-procurement-reports", label: "Procurement Reports", icon: BarChart3 },
                   ] : [
@@ -2985,7 +2989,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
       <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
         <div id="supplier-management-directory" style={{ display: activeInventorySection === "supplier-management" ? undefined : "none" }}>
-          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier management</h3><p>Manage supplier profiles and contact details.</p></div>
+          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier Directory</h3><p>Register suppliers and search or inspect their saved contact, tax and bank details.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           </div>
           <div className="pos-procurement-grid">
@@ -3009,9 +3013,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </form>
           <section className="pos-supplier-bills">
             <h4>Registered suppliers</h4>
-            {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : suppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
+            <label className="pos-supplier-directory-search">Search suppliers<input value={supplierDirectorySearch} onChange={(event) => setSupplierDirectorySearch(event.target.value)} placeholder="Search name, contact, phone, email or GSTIN" /></label>
+            {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : visibleSuppliers.length === 0 ? <p>No suppliers match this search.</p> : visibleSuppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
               <div><strong>{supplier.name}</strong><span>{supplier.contactName || "No contact"} · {supplier.phone || "No phone"} · {supplier.gstin || "GSTIN not added"}</span><span>{supplier.paymentTerms || "Payment terms not set"}</span></div>
               <div className="pos-procurement-form-actions">
+                <button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(supplier)}>View details</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => {
                   setSupplierEditId(supplier.id); setSupplierName(supplier.name || ""); setSupplierContact(supplier.contactName || "");
                   setSupplierPhone(supplier.phone || ""); setSupplierEmail(supplier.email || ""); setSupplierAddress(supplier.address || "");
@@ -3028,6 +3034,23 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </article>)}
           </section>
           </div>
+          {supplierDetailsTarget && <section className="pos-supplier-bills pos-supplier-details-panel">
+            <div className="pos-panel-heading"><div><h4>{supplierDetailsTarget.name}</h4><p>Registered supplier details</p></div><button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(null)}>Close</button></div>
+            <div className="pos-inventory-fields">
+              <div><small>Contact person</small><strong>{supplierDetailsTarget.contactName || "—"}</strong></div>
+              <div><small>Mobile</small><strong>{supplierDetailsTarget.phone || "—"}</strong></div>
+              <div><small>Email</small><strong>{supplierDetailsTarget.email || "—"}</strong></div>
+              <div><small>Address</small><strong>{supplierDetailsTarget.address || "—"}</strong></div>
+              <div><small>GSTIN</small><strong>{supplierDetailsTarget.gstin || "—"}</strong></div>
+              <div><small>Payment terms</small><strong>{supplierDetailsTarget.paymentTerms || "—"}</strong></div>
+              <div><small>Bank</small><strong>{supplierDetailsTarget.bankName || "—"}</strong></div>
+              <div><small>Account holder</small><strong>{supplierDetailsTarget.bankAccountName || "—"}</strong></div>
+              <div><small>Account number</small><strong>{supplierDetailsTarget.bankAccountNumber || "—"}</strong></div>
+              <div><small>IFSC</small><strong>{supplierDetailsTarget.bankIfsc || "—"}</strong></div>
+              <div><small>Notes</small><strong>{supplierDetailsTarget.notes || "—"}</strong></div>
+              <div><small>Status</small><strong>{supplierDetailsTarget.active ? "Active" : "Inactive"}</strong></div>
+            </div>
+          </section>}
         </div>
 
         <section id="supplier-stock-receiving" style={{ display: activeInventorySection === "supplier-stock-receiving" ? undefined : "none" }} className="pos-inventory-card pos-supplier-management-embedded">
@@ -5261,7 +5284,7 @@ export default function PosTerminal() {
           <button type="button" className={`pos-primary-link ${activeTab === "checkout" ? "active" : ""}`} aria-current={activeTab === "checkout" ? "page" : undefined} onClick={() => setActiveTab("checkout")}><ShoppingCart size={15} /><span>New sale</span></button>
           <button type="button" className={`pos-primary-link ${activeTab === "customers" ? "active" : ""}`} aria-current={activeTab === "customers" ? "page" : undefined} onClick={() => setActiveTab("customers")}><UserRound size={15} /><span>Customer details</span></button>
           {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "inventory" ? "active" : ""}`} aria-current={activeTab === "inventory" ? "page" : undefined} onClick={() => setActiveTab("inventory")}><Package size={15} /><span>Inventory</span></button>}
-          {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={15} /><span>Supplier Management</span></button>}
+          {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={15} /><span>Supplier Operations</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "history" ? "active" : ""}`} aria-current={activeTab === "history" ? "page" : undefined} onClick={() => setActiveTab("history")}><History size={15} /><span>Sales history</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "reports" || activeTab === "inventory-report" ? "active" : ""}`} aria-current={activeTab === "reports" || activeTab === "inventory-report" ? "page" : undefined} onClick={() => setActiveTab("reports")}><BarChart3 size={15} /><span>Reports</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "shift-history" ? "active" : ""}`} aria-current={activeTab === "shift-history" ? "page" : undefined} onClick={() => setActiveTab("shift-history")}><Clock3 size={15} /><span>Shift history</span></button>}
