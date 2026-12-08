@@ -1365,7 +1365,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierCreditNotesLoading, setSupplierCreditNotesLoading] = useState(false);
   const [supplierBillForm, setSupplierBillForm] = useState(() => {
     const today = new Date();
-    return { invoiceNumber: "", invoiceDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, dueDate: "", amount: "", billType: "GOODS", purchaseOrderId: "" };
+    return { invoiceNumber: "", invoiceDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, dueDate: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "" };
   });
   const [supplierBillPassword, setSupplierBillPassword] = useState("");
   const [supplierBillSaving, setSupplierBillSaving] = useState(false);
@@ -1493,8 +1493,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const submitSupplierBill = async (event) => {
     event.preventDefault();
     if (staffRole !== "ADMIN") { onError("Only an administrator can post supplier bills."); return; }
-    if (!supplierBillPayload && (!selectedSupplierId || !supplierBillForm.invoiceNumber.trim() || !supplierBillForm.amount)) {
-      onError("Choose a supplier and enter the supplier invoice number and amount."); return;
+    if (!supplierBillPayload && (!selectedSupplierId || !supplierBillForm.amount)) {
+      onError("Choose a registered supplier and enter the bill amount."); return;
     }
     if (!supplierBillPayload && ["GOODS", "LANDED_COST"].includes(supplierBillForm.billType) && !supplierBillForm.purchaseOrderId) {
       onError("Choose the purchase order linked to this supplier invoice."); return;
@@ -1508,11 +1508,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         directGoodsReceiptId: supplierBillForm.directGoodsReceiptId ? Number(supplierBillForm.directGoodsReceiptId) : null,
         cgst: Number(supplierBillForm.cgst || 0), sgst: Number(supplierBillForm.sgst || 0), igst: Number(supplierBillForm.igst || 0),
         discount: Number(supplierBillForm.discount || 0), charges: Number(supplierBillForm.charges || 0), attachmentUrl: supplierBillForm.attachmentUrl.trim() || null,
-        invoiceNumber: supplierBillForm.invoiceNumber.trim(),
+        invoiceNumber: supplierBillForm.invoiceNumber.trim() || ("MANUAL-" + newIdempotencyKey().replace(/[^A-Za-z0-9]/g, "").slice(0, 24)),
         invoiceDate: supplierBillForm.invoiceDate,
         dueDate: supplierBillForm.dueDate || null,
         amount: Number(supplierBillForm.amount),
-        billType: supplierBillForm.billType,
+        billType: "OTHER",
+        billTypeLabel: supplierBillForm.billTypeLabel.trim() || null,
         idempotencyKey: newIdempotencyKey(),
       };
       pendingSupplierBillRecord.current = payload;
@@ -1532,7 +1533,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillPayload(null);
       sessionStorage.removeItem("nmk.pos.pending-supplier-bill.v1");
       setSupplierBillPassword("");
-      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
+      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
       await loadSupplierBills();
       onNotice(`Supplier bill ${created.invoiceNumber} posted. Outstanding: ${money(created.outstandingAmount)}.`);
     } catch (err) {
@@ -3069,28 +3070,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           />
         </section>
         {staffRole === "ADMIN" && <section id="inventory-payables" style={{ display: activeInventorySection === "supplier-accounts-payable" ? undefined : "none" }} className="pos-supplier-accounting">
-          <div className="pos-panel-heading"><div><h4>Supplier accounts payable</h4><p>Post supplier invoices, record authorized payments and inspect receipt-level landed-cost allocations.</p></div>
+          <div className="pos-panel-heading"><div><h4>Supplier Accounts Payable</h4><p>Record non-stock supplier expenses, settle bills created from accepted stock receipts, and track outstanding balances.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); loadSupplierPayablesAging(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
           <div className="pos-supplier-accounting-grid">
             <form className="pos-procurement-form" onSubmit={submitSupplierBill}>
-              <h5>Purchase Invoices · Post supplier invoice</h5>
+              <h5>Other supplier bill · Add payable</h5>
               <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={Boolean(supplierBillPayload)} required>
                 <option value="">Choose supplier</option>
                 {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
               </select></label>
-              <label>Bill type<select value={supplierBillForm.billType} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billType: event.target.value, purchaseOrderId: "" }))} disabled={Boolean(supplierBillPayload)}>
-                <option value="GOODS">Goods invoice</option><option value="OTHER">Other supplier expense</option>
-              </select></label>
-
-              {supplierBillForm.billType === "GOODS" && <label>Confirmed goods receipt (optional)<select value={supplierBillForm.directGoodsReceiptId || ""} onChange={e=>setSupplierBillForm(v=>({...v,directGoodsReceiptId:e.target.value}))} disabled={Boolean(supplierBillPayload)}>
-                <option value="">No GRN link</option>
-                {directGoodsReceipts.filter(row => String(row.supplierId) === String(selectedSupplierId) && row.status === "CONFIRMED").map(row => <option key={row.id} value={row.id}>{row.receiptNumber} · {row.supplierName}</option>)}
-              </select></label>}
-              <label>Supplier invoice number<input value={supplierBillForm.invoiceNumber} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceNumber: event.target.value }))} maxLength={100} required disabled={Boolean(supplierBillPayload)} /></label>
+              <label>Bill type (optional)<input value={supplierBillForm.billTypeLabel} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billTypeLabel: event.target.value }))} maxLength={80} placeholder="e.g. Transport, maintenance, service" disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
-                <label>Invoice date<input type="date" value={supplierBillForm.invoiceDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, invoiceDate: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Due date<input type="date" value={supplierBillForm.dueDate} onChange={(event) => setSupplierBillForm((current) => ({ ...current, dueDate: event.target.value }))} disabled={Boolean(supplierBillPayload)} /></label>
                 <label>Bill amount (₹)<input type="number" min="0.01" step="0.01" value={supplierBillForm.amount} onChange={(event) => setSupplierBillForm((current) => ({ ...current, amount: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
                 <label>CGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.cgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,cgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
                 <label>SGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.sgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,sgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
@@ -3120,7 +3111,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills recorded for this supplier.</span></div>
                   : supplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billType.replaceAll("_", " ")} · Invoice {bill.invoiceDate} · Due {bill.dueDate || "on receipt"}</span></div>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierPaymentHistory(bill.id)}>Payment history</button>
