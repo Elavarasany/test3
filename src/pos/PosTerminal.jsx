@@ -1211,8 +1211,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [variants, setVariants] = useState([]);
   const [variantsLoading, setVariantsLoading] = useState(false);
-  const [variantSaving, setVariantSaving] = useState(false);
-  const [variantForm, setVariantForm] = useState({ size: "", color: "", stockQuantity: "0" });
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
@@ -3549,7 +3547,6 @@ export default function PosTerminal() {
   const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [variantForm, setVariantForm] = useState({ size: "", color: "", stockQuantity: "0" });
-  const [catalogSelectedProductId, setCatalogSelectedProductId] = useState("");
   const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
@@ -4054,37 +4051,6 @@ export default function PosTerminal() {
       setNotice(Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected POS location." : "Product and first variant created with zero opening stock.");
     } catch (err) { setError(err.message || "Unable to create product."); }
     finally { setProductSaving(false); }
-  };
-
-  const createCatalogVariant = async (event) => {
-    event.preventDefault();
-    setError("");
-    if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!variantModalProduct?.productId) { setError("Choose an existing product before creating a variant."); return; }
-    if (!variantForm.size || !variantForm.color.trim()) { setError("Choose a size and enter a colour."); return; }
-    if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { setError("Variant stock must be a whole number of 0 or more."); return; }
-    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !catalogReceiptPassword.trim())) { setError("Choose a POS location and enter your staff password to receive this variant stock."); return; }
-    const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-    const variantName = variantForm.size + " / " + variantForm.color.trim();
-    const body = { sku: "NMK-" + variantModalProduct.productId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now(), variantName, attributes: { size: variantForm.size, color: variantForm.color.trim() } };
-    setVariantSaving(true);
-    try {
-      const created = await apiRequest("/admin/products/" + variantModalProduct.productId + "/variants", { method: "POST", body: JSON.stringify(body) });
-      if (Number(variantForm.stockQuantity) > 0) {
-        try {
-          const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", catalogReceiptPassword);
-          await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(created.id), quantity: Number(variantForm.stockQuantity), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during variant creation" }) });
-        } catch (stockError) {
-          throw new Error(`Variant ${created.variantName || variantName} was created, but its stock was not recorded. Do not create it again; use the Stock Receipt section to add stock. ${stockError.message}`);
-        }
-      }
-      setCatalogReceiptPassword("");
-      setVariantForm({ size: "", color: "", stockQuantity: "0" });
-      await loadCatalog();
-      setVariantModalProduct(null);
-      setNotice(Number(variantForm.stockQuantity) > 0 ? "Variant " + (created?.variantName || variantName) + " and its stock were added to the selected POS location." : "Variant " + (created?.variantName || variantName) + " created with zero opening stock.");
-    } catch (err) { setError(err.message || "Unable to create variant."); }
-    finally { setVariantSaving(false); }
   };
 
   const invalidateSalesReport = useCallback(() => {
