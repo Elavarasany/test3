@@ -541,7 +541,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                     <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
                     <label>Missing (calculated)<input value={Math.max(0, Number(line.expectedQuantity || 0) - Number(line.receivedQuantity || 0))} readOnly /></label>
                     <label>Selling price (₹)<input value={Number(line.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
-                    <label>Purchase unit cost (₹)<input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
+                    <label>Purchase unit cost before GST (₹)<input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
                     <label>Accepted goods value (₹)<input value={(Math.max(0, Number(line.acceptedQuantity || 0)) * Math.max(0, Number(line.unitCost || 0))).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
                     <label>Batch number<input value={line.batchNumber} maxLength={100} onChange={(event) => updateLine(line.variantId, "batchNumber", event.target.value)} /></label>
                     <label>Serial number<input value={line.serialNumber} maxLength={150} onChange={(event) => updateLine(line.variantId, "serialNumber", event.target.value)} /></label>
@@ -553,7 +553,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
           )}
 
           <section className="supplier-bill-adjustments">
-            <div><h3>Supplier invoice adjustments</h3><p>Enter amounts exactly as shown on the supplier invoice. These affect the payable, not the product selling price.</p></div>
+            <div><h3>Supplier invoice adjustments</h3><p>Enter pre-GST purchase unit costs. Enter invoice discount, GST and additional charges separately; these affect the payable, not the product selling price.</p></div>
             <div className="supplier-adjustment-grid">
               <label>CGST (₹)<input type="number" min="0" step="0.01" value={adjustments.cgst} onChange={(event) => updateAdjustment("cgst", event.target.value)} /></label>
               <label>SGST (₹)<input type="number" min="0" step="0.01" value={adjustments.sgst} onChange={(event) => updateAdjustment("sgst", event.target.value)} /></label>
