@@ -13,6 +13,7 @@ import "./PosTerminal.visual.css";
 import { API_BASE_URL } from "../config/api";
 import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "./productCatalogConfig";
 import SupplierManagementPage from "../admin/SupplierManagementPage";
+import { clearAdminSession, PENDING_CHECKOUT_STORAGE_KEY } from "../admin/session";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -22,7 +23,6 @@ const amount = (value) => Number(value || 0).toFixed(2);
 const newIdempotencyKey = () => globalThis.crypto?.randomUUID?.() ||
   `pos-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-const PENDING_CHECKOUT_STORAGE_KEY = "nmk.pos.pending-checkout.v1";
 function readPendingCheckout() {
   try {
     const stored = sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
@@ -138,9 +138,7 @@ async function apiRequest(path, options = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (response.status === 401) {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
+    clearAdminSession();
     window.dispatchEvent(new Event("nmk:session-expired"));
     const error = new Error("Your admin session expired. Sign in again; any unfinished operation must be checked before you retry it.");
     error.status = response.status;
