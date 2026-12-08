@@ -1347,6 +1347,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierEditId, setSupplierEditId] = useState(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [supplierBills, setSupplierBills] = useState([]);
+  const [supplierBillFilter, setSupplierBillFilter] = useState("ALL");
+  const [supplierBillItemsTarget, setSupplierBillItemsTarget] = useState(null);
+  const [supplierBillItems, setSupplierBillItems] = useState([]);
+  const [supplierBillItemsLoading, setSupplierBillItemsLoading] = useState(false);
   const [supplierBillsLoading, setSupplierBillsLoading] = useState(false);
   const [supplierPayablesAging, setSupplierPayablesAging] = useState(null);
   const [supplierPayablesAgingLoading, setSupplierPayablesAgingLoading] = useState(false);
@@ -1544,6 +1548,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       }
       onError(`${err.message}${!err.status || err.status >= 500 || err.status === 409 ? " Retry the exact same bill; its idempotency key is retained." : ""}`);
     } finally { setSupplierBillSaving(false); }
+  };
+
+  const loadSupplierBillItems = async (bill) => {
+    setSupplierBillItemsTarget(bill);
+    setSupplierBillItems([]);
+    setSupplierBillItemsLoading(true);
+    try {
+      const rows = await apiRequest(`/admin/procurement/supplier-bills/${bill.id}/items`);
+      setSupplierBillItems(Array.isArray(rows) ? rows : []);
+    } catch (err) { onError(err.message); }
+    finally { setSupplierBillItemsLoading(false); }
   };
 
   const loadSupplierCreditNotes = async (billId) => {
@@ -2889,6 +2904,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   })));
   const visibleSuppliers = suppliers.filter((supplier) => [supplier.name, supplier.contactName, supplier.phone, supplier.email, supplier.gstin, supplier.address, supplier.paymentTerms]
     .filter(Boolean).join(" ").toLowerCase().includes(supplierDirectorySearch.trim().toLowerCase()));
+  const filteredSupplierBills = supplierBills.filter((bill) => {
+    const outstanding = Number(bill.outstandingAmount || 0);
+    const settled = Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0);
+    if (supplierBillFilter === "FINISHED") return outstanding <= 0;
+    if (supplierBillFilter === "PENDING") return outstanding > 0 && settled <= 0;
+    if (supplierBillFilter === "NON_FINISHED") return outstanding > 0;
+    return true;
+  });
 
   return (
     <>
@@ -3108,12 +3131,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <article><span>61–90 days overdue</span><strong>{money(supplierPayablesAging.overdue61To90Days)}</strong></article>
                 <article><span>Over 90 days overdue</span><strong>{money(supplierPayablesAging.overdueOver90Days)}</strong><small>{supplierPayablesAging.overdueBillCount} overdue bills</small></article>
               </div>}
+              <div className="pos-procurement-form-actions pos-supplier-bill-filters">
+                {[["ALL", "All bills"], ["PENDING", "Pending"], ["NON_FINISHED", "Non-finished"], ["FINISHED", "Finished"]].map(([value, label]) => <button key={value} type="button" className={"pos-button " + (supplierBillFilter === value ? "primary" : "secondary") + " compact"} onClick={() => setSupplierBillFilter(value)}>{label}</button>)}
+              </div>
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills recorded for this supplier.</span></div>
-                  : supplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
+                  : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
+                  : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
                     <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
+                      {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierPaymentHistory(bill.id)}>Payment history</button>
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierCreditNotes(bill.id)}>Credit notes</button>
                       {bill.billType === "LANDED_COST" && <button type="button" className="pos-button secondary compact" onClick={() => loadLandedCostAllocations(bill.id)}>View allocations</button>}
@@ -3123,6 +3151,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       </>}
                     </div>
                   </article>)}
+              {supplierBillItemsTarget && <div className="pos-supplier-payment-history">
+                <div className="pos-panel-heading"><h5>Accepted products · {supplierBillItemsTarget.invoiceNumber}</h5><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierBillItemsTarget(null); setSupplierBillItems([]); }}>Close</button></div>
+                {supplierBillItemsLoading ? <p>Loading accepted products…</p> : !supplierBillItems.length ? <p>No accepted product lines were recorded for this bill.</p> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product / SKU</th><th>Accepted qty</th><th>Unit cost</th><th>Line amount</th></tr></thead><tbody>{supplierBillItems.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.acceptedQuantity}</td><td>{money(item.unitCost)}</td><td>{money(item.lineAmount)}</td></tr>)}</tbody></table></div>}
+              </div>}
               {supplierPaymentHistoryBillId && <div className="pos-supplier-payment-history">
                 <h5>Payment history · Bill #{supplierPaymentHistoryBillId}</h5>
                 {supplierPaymentHistoryLoading ? <p>Loading payments…</p> : !supplierPaymentHistory.length
