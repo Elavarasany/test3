@@ -30,6 +30,7 @@ const emptyLine = (variant, product) => ({
   productName: titleOf(product),
   variantName: variant.variantName || "Variant",
   sku: variant.sku || "",
+  sellingPrice: Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? variant.sellingPrice ?? product.price ?? product.sellingPrice ?? 0),
   expectedQuantity: "1",
   receivedQuantity: "1",
   acceptedQuantity: "1",
@@ -52,6 +53,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
   const [reason, setReason] = useState(() => readPendingDraft()?.reason || "Supplier delivery");
   const [lines, setLines] = useState(() => readPendingDraft()?.lines || []);
+  const [adjustments, setAdjustments] = useState(() => readPendingDraft()?.adjustments || { cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0" });
   const [savingDraft, setSavingDraft] = useState(false);
 
   const [receipts, setReceipts] = useState([]);
@@ -84,6 +86,10 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     [suppliers]
   );
   const selectedSupplier = activeSuppliers.find((supplier) => String(supplier.id) === String(supplierId));
+  const goodsSubtotal = useMemo(() => lines.reduce((sum, line) => sum + Math.max(0, Number(line.acceptedQuantity || 0)) * Math.max(0, Number(line.unitCost || 0)), 0), [lines]);
+  const adjustmentAmounts = useMemo(() => Object.fromEntries(Object.entries(adjustments).map(([key, value]) => [key, Number(value || 0)])), [adjustments]);
+  const netPayablePreview = goodsSubtotal - adjustmentAmounts.discount + adjustmentAmounts.cgst + adjustmentAmounts.sgst + adjustmentAmounts.igst + adjustmentAmounts.charges;
+  const updateAdjustment = (field, value) => setAdjustments((current) => ({ ...current, [field]: value }));
 
   const loadMasterData = useCallback(async () => {
     const requestId = ++requestIds.current.master;
@@ -253,6 +259,23 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       if (!lines.length) { setPageError("Add at least one product variant."); return; }
       if (!reason.trim()) { setPageError("Enter a receipt reason."); return; }
       const items = [];
+      const { cgst, sgst, igst, discount, charges } = adjustmentAmounts;
+      if ([cgst, sgst, igst, discount, charges].some((value) => !Number.isFinite(value) || value < 0)) {
+        setPageError("Enter valid non-negative bill adjustments.");
+        return;
+      }
+      if (igst > 0 && (cgst > 0 || sgst > 0)) {
+        setPageError("Use either IGST or CGST + SGST, not both.");
+        return;
+      }
+      if (discount > goodsSubtotal) {
+        setPageError("Bill discount cannot exceed the accepted goods subtotal.");
+        return;
+      }
+      if (netPayablePreview <= 0 && goodsSubtotal > 0) {
+        setPageError("Net supplier payable must be greater than zero.");
+        return;
+      }
       for (const line of lines) {
         const expected = Number(line.expectedQuantity);
         const received = Number(line.receivedQuantity);
@@ -273,10 +296,10 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         });
       }
       pending = {
-        supplierId: String(supplierId), locationId: String(locationId), reason: reason.trim(), lines,
+        supplierId: String(supplierId), locationId: String(locationId), reason: reason.trim(), lines, adjustments,
         request: {
           supplierId: Number(supplierId), locationId: Number(locationId), reason: reason.trim(),
-          idempotencyKey: makeKey(), items
+          idempotencyKey: makeKey(), items, cgst, sgst, igst, discount, charges
         }
       };
       try { sessionStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(pending)); } catch { /* the request still runs for this page session */ }
@@ -292,6 +315,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       sessionStorage.removeItem(PENDING_DRAFT_KEY);
       setPendingDraftPayload(null);
       setLines([]);
+      setAdjustments({ cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0" });
       setReason("Supplier delivery");
       setSupplierId("");
       setActiveTab("drafts");
@@ -516,16 +540,34 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                     <label>Accepted<input type="number" min="0" step="1" value={line.acceptedQuantity} onChange={(event) => updateLine(line.variantId, "acceptedQuantity", event.target.value)} /></label>
                     <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
                     <label>Missing (calculated)<input value={Math.max(0, Number(line.expectedQuantity || 0) - Number(line.receivedQuantity || 0))} readOnly /></label>
-                    <label>Unit cost (₹)<input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
+                    <label>Selling price (₹)<input value={Number(line.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
+                    <label>Purchase unit cost (₹)<input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
+                    <label>Accepted goods value (₹)<input value={(Math.max(0, Number(line.acceptedQuantity || 0)) * Math.max(0, Number(line.unitCost || 0))).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
                     <label>Batch number<input value={line.batchNumber} maxLength={100} onChange={(event) => updateLine(line.variantId, "batchNumber", event.target.value)} /></label>
                     <label>Serial number<input value={line.serialNumber} maxLength={150} onChange={(event) => updateLine(line.variantId, "serialNumber", event.target.value)} /></label>
                   </div>
-                  <div className="supplier-line-stock-note">Only accepted quantity is added to inventory after confirmation.</div>
+                  <div className="supplier-line-stock-note">Purchase unit cost is recorded for this delivery only. The selling price and SKU are not changed. Only accepted quantity is added to inventory after confirmation.</div>
                 </article>
               ))}
             </div>
           )}
 
+          <section className="supplier-bill-adjustments">
+            <div><h3>Supplier invoice adjustments</h3><p>Enter amounts exactly as shown on the supplier invoice. These affect the payable, not the product selling price.</p></div>
+            <div className="supplier-adjustment-grid">
+              <label>CGST (₹)<input type="number" min="0" step="0.01" value={adjustments.cgst} onChange={(event) => updateAdjustment("cgst", event.target.value)} /></label>
+              <label>SGST (₹)<input type="number" min="0" step="0.01" value={adjustments.sgst} onChange={(event) => updateAdjustment("sgst", event.target.value)} /></label>
+              <label>IGST (₹)<input type="number" min="0" step="0.01" value={adjustments.igst} onChange={(event) => updateAdjustment("igst", event.target.value)} /></label>
+              <label>Discount (₹)<input type="number" min="0" step="0.01" value={adjustments.discount} onChange={(event) => updateAdjustment("discount", event.target.value)} /></label>
+              <label>Additional charges (₹)<input type="number" min="0" step="0.01" value={adjustments.charges} onChange={(event) => updateAdjustment("charges", event.target.value)} /></label>
+            </div>
+            <div className="supplier-payable-preview">
+              <span>Accepted goods subtotal <strong>₹{goodsSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span>Discount <strong>− ₹{adjustmentAmounts.discount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span>GST + charges <strong>+ ₹{(adjustmentAmounts.cgst + adjustmentAmounts.sgst + adjustmentAmounts.igst + adjustmentAmounts.charges).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span className="supplier-payable-total">Net supplier payable <strong>₹{netPayablePreview.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+            </div>
+          </section>
           </fieldset>
           <div className="supplier-form-footer">
             <span><MapPin size={15} /> {selectedLocation?.name || selectedLocation?.locationName || "Select an inventory location"}</span>
@@ -571,7 +613,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                     {expanded && <div className="supplier-picker-variants">{variantLoadingId === product.id ? <span>Loading variants...</span> : variants.length === 0 ? <span>No active variants for this product. Add a variant in POS product management.</span> :
                       variants.map((variant) => {
                         const alreadyAdded = lines.some((line) => Number(line.variantId) === Number(variant.id));
-                        return <div key={variant.id} className="supplier-picker-variant"><div><strong>{variant.variantName}</strong><span>SKU {variant.sku}{variant.barcode ? " · " + variant.barcode : ""}</span></div><button type="button" className="admin-secondary-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Added" : "Add to receipt"}</button></div>;
+                        return <div key={variant.id} className="supplier-picker-variant"><div><strong>{variant.variantName}</strong><span>SKU {variant.sku}{variant.barcode ? " · " + variant.barcode : ""} · Selling ₹{Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? product.price ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span></div><button type="button" className="admin-secondary-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Added" : "Add to receipt"}</button></div>;
                       })}
                     </div>}
                   </article>;
@@ -612,7 +654,14 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
             <header><div><h2 id="supplier-review-title">{reviewReceipt.receiptNumber} · {reviewReceipt.status}</h2><p>{reviewReceipt.supplierName} · {reviewReceipt.createdAt ? new Date(reviewReceipt.createdAt).toLocaleString("en-IN") : "Date unavailable"}</p></div><button type="button" onClick={() => setReviewReceipt(null)} aria-label="Close receipt review"><X /></button></header>
             <div className="supplier-review-meta"><span>Location: {reviewReceipt.locationId}</span><span>Reason: {reviewReceipt.reason}</span><span>Created by: {reviewReceipt.createdBy || "—"}</span></div>
             {reviewReceipt.supplierBill && <div className="supplier-selected-summary"><FileText size={17} /><div><strong>Supplier payable · {reviewReceipt.supplierBill.supplierBillReference}</strong><span>Bill amount ₹{Number(reviewReceipt.supplierBill.supplierBillAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} · Outstanding ₹{Number(reviewReceipt.supplierBill.outstandingAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span></div></div>}
-            <div className="supplier-review-table-wrap"><table className="admin-table"><thead><tr><th>Product / Variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Unit cost</th></tr></thead><tbody>{(reviewReceipt.items || []).map((item) => <tr key={item.id}><td><strong>{item.productName}</strong><small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td><td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td><td>{item.missingQuantity}</td><td>₹{Number(item.unitCost || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td></tr>)}</tbody></table></div>
+            <div className="supplier-review-table-wrap"><table className="admin-table"><thead><tr><th>Product / Variant</th><th>Expected</th><th>Received</th><th>Accepted</th><th>Damaged</th><th>Missing</th><th>Selling price</th><th>Purchase cost</th><th>Accepted value</th></tr></thead><tbody>{(reviewReceipt.items || []).map((item) => <tr key={item.id}><td><strong>{item.productName}</strong><small>{item.variantName} · {item.sku}</small></td><td>{item.expectedQuantity}</td><td>{item.receivedQuantity}</td><td>{item.acceptedQuantity}</td><td>{item.damagedQuantity}</td><td>{item.missingQuantity}</td><td>₹{Number(item.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td><td>₹{Number(item.unitCost || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td><td>₹{(Number(item.acceptedQuantity || 0) * Number(item.unitCost || 0)).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td></tr>)}</tbody></table></div>
+            <div className="supplier-payable-preview supplier-review-payable">
+              <span>Accepted goods subtotal <strong>₹{Number(reviewReceipt.goodsSubtotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span>Discount <strong>− ₹{Number(reviewReceipt.discount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span>CGST / SGST / IGST <strong>₹{(Number(reviewReceipt.cgst || 0) + Number(reviewReceipt.sgst || 0) + Number(reviewReceipt.igst || 0)).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span>Additional charges <strong>₹{Number(reviewReceipt.charges || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+              <span className="supplier-payable-total">Net supplier payable <strong>₹{Number(reviewReceipt.supplierBill?.supplierBillAmount ?? reviewReceipt.netPayable ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
+            </div>
             {reviewReceipt.status === "DRAFT" ? <div className="supplier-review-actions"><label>Admin password to authorize confirmation<input type="password" autoComplete="current-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label><div><button type="button" className="admin-secondary-button" onClick={() => setReviewReceipt(null)} disabled={confirming}>Close</button><button type="button" className="admin-secondary-button" onClick={cancelReceipt} disabled={confirming || !confirmPassword.trim()}>Cancel Draft</button><button type="button" className="admin-primary-button" onClick={confirmReceipt} disabled={confirming || !confirmPassword.trim()}><CheckCircle2 size={16} /> {confirming ? "Processing..." : "Confirm Receipt & Post Payable"}</button></div></div> :
               <div className="supplier-review-actions"><span className={"supplier-status " + (reviewReceipt.status === "CONFIRMED" ? "confirmed" : "cancelled")}>{reviewReceipt.status}</span><button type="button" className="admin-secondary-button" onClick={() => setReviewReceipt(null)}>Close</button></div>}
           </section>
