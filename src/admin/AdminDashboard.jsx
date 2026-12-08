@@ -3633,7 +3633,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
                   );
                 })}
 
-                {items.length === 0 && <EmptyRow colSpan={6}>No items recorded for this order.</EmptyRow>}
+                {items.length === 0 && <EmptyRow colSpan={5}>No items recorded for this order.</EmptyRow>}
               </tbody>
             </table>
           </div>
@@ -4454,7 +4454,7 @@ function CustomersPage({ api, customers, pageInfo, loading, onReload, onLoadMore
                 })}
 
                 {visibleCustomers.length === 0 && (
-                  <EmptyRow colSpan={5}>
+                  <EmptyRow colSpan={6}>
                     {customers.length === 0 ? "No customers found." : "No matching customers found."}
                   </EmptyRow>
                 )}
