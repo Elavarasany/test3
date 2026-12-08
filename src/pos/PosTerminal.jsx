@@ -3106,13 +3106,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Bill type (optional)<input value={supplierBillForm.billTypeLabel} onChange={(event) => setSupplierBillForm((current) => ({ ...current, billTypeLabel: event.target.value }))} maxLength={80} placeholder="e.g. Transport, maintenance, service" disabled={Boolean(supplierBillPayload)} /></label>
               <div className="pos-inventory-fields">
                 <label>Bill amount (₹)<input type="number" min="0.01" step="0.01" value={supplierBillForm.amount} onChange={(event) => setSupplierBillForm((current) => ({ ...current, amount: event.target.value }))} required disabled={Boolean(supplierBillPayload)} /></label>
-                <label>CGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.cgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,cgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>SGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.sgst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,sgst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>IGST (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.igst || "0"} onChange={e=>setSupplierBillForm(v=>({...v,igst:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Discount (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.discount || "0"} onChange={e=>setSupplierBillForm(v=>({...v,discount:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
-                <label>Other charges (₹)<input type="number" min="0" step="0.01" value={supplierBillForm.charges || "0"} onChange={e=>setSupplierBillForm(v=>({...v,charges:e.target.value}))} disabled={Boolean(supplierBillPayload)} /></label>
               </div>
-              <label>Invoice attachment reference (optional)<input value={supplierBillForm.attachmentUrl || ""} onChange={e=>setSupplierBillForm(v=>({...v,attachmentUrl:e.target.value}))} maxLength={1000} disabled={Boolean(supplierBillPayload)} /></label>
               <label className="pos-action-password">Administrator password
                 <input type="password" autoComplete="current-password" value={supplierBillPassword} onChange={(event) => setSupplierBillPassword(event.target.value)} disabled={supplierBillSaving} />
               </label>
@@ -3138,7 +3132,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills recorded for this supplier.</span></div>
                   : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
                   : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate}</span></div>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
