@@ -198,13 +198,21 @@ function WebhookReviewPanel() {
     setError("");
     setNotice("");
     try {
-      await apiRequest(`/admin/pos/payments/webhook-review/${retryTarget.id}/retry`, {
+      const reviewedEvent = retryTarget;
+      await apiRequest(`/admin/pos/payments/webhook-review/${reviewedEvent.id}/retry`, {
         method: "POST",
         body: JSON.stringify({ reason }),
       });
-      setNotice(`Retry scheduled for event ${retryTarget.eventId}. The event will be reprocessed by the webhook worker.`);
+      setNotice(`Retry scheduled for event ${reviewedEvent.eventId}. The event will be reprocessed by the webhook worker.`);
       setRetryTarget(null);
       setRetryReason("");
+      setHistoryTarget(reviewedEvent);
+      try {
+        const reviewActions = await apiRequest(`/admin/pos/payments/webhook-review/${reviewedEvent.id}/history`);
+        setHistory(Array.isArray(reviewActions) ? reviewActions : []);
+      } catch {
+        setHistory([]);
+      }
       await loadQueue(0);
     } catch (err) {
       setError(err.message || "Unable to schedule webhook retry.");
