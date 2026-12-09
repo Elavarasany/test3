@@ -2952,12 +2952,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       const response = await apiRequest(`/admin/procurement/suppliers/${encodeURIComponent(supplier.id)}/bills?page=0&size=100`);
       const bills = Array.isArray(response?.content) ? response.content : Array.isArray(response) ? response : [];
       const history = await Promise.all(bills.map(async (bill) => {
-        try {
-          const payments = await apiRequest(`/admin/procurement/supplier-bills/${bill.id}/payments`);
-          return { ...bill, payments: Array.isArray(payments) ? payments : [] };
-        } catch {
-          return { ...bill, payments: [], paymentHistoryUnavailable: true };
-        }
+        const [paymentResult, itemResult] = await Promise.allSettled([
+          apiRequest(`/admin/procurement/supplier-bills/${bill.id}/payments`),
+          bill.directGoodsReceiptId ? apiRequest(`/admin/procurement/supplier-bills/${bill.id}/items`) : Promise.resolve([]),
+        ]);
+        return {
+          ...bill,
+          payments: paymentResult.status === "fulfilled" && Array.isArray(paymentResult.value) ? paymentResult.value : [],
+          paymentHistoryUnavailable: paymentResult.status === "rejected",
+          supplyItems: itemResult.status === "fulfilled" && Array.isArray(itemResult.value) ? itemResult.value : [],
+        };
       }));
       setSupplierDetailsHistory(history);
     } catch (err) {
@@ -3011,6 +3015,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 : supplierDetailsHistory.map((bill) => <article className="pos-supplier-details-bill" key={bill.id}>
                   <div className="pos-supplier-details-bill-top"><div><strong>{bill.invoiceNumber || `Bill #${bill.id}`}</strong><small>{bill.invoiceDate || "Date unavailable"} · {bill.directGoodsReceiptId ? `Stock receipt #${bill.directGoodsReceiptId}` : "Manual supplier bill"}</small></div><strong>{money(bill.amount)}</strong></div>
                   <div className="pos-supplier-details-bill-totals"><span>Paid: {money(bill.paidAmount)}</span><span>Credited: {money(bill.creditedAmount)}</span><span>Outstanding: {money(bill.outstandingAmount)}</span><b>{Number(bill.outstandingAmount || 0) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Non-finished" : "Pending"}</b></div>
+                  {bill.supplyItems?.length > 0 && <div className="pos-supplier-details-supply"><strong>Received supply</strong>{bill.supplyItems.map((item) => <div key={item.id}><span>{item.productName || "Product"} · {item.variantName || item.sku || "—"}</span><b>Qty {item.acceptedQuantity ?? "—"}</b></div>)}</div>}
                   {bill.payments?.length ? <div className="pos-supplier-details-payments"><strong>Payments</strong>{bill.payments.map((payment) => <div key={payment.id}><span>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN") : "Date unavailable"} · {payment.paymentMethod || "—"}</span><b>{money(payment.amount)}</b><small>{payment.reference || "No reference"}{payment.recordedByUsername ? ` · ${payment.recordedByUsername}` : ""}</small></div>)}</div>
                     : <small className="pos-supplier-details-no-payments">{bill.paymentHistoryUnavailable ? "Payment history could not be loaded." : "No confirmed payments recorded."}</small>}
                 </article>)}
