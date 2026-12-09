@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Globe2, ArrowRight, LogOut, ShieldCheck, ClipboardList } from "lucide-react";
 import "./Admin.css";
@@ -7,6 +8,7 @@ export default function AdminStoreSelection() {
   const username = sessionStorage.getItem("adminUsername") || "Admin";
   const role = sessionStorage.getItem("adminRole") || "CASHIER";
   const isAdmin = role === "ADMIN";
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const logout = () => {
     sessionStorage.removeItem("adminToken");
@@ -26,7 +28,7 @@ export default function AdminStoreSelection() {
           <span className="admin-store-selection-avatar">{username.slice(0, 1).toUpperCase()}</span>
           <span>{username}</span>
           {isAdmin && <span className="admin-store-role"><ShieldCheck size={13} /> Admin</span>}
-          <button type="button" onClick={logout} className="admin-store-logout">
+          <button type="button" onClick={() => setShowLogoutConfirm(true)} className="admin-store-logout">
             <LogOut size={16} /> Logout
           </button>
         </div>
@@ -89,6 +91,26 @@ export default function AdminStoreSelection() {
 
         <p className="admin-store-selection-footnote">NMK OPTICALS · SECURE ADMIN WORKSPACE</p>
       </section>
+      {showLogoutConfirm && (
+        <div className="admin-logout-confirm-backdrop" role="presentation" onClick={() => setShowLogoutConfirm(false)}>
+          <section
+            className="admin-logout-confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="admin-logout-confirm-title"
+            aria-describedby="admin-logout-confirm-description"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="admin-logout-confirm-icon"><LogOut size={21} /></span>
+            <h2 id="admin-logout-confirm-title">Confirm logout</h2>
+            <p id="admin-logout-confirm-description">Are you sure you want to log out of the admin workspace?</p>
+            <div className="admin-logout-confirm-actions">
+              <button type="button" className="admin-logout-cancel" onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
+              <button type="button" className="admin-logout-yes" onClick={logout}>Yes, Logout</button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
