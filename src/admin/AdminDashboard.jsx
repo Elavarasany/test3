@@ -1676,49 +1676,6 @@ function CustomSelectField({ field, id, value, onChange }) {
   );
 }
 
-// Admin-facing explanation of the product CSV columns, shown above the products table
-function CsvColumnsGuide() {
-  const columns = [
-    { name: "id", note: "Leave blank to add a new product. Enter an existing product ID to update that product." },
-    { name: "name", note: "Optional. The product title is taken from the brand specification; this is used only when there is no brand." },
-    { name: "category", note: "Required. Must match a category exactly, for example Eyeglasses or Contact Lenses." },
-    { name: "gender", note: "Required. Men, Women, Unisex or Kids." },
-    { name: "price", note: "Required. Number in rupees, for example 1299." },
-    { name: "stockQuantity", note: "Not used. Stock is managed per variant and location in Inventory after the product's variants are created." },
-    { name: "active", note: "Yes or No. Blank keeps the current value, or Yes for a new product." },
-    { name: "imageUrl", note: "Optional. Full https:// link to the product image." },
-    { name: "description", note: "Optional. Text may contain commas and quotes." },
-    { name: "Specification columns", note: `${PRODUCT_SPECIFICATION_CSV_KEYS.join(", ")}. Only the columns for the product's category are used. Separate several values with semicolons, e.g. Mirror; Polarized.` },
-  ];
-
-  return (
-    <details className="csv-guide">
-      <summary>Product CSV columns and import rules</summary>
-
-      <div className="csv-guide-body">
-        <p>
-          Export and import use the same columns. Export a file, edit it in Excel or Google Sheets, then import it back.
-          Required columns are: {PRODUCT_CSV_REQUIRED.join(", ")}.
-        </p>
-
-        <dl className="csv-guide-list">
-          {columns.map((column) => (
-            <div key={column.name}>
-              <dt>{column.name}</dt>
-              <dd>{column.note}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <p>
-          Blank cells keep the current value when updating an existing product. Rows with errors are skipped, and each
-          error shows its row number. Keep the file as CSV (UTF-8) when saving.
-        </p>
-      </div>
-    </details>
-  );
-}
-
 function SpecField({ field, value, onChange }) {
   if (field.type === "multiselect") {
     const selected = Array.isArray(value) ? value : [];
@@ -2303,7 +2260,6 @@ const handleProductCsvImport = async (e) => {
       </div>
 
       
-      <CsvColumnsGuide />
 
       <div className="admin-product-toolbar">
         <span aria-live="polite">
