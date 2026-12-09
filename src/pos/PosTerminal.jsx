@@ -3294,8 +3294,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </div>}
             </div>
           </div>
-          {supplierCreditNoteTarget && <form className="pos-supplier-payment-form" onSubmit={submitSupplierCreditNote}>
-            <h5>Record supplier credit note · {supplierCreditNoteTarget.invoiceNumber} · Outstanding {money(supplierCreditNoteTarget.outstandingAmount)}</h5>
+          {supplierCreditNoteTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !supplierCreditNoteSaving) { setSupplierCreditNoteTarget(null); setSupplierCreditNotePayload(null); } }}>
+            <form className="pos-supplier-action-modal pos-supplier-action-form" onSubmit={submitSupplierCreditNote} role="dialog" aria-modal="true" aria-labelledby="supplier-credit-note-form-title">
+            <header><div><span>SUPPLIER BILL · {supplierCreditNoteTarget.invoiceNumber}</span><h3 id="supplier-credit-note-form-title">Record credit note</h3><p>Outstanding balance: {money(supplierCreditNoteTarget.outstandingAmount)}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { if (!supplierCreditNoteSaving && !supplierCreditNotePayload) setSupplierCreditNoteTarget(null); }} disabled={supplierCreditNoteSaving || Boolean(supplierCreditNotePayload)}>Close</button></header><div className="pos-supplier-action-body">
             <div className="pos-inventory-fields">
               <label>Credit note number<input value={supplierCreditNoteForm.creditNoteNumber} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, creditNoteNumber: event.target.value }))} maxLength={100} disabled={Boolean(supplierCreditNotePayload)} required /></label>
               <label>Issue date<input type="date" value={supplierCreditNoteForm.issueDate} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, issueDate: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} required /></label>
@@ -3314,9 +3315,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <button type="submit" className="pos-button primary" disabled={supplierCreditNoteSaving || !supplierCreditNotePassword.trim()}>{supplierCreditNoteSaving ? "Saving…" : supplierCreditNotePayload ? "Retry same credit note" : "Confirm credit note"}</button>
             </div>
             {supplierCreditNotePayload && <p className="pos-retry-note">A credit-note request is pending. Retry the exact same details to avoid duplicate credits.</p>}
-          </form>}
-          {supplierPaymentTarget && <form className="pos-supplier-payment-form" onSubmit={submitSupplierPayment}>
-            <h5>Supplier Payments · Record payment · {supplierPaymentTarget.invoiceNumber} · Outstanding {money(supplierPaymentTarget.outstandingAmount)}</h5>
+            </div>
+          </form></div>, document.body)}
+          {supplierPaymentTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !supplierPaymentSaving) { setSupplierPaymentTarget(null); setSupplierPaymentPayload(null); } }}>
+            <form className="pos-supplier-action-modal pos-supplier-action-form" onSubmit={submitSupplierPayment} role="dialog" aria-modal="true" aria-labelledby="supplier-payment-form-title">
+            <header><div><span>SUPPLIER BILL · {supplierPaymentTarget.invoiceNumber}</span><h3 id="supplier-payment-form-title">Record payment</h3><p>Outstanding balance: {money(supplierPaymentTarget.outstandingAmount)}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { if (!supplierPaymentSaving && !supplierPaymentPayload) setSupplierPaymentTarget(null); }} disabled={supplierPaymentSaving || Boolean(supplierPaymentPayload)}>Close</button></header><div className="pos-supplier-action-body">
             <div className="pos-inventory-fields">
               <label>Payment amount (₹)<input type="number" min="0.01" max={supplierPaymentTarget.outstandingAmount} step="0.01" value={supplierPaymentAmount} onChange={(event) => setSupplierPaymentAmount(event.target.value)} disabled={Boolean(supplierPaymentPayload)} required /></label>
               <label>Method<select value={supplierPaymentMethod} onChange={(event) => setSupplierPaymentMethod(event.target.value)} disabled={Boolean(supplierPaymentPayload)}>
@@ -3333,14 +3336,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <button type="submit" className="pos-button primary" disabled={supplierPaymentSaving || !supplierPaymentPassword.trim() || (supplierPaymentMethod === "CASH" && shift?.status !== "OPEN")}>{supplierPaymentSaving ? "Saving…" : supplierPaymentPayload ? "Retry same payment" : "Confirm payment"}</button>
             </div>
             {supplierPaymentPayload && <p className="pos-retry-note">A payment request is pending. Retry the exact same payment to avoid duplicate cash movement.</p>}
-          </form>}
-          {landedCostBillId && <section className="pos-supplier-landed-costs">
-            <div className="pos-panel-heading"><h5>Landed-cost allocation · Bill #{landedCostBillId}</h5><button type="button" className="pos-button secondary compact" onClick={() => { setLandedCostBillId(null); setLandedCostAllocations([]); }}>Close</button></div>
-            {landedCostLoading ? <p>Loading allocations…</p> : <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>SKU</th><th>Received qty</th><th>Base goods value</th><th>Allocated cost</th><th>Derived landed unit cost</th></tr></thead>
-              <tbody>{landedCostAllocations.map((row) => <tr key={row.id}><td>{row.sku}</td><td>{row.receivedQuantity}</td><td>{money(row.baseGoodsValue)}</td><td>{money(row.allocatedAmount)}</td><td>{money(row.landedUnitCost)}</td></tr>)}</tbody>
-            </table></div>}
-          </section>}
+            </div>
+          </form></div>, document.body)}
+          {landedCostBillId && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setLandedCostBillId(null); setLandedCostAllocations([]); } }}>
+            <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-landed-cost-title">
+              <header><div><span>SUPPLIER BILL #{landedCostBillId}</span><h3 id="supplier-landed-cost-title">Landed-cost allocations</h3><p>Cost distribution across received stock lines</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setLandedCostBillId(null); setLandedCostAllocations([]); }}>Close</button></header>
+              <div className="pos-supplier-action-body">{landedCostLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading allocations…</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>SKU</th><th>Received qty</th><th>Base goods value</th><th>Allocated cost</th><th>Derived landed unit cost</th></tr></thead><tbody>{landedCostAllocations.map((row) => <tr key={row.id}><td>{row.sku}</td><td>{row.receivedQuantity}</td><td>{money(row.baseGoodsValue)}</td><td>{money(row.allocatedAmount)}</td><td>{money(row.landedUnitCost)}</td></tr>)}</tbody></table></div>}</div>
+            </section>
+          </div>, document.body)}
           <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Supplier credit notes can be recorded against unpaid bill balances; unallocated supplier credits on fully paid bills and bank-statement reconciliation are not yet supported.</p>
         </section>}
         <section id="supplier-procurement-reports" style={{ display: activeInventorySection === "supplier-procurement-reports" ? undefined : "none" }} className="pos-inventory-card pos-procurement-card">
