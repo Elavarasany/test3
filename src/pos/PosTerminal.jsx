@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import "./PosTerminal.css";
 import "./PosTerminal.visual.css";
 import { API_BASE_URL } from "../config/api";
+import { apiRequest } from "./api";
 import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "./productCatalogConfig";
 import SupplierManagementPage from "../admin/SupplierManagementPage";
 
@@ -121,43 +122,6 @@ async function authorizePosAction(action, password) {
   return result.authorizationToken;
 }
 
-async function apiRequest(path, options = {}) {
-  if (!API_BASE) {
-    throw new Error("POS API is not configured. Set VITE_API_BASE_URL to your deployed backend URL ending in /api.");
-  }
-  const token = sessionStorage.getItem("adminToken");
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  const text = await response.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (response.status === 401) {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
-    window.dispatchEvent(new Event("nmk:session-expired"));
-    const error = new Error("Your admin session expired. Sign in again; any unfinished operation must be checked before you retry it.");
-    error.status = response.status;
-    throw error;
-  }
-  if (response.status === 403) {
-    const error = new Error(data?.message || "Your account is not permitted to perform this action. Contact an administrator if this is unexpected.");
-    error.status = response.status;
-    throw error;
-  }
-  if (!response.ok) {
-    const error = new Error(data?.message || data?.error || `Request failed (${response.status})`);
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
 
 function WebhookReviewPanel() {
   const [page, setPage] = useState(0);
