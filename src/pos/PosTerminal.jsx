@@ -4044,6 +4044,7 @@ export default function PosTerminal() {
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   });
   const [salesReport, setSalesReport] = useState(null);
+  const [costingReport, setCostingReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const salesReportRequestRef = useRef(0);
   const [inventoryReport, setInventoryReport] = useState(null);
@@ -4494,6 +4495,7 @@ export default function PosTerminal() {
   const invalidateSalesReport = useCallback(() => {
     salesReportRequestRef.current += 1;
     setSalesReport(null);
+    setCostingReport(null);
     setReportLoading(false);
   }, []);
 
@@ -4510,8 +4512,14 @@ export default function PosTerminal() {
     setReportLoading(true);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`);
-      if (requestId === salesReportRequestRef.current) setSalesReport(data);
+      const [data, costingData] = await Promise.all([
+        apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
+        apiRequest(`/admin/pos/reports/costing?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
+      ]);
+      if (requestId === salesReportRequestRef.current) {
+        setSalesReport(data);
+        setCostingReport(costingData);
+      }
     } catch (err) {
       if (requestId === salesReportRequestRef.current) setError(err.message);
     } finally {
@@ -6119,7 +6127,7 @@ export default function PosTerminal() {
         ) : activeTab === "reports" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
-              <div><h2>Sales and refund reports</h2><p>Completed POS sales and returns processed during the selected period. No tax or profit calculations are included.</p></div>
+              <div><h2>Sales, cost and profitability reports</h2><p>Non-GST business sales, refunds, weighted-average cost of goods sold, inventory valuation and gross profit for the selected location.</p></div>
               <button type="button" className="pos-button secondary compact" onClick={loadSalesReport} disabled={reportLoading}><RefreshCw size={15} className={reportLoading ? "pos-spin" : ""} /> Refresh</button>
             </div>
             <div className="pos-report-filters">
@@ -6139,8 +6147,20 @@ export default function PosTerminal() {
                     <article><span>Recorded refund allocations</span><strong>{money(salesReport.recordedRefundPayments ?? salesReport.refunds)}</strong></article>
                     <article><span>Exchange credit applied</span><strong>{money(salesReport.exchangeCreditApplied ?? 0)}</strong></article>
                     <article><span>Net after returns and voids</span><strong>{money(salesReport.netSalesAfterRefunds)}</strong></article>
+                    <article><span>Net cost of goods sold</span><strong>{costingReport ? money(costingReport.netCostOfGoodsSold) : "—"}</strong></article>
+                    <article><span>Gross profit</span><strong>{costingReport?.profitabilityComplete ? money(costingReport.grossProfit) : "Incomplete"}</strong></article>
+                    <article><span>Inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
                   </div>
                   <p className="pos-report-note">UPI/card refund amounts are recorded references, not provider-confirmed settlements. Refunds are grouped by the date processed; full-sale reversals include completed voids only; ordinary customer returns are included in refunds but not full-sale reversals. Exchange credit is reported separately and is not a cash or payment-provider refund.</p>
+                  {costingReport && (!costingReport.profitabilityComplete || !costingReport.inventoryValuationComplete) && <p className="pos-retry-note" role="status">
+                    Costing is incomplete. Uncosted stock variants: {costingReport.uncostedVariants}; sale lines without a cost snapshot: {costingReport.uncostedSaleLines}; restocked return lines without a cost snapshot: {costingReport.uncostedRestockLines}. Opening costs must be reconciled before these totals can be treated as complete.
+                  </p>}
+                  {costingReport && <div className="pos-report-summary">
+                    <article><span>Cost of goods sold</span><strong>{money(costingReport.costOfGoodsSold)}</strong></article>
+                    <article><span>Cost returned to inventory</span><strong>{money(costingReport.returnedStockCost)}</strong></article>
+                    <article><span>Known inventory value</span><strong>{money(costingReport.knownInventoryValue)}</strong></article>
+                    <article><span>Costed variants</span><strong>{costingReport.costedVariants}</strong></article>
+                  </div>}
                   <div className="pos-report-grid">
                     <section><h3>Sales by payment method</h3>
                       {Object.keys(salesReport.salesByPaymentMethod || {}).length ? Object.entries(salesReport.salesByPaymentMethod).map(([method, total]) => <div className="pos-report-row" key={method}><span>{method}</span><strong>{money(total)}</strong></div>) : <p>No sales tenders.</p>}
