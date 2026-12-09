@@ -1568,7 +1568,7 @@ function DashboardPage({ api, products, summary, summaryLoading, summaryError, o
         action={
           <div className="admin-dashboard-actions">
             <RefreshButton onClick={refreshCurrentRange} loading={refreshing} />
-            <ClearButton label="Clear Dashboard" onClick={handleClear} busy={bulk.clearing} />
+
           </div>
         }
       />
@@ -2287,35 +2287,6 @@ const handleProductCsvImport = async (e) => {
 <PageHeading
   title="Products Management"
   description="Manage your optical store products."
-  action={
-    <div className="admin-dashboard-actions">
-      <input
-        ref={csvInputRef}
-        type="file"
-        accept=".csv,text/csv"
-        hidden
-        onChange={handleProductCsvImport}
-      />
-
-      <button
-        type="button"
-        className="admin-secondary-button"
-        onClick={() => csvInputRef.current?.click()}
-        disabled={importingCsv}
-      >
-        <Upload size={18} aria-hidden="true" />
-        {importingCsv ? "Importing..." : "Import CSV"}
-      </button>
-
-      <button
-        type="button"
-        className="admin-primary-button"
-        onClick={openAdd}
-      >
-        <Plus size={18} aria-hidden="true" /> Add Product
-      </button>
-    </div>
-  }
 />
 
 
@@ -3896,7 +3867,7 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
 
       <div className="admin-dashboard-actions">
         <DateRangeFilter start={range.start} end={range.end} onChange={setRange} />
-        <ClearButton label="Clear Orders" onClick={handleClear} busy={bulk.clearing} />
+
       </div>
 
       <div className="admin-product-toolbar">
@@ -4146,7 +4117,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
 
       <div className="admin-dashboard-actions">
         <DateRangeFilter start={range.start} end={range.end} onChange={setRange} />
-        <ClearButton label="Clear Appointments" onClick={handleClear} busy={bulk.clearing} />
+
       </div>
 
       <div className="admin-product-toolbar">
