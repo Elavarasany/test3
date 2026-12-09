@@ -289,12 +289,14 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         const received = Number(line.receivedQuantity);
         const accepted = Number(line.acceptedQuantity);
         const damaged = Number(line.damagedQuantity);
-        const cost = Number(line.unitCost || 0);
+        const rawCost = String(line.unitCost ?? "").trim() || "0";
+        const cost = Number(rawCost);
+        const costFormatValid = /^\d{1,10}(?:\.\d{1,2})?$/.test(rawCost);
         if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
             received > expected || !Number.isInteger(accepted) || accepted < 0 ||
             !Number.isInteger(damaged) || damaged < 0 || received !== accepted + damaged ||
-            !Number.isFinite(cost) || cost < 0 || (accepted > 0 && cost <= 0)) {
-          setPageError("Check quantities and unit cost for " + line.productName + " — " + line.variantName + ". Received must equal accepted plus damaged and cannot exceed expected.");
+            !costFormatValid || !Number.isFinite(cost) || cost < 0 || (accepted > 0 && cost <= 0)) {
+          setPageError("Check quantities and purchase unit cost for " + line.productName + " — " + line.variantName + ". Cost must be non-negative, have at most two decimal places, and be positive when stock is accepted. Received must equal accepted plus damaged and cannot exceed expected.");
           return;
         }
         items.push({
@@ -549,12 +551,12 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                     <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
                     <label>Missing (calculated)<input value={Math.max(0, Number(line.expectedQuantity || 0) - Number(line.receivedQuantity || 0))} readOnly /></label>
                     <label>Selling price (₹)<input value={Number(line.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
-                    <label>Purchase unit cost before GST (₹)<input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
+                    <label>Purchase unit cost before GST (₹)<input type="number" min="0" max="9999999999.99" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
                     <label>Accepted goods value (₹)<input value={(Math.max(0, Number(line.acceptedQuantity || 0)) * Math.max(0, Number(line.unitCost || 0))).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
                     <label>Batch number<input value={line.batchNumber} maxLength={100} onChange={(event) => updateLine(line.variantId, "batchNumber", event.target.value)} /></label>
                     <label>Serial number<input value={line.serialNumber} maxLength={150} onChange={(event) => updateLine(line.variantId, "serialNumber", event.target.value)} /></label>
                   </div>
-                  <div className="supplier-line-stock-note">Purchase unit cost is recorded for this delivery only. The selling price and SKU are not changed. Only accepted quantity is added to inventory after confirmation.</div>
+                  <div className="supplier-line-stock-note">Purchase unit cost is recorded for this delivery only. Invoice discounts, taxes and additional charges are allocated into the landed stock cost; the selling price and SKU are not changed. Only accepted quantity is added to inventory after confirmation.</div>
                 </article>
               ))}
             </div>

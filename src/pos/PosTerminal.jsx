@@ -1541,13 +1541,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     event.preventDefault();
     if (!purchaseOrderPayload && (!selectedSupplierId || !locationId)) { onError("Choose an active supplier and store location."); return; }
     if (!purchaseOrderPayload) {
+      const validPurchaseCosts = purchaseOrderItems.every((item) => {
+        const rawCost = String(item.unitCost ?? "").trim();
+        return /^\d{1,10}(?:\.\d{1,2})?$/.test(rawCost)
+          && Number.isFinite(Number(rawCost)) && Number(rawCost) > 0;
+      });
       const items = purchaseOrderItems.map((item) => ({
         variantId: Number(item.variantId),
         orderedQuantity: Number(item.orderedQuantity),
         unitCost: Number(item.unitCost),
       }));
-      if (!items.length || items.some((item) => !item.variantId || !Number.isInteger(item.orderedQuantity) || item.orderedQuantity <= 0 || !Number.isFinite(item.unitCost) || item.unitCost <= 0)) {
-        onError("Every purchase order line needs a variant, positive whole quantity and positive unit cost.");
+      if (!items.length || !validPurchaseCosts || items.some((item) => !item.variantId || !Number.isInteger(item.orderedQuantity) || item.orderedQuantity <= 0 || !Number.isFinite(item.unitCost) || item.unitCost <= 0)) {
+        onError("Every purchase order line needs a variant, positive whole quantity and a positive purchase cost with no more than two decimal places.");
         return;
       }
       if (new Set(items.map((item) => item.variantId)).size !== items.length) {
@@ -2045,7 +2050,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
     const selected = uncostedOpeningBalances.find((balance) => String(balance.variantId) === String(openingCostVariantId));
     if (!selected || !locationId || !openingCostUnitCost || Number(openingCostUnitCost) <= 0
-      || !/^\d+(\.\d{1,4})?$/.test(openingCostUnitCost) || !openingCostReason.trim()) {
+      || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(openingCostUnitCost) || !openingCostReason.trim()) {
       onError("Choose an uncosted stock balance and enter a valid positive unit cost and reason.");
       return;
     }
@@ -2401,7 +2406,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
     if (!initialVariant.size || !initialVariant.color.trim()) { onError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { onError("Opening stock must be a whole number of 0 or more."); return; }
-    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^\\d+(\\.\\d{1,4})?$/.test(initialVariant.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize the opening-stock receipt."); return; }
+    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(initialVariant.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize the opening-stock receipt."); return; }
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
@@ -2444,7 +2449,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!selectedProductId) { onError("Choose an existing product before creating a variant."); return; }
     if (!variantForm.size || !variantForm.color.trim()) { onError("Choose a size and enter a colour."); return; }
     if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { onError("Variant stock must be a whole number of 0 or more."); return; }
-    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !variantForm.unitCost || Number(variantForm.unitCost) <= 0 || !/^\\d+(\\.\\d{1,4})?$/.test(variantForm.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize this variant receipt."); return; }
+    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !variantForm.unitCost || Number(variantForm.unitCost) <= 0 || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(variantForm.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize this variant receipt."); return; }
     const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
     const sku = "NMK-" + selectedProductId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
     const variantName = variantForm.size + " / " + variantForm.color.trim();
@@ -2482,6 +2487,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       onError("Stock quantity must be a positive whole number."); return;
     }
     if (!receiptPayload.current && !reason.trim()) { onError("A stock receipt reason is required."); return; }
+    const rawReceiptUnitCost = String(receiptUnitCost ?? "").trim();
+    if (!receiptPayload.current && (!/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(rawReceiptUnitCost)
+      || !Number.isFinite(Number(rawReceiptUnitCost)) || Number(rawReceiptUnitCost) <= 0)) {
+      onError("Enter a positive purchase unit cost with no more than four decimal places.");
+      return;
+    }
 
     if (!receiptPayload.current) {
       receiptPayload.current = {
@@ -2880,14 +2891,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           ) : (
             <>
               <div className="pos-stock-count-summary">
-                <span>Session #{stockCount.id} · {stockCount.status.replaceAll("_", " ")}</span>
-                <strong>{stockCount.countedLineCount} / {stockCount.lineCount} counted · {stockCount.varianceLineCount} variances</strong>
+                <span>Session #{stockCount.id} · {String(stockCount.status || "IN_PROGRESS").replaceAll("_", " ")}</span>
+                <strong>{Number(stockCount.countedLineCount || 0)} / {Number(stockCount.lineCount || 0)} counted · {Number(stockCount.varianceLineCount || 0)} variances</strong>
               </div>
               {stockCount.status === "POSTED" && <p className="pos-retry-note">Posted by {stockCount.postedByUsername || "—"} · {stockCount.postedAt ? new Date(stockCount.postedAt).toLocaleString("en-IN") : "time unavailable"}</p>}
               {stockCount.status === "CANCELLED" && <p className="pos-retry-note">Cancelled by {stockCount.cancelledByUsername || "—"} · {stockCount.cancelledAt ? new Date(stockCount.cancelledAt).toLocaleString("en-IN") : "time unavailable"}</p>}
               <div className="pos-stock-count-table">
                 <table><thead><tr><th>Product / SKU</th><th>Expected</th><th>Counted</th><th>Variance</th><th></th></tr></thead>
-                  <tbody>{stockCount.lines.map((line) => <tr key={line.id}>
+                  <tbody>{(stockCount.lines || []).map((line) => <tr key={line.id}>
                     <td><strong>{line.productName}</strong><small>{line.variantName} · {line.sku}</small></td>
                     <td>{line.snapshotOnHand}</td>
                     <td>{stockCount.status === "COUNTING"
@@ -3054,7 +3065,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills have been recorded.</span></div>
                   : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
                   : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || String(bill.billType || "SUPPLIER BILL").replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
@@ -4138,7 +4149,7 @@ export default function PosTerminal() {
         return;
       }
       const rawUnitCost = String(initialVariant.unitCost ?? "").trim();
-      if (!rawUnitCost || !/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
+      if (!rawUnitCost || !/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
         setError("Enter a positive purchase unit cost with no more than four decimal places.");
         return;
       }
@@ -5852,9 +5863,11 @@ export default function PosTerminal() {
                     <article><span>Online store sales</span><strong>{costingReport ? money(costingReport.onlineSales) : "—"}</strong></article>
                     <article><span>Net cost of goods sold</span><strong>{costingReport ? money(costingReport.netCostOfGoodsSold) : "—"}</strong></article>
                     <article><span>Gross profit</span><strong>{costingReport?.profitabilityComplete ? money(costingReport.grossProfit) : "Incomplete"}</strong></article>
-                    <article><span>Inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
+                    <article><span>Current inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
                   </div>
                   <p className="pos-report-note">UPI/card refund amounts are recorded references, not provider-confirmed settlements. Refunds are grouped by the date processed; full-sale reversals include completed voids only; ordinary customer returns are included in refunds but not full-sale reversals. Exchange credit is reported separately and is not a cash or payment-provider refund.</p>
+                  <p className="pos-report-note">Current inventory value is based on the live on-hand balance and weighted-average cost when this report is run. It is not a historical stock valuation as of the selected end date.</p>
+                  <p className="pos-report-note">Gross profit is sales after returns minus net cost of goods sold. It does not deduct operating expenses such as rent, salaries, utilities or payment fees.</p>
                   {costingReport && (!costingReport.profitabilityComplete || !costingReport.inventoryValuationComplete) && <p className="pos-retry-note" role="status">
                     Costing is incomplete. Uncosted stock variants: {costingReport.uncostedVariants}; sale lines without a cost snapshot: {costingReport.uncostedSaleLines}; restocked return lines without a cost snapshot: {costingReport.uncostedRestockLines}. Opening costs must be reconciled before these totals can be treated as complete.
                   </p>}
