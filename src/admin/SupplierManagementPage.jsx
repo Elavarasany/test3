@@ -77,7 +77,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [newProductSaving, setNewProductSaving] = useState(false);
   const [newProductError, setNewProductError] = useState("");
   const [newProduct, setNewProduct] = useState({
-    category: "", gender: "", description: "", price: "", imageUrl: "",
+    category: "", gender: "", description: "", price: "",
     specifications: {}, size: "", color: ""
   });
 
@@ -436,7 +436,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     const body = {
       name: productName, category: newProduct.category, gender: newProduct.gender,
       description: newProduct.description.trim() || null, price: Number(newProduct.price),
-      imageUrl: newProduct.imageUrl.trim() || null, stockQuantity: 0,
+      stockQuantity: 0,
       specifications, active: true, websiteVisible: true
     };
     setNewProductSaving(true);
@@ -645,7 +645,6 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                 <label>Selling price (₹)<input type="number" min="0" step="0.01" value={newProduct.price} onChange={(event) => setNewProduct((current) => ({ ...current, price: event.target.value }))} required /></label>
                 <label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                 <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label>
-                <label>Product image URL<input type="url" value={newProduct.imageUrl} onChange={(event) => setNewProduct((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://..." /></label>
                 <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} maxLength={1000} /></label>
               </div>
               <div className="supplier-new-product-stock-note"><AlertCircle size={16} /> Opening stock is forced to zero. The receipt confirmation is the only action that adds accepted stock.</div>
