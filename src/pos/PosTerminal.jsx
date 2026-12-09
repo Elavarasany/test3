@@ -3843,6 +3843,20 @@ export default function PosTerminal() {
       cartToastTimer.current = null;
     };
   }, [cartToast]);
+
+  // Global POS notices must never remain trapped in the scrolling page or behind
+  // the Current Bill zoom layer. Transient notices dismiss automatically.
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!error) return undefined;
+    const timer = window.setTimeout(() => setError(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
   const [receipt, setReceipt] = useState(null);
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
@@ -5442,9 +5456,6 @@ export default function PosTerminal() {
       <div className="pos-page">
 
 
-        {error && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>{error}</span><button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={16} /></button></div>}
-        {notice && <div className="pos-alert success" role="status"><CheckCircle2 size={18} /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={16} /></button></div>}
-
         {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
 
         {openShiftConfirmOpen && (
@@ -6255,6 +6266,25 @@ export default function PosTerminal() {
             <div className="pos-modal-actions"><button type="button" className="pos-button primary" onClick={() => setProductDetailsTarget(null)}>Close</button></div>
           </section>
         </div>
+      )}
+      {(error || notice) && createPortal(
+        <div className="pos-global-notifications" aria-label="POS notifications">
+          {error && (
+            <div className="pos-global-notification error" role="alert" aria-live="assertive">
+              <AlertCircle size={19} />
+              <span>{error}</span>
+              <button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={17} /></button>
+            </div>
+          )}
+          {notice && (
+            <div className="pos-global-notification success" role="status" aria-live="polite">
+              <CheckCircle2 size={19} />
+              <span>{notice}</span>
+              <button type="button" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={17} /></button>
+            </div>
+          )}
+        </div>,
+        document.body
       )}
       {cartToast && createPortal(
         <div className="pos-cart-toast" role="status" aria-live="polite">
