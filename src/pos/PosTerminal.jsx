@@ -1377,6 +1377,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [procurementSaving, setProcurementSaving] = useState(false);
   const [supplierName, setSupplierName] = useState("");
   const [supplierDirectorySearch, setSupplierDirectorySearch] = useState("");
+  const [supplierDirectoryTab, setSupplierDirectoryTab] = useState("registered");
   const [supplierDetailsTarget, setSupplierDetailsTarget] = useState(null);
   const [supplierContact, setSupplierContact] = useState("");
   const [supplierPhone, setSupplierPhone] = useState("");
@@ -1391,6 +1392,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierNotes, setSupplierNotes] = useState("");
   const [supplierEditId, setSupplierEditId] = useState(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
+  const [supplierPayablesTab, setSupplierPayablesTab] = useState("bills");
   const [supplierBills, setSupplierBills] = useState([]);
   const [supplierBillFilter, setSupplierBillFilter] = useState("ALL");
   const [supplierBillItemsTarget, setSupplierBillItemsTarget] = useState(null);
@@ -1806,6 +1808,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         body: JSON.stringify(supplierPayload),
       });
       setSupplierEditId(null);
+      setSupplierDirectoryTab("registered");
       setSupplierName(""); setSupplierContact(""); setSupplierPhone(""); setSupplierEmail(""); setSupplierAddress(""); setSupplierGstin(""); setSupplierPaymentTerms(""); setSupplierBankName(""); setSupplierBankAccountName(""); setSupplierBankAccountNumber(""); setSupplierBankIfsc(""); setSupplierNotes("");
       await loadProcurement();
       setSelectedSupplierId(String(created.id));
@@ -3058,8 +3061,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier Directory</h3><p>Register suppliers and search or inspect their saved contact, tax and bank details.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           </div>
+          <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier directory sections">
+            <button type="button" role="tab" aria-selected={supplierDirectoryTab === "register"} className={supplierDirectoryTab === "register" ? "active" : ""} onClick={() => { setSupplierDirectoryTab("register"); setSupplierDetailsTarget(null); }}>Register Supplier</button>
+            <button type="button" role="tab" aria-selected={supplierDirectoryTab === "registered"} className={supplierDirectoryTab === "registered" ? "active" : ""} onClick={() => setSupplierDirectoryTab("registered")}>Registered Suppliers <span>{suppliers.length}</span></button>
+          </div>
           <div className="pos-procurement-grid">
-          <form className="pos-procurement-form" onSubmit={createSupplier}>
+          <form className="pos-procurement-form" style={{ display: supplierDirectoryTab === "register" ? undefined : "none" }} onSubmit={createSupplier}>
             <h4>Suppliers · {supplierEditId ? "Edit supplier" : "Register supplier"}</h4>
             <label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} required placeholder="Supplier business name" /></label>
             <div className="pos-inventory-fields">
@@ -3077,7 +3084,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </div>
             <button type="submit" className="pos-button secondary" disabled={procurementSaving}>{procurementSaving ? "Saving…" : supplierEditId ? "Update supplier" : "Save supplier"}</button>
           </form>
-          <section className="pos-supplier-bills">
+          <section className="pos-supplier-bills" style={{ display: supplierDirectoryTab === "registered" ? undefined : "none" }}>
             <h4>Registered suppliers</h4>
             <label className="pos-supplier-directory-search">Search suppliers<input value={supplierDirectorySearch} onChange={(event) => setSupplierDirectorySearch(event.target.value)} placeholder="Search name, contact, phone, email or GSTIN" /></label>
             {suppliers.length === 0 ? <p>No suppliers registered yet.</p> : visibleSuppliers.length === 0 ? <p>No suppliers match this search.</p> : visibleSuppliers.map((supplier) => <article className="pos-supplier-bill-card" key={supplier.id}>
@@ -3085,6 +3092,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <div className="pos-procurement-form-actions">
                 <button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(supplier)}>View details</button>
                 <button type="button" className="pos-button secondary compact" onClick={() => {
+                  setSupplierDirectoryTab("register"); setSupplierDetailsTarget(null);
                   setSupplierEditId(supplier.id); setSupplierName(supplier.name || ""); setSupplierContact(supplier.contactName || "");
                   setSupplierPhone(supplier.phone || ""); setSupplierEmail(supplier.email || ""); setSupplierAddress(supplier.address || "");
                   setSupplierGstin(supplier.gstin || ""); setSupplierPaymentTerms(supplier.paymentTerms || "");
@@ -3092,6 +3100,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   setSupplierBankAccountNumber(supplier.bankAccountNumber || ""); setSupplierBankIfsc(supplier.bankIfsc || "");
                   setSupplierNotes(supplier.notes || "");
                 }}>Edit</button>
+                {staffRole === "ADMIN" && <button type="button" className="pos-button secondary compact" onClick={() => { setSelectedSupplierId(String(supplier.id)); setSupplierPayablesTab("bills"); setActiveInventorySection("supplier-accounts-payable"); }}>View bills</button>}
                 <button type="button" className="pos-button secondary compact" onClick={async () => {
                   try { await apiRequest("/admin/procurement/suppliers/" + supplier.id + "/active", { method: "PATCH", body: JSON.stringify({ active: !supplier.active }) }); await loadProcurement(); }
                   catch (err) { onError(err.message); }
@@ -3100,7 +3109,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </article>)}
           </section>
           </div>
-          {supplierDetailsTarget && <section className="pos-supplier-bills pos-supplier-details-panel">
+          {supplierDirectoryTab === "registered" && supplierDetailsTarget && <section className="pos-supplier-bills pos-supplier-details-panel">
             <div className="pos-panel-heading"><div><h4>{supplierDetailsTarget.name}</h4><p>Registered supplier details</p></div><button type="button" className="pos-button secondary compact" onClick={() => setSupplierDetailsTarget(null)}>Close</button></div>
             <div className="pos-inventory-fields">
               <div><small>Contact person</small><strong>{supplierDetailsTarget.contactName || "—"}</strong></div>
@@ -3138,8 +3147,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           <div className="pos-panel-heading"><div><h4>Supplier Accounts Payable</h4><p>Record non-stock supplier expenses, settle bills created from accepted stock receipts, and track outstanding balances.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); loadSupplierPayablesAging(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
+          <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier accounts payable sections">
+            <button type="button" role="tab" aria-selected={supplierPayablesTab === "add"} className={supplierPayablesTab === "add" ? "active" : ""} onClick={() => setSupplierPayablesTab("add")}>Add Payable</button>
+            <button type="button" role="tab" aria-selected={supplierPayablesTab === "bills"} className={supplierPayablesTab === "bills" ? "active" : ""} onClick={() => setSupplierPayablesTab("bills")}>Supplier Bills <span>{supplierBills.length}</span></button>
+          </div>
           <div className="pos-supplier-accounting-grid">
-            <form className="pos-procurement-form" onSubmit={submitSupplierBill}>
+            <form className="pos-procurement-form" style={{ display: supplierPayablesTab === "add" ? undefined : "none" }} onSubmit={submitSupplierBill}>
               <h5>Other supplier bill · Add payable</h5>
               <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={Boolean(supplierBillPayload)} required>
                 <option value="">Choose supplier</option>
@@ -3157,7 +3170,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </button>
               {supplierBillPayload && <p className="pos-retry-note">Pending retry: {supplierBillPayload.invoiceNumber} · {money(supplierBillPayload.amount)}. Retry the exact same details; editing is locked to prevent duplicate invoices.</p>}
             </form>
-            <div className="pos-supplier-bills">
+            <div className="pos-supplier-bills" style={{ display: supplierPayablesTab === "bills" ? undefined : "none" }}>
               <h5>Supplier bills · {suppliers.find((supplier) => String(supplier.id) === String(selectedSupplierId))?.name || "Select a supplier"}</h5>
               {supplierPayablesAgingLoading ? <p>Calculating AP aging…</p> : supplierPayablesAging && <div className="pos-supplier-aging-summary">
                 <article><span>Total outstanding</span><strong>{money(supplierPayablesAging.totalOutstanding)}</strong><small>{supplierPayablesAging.openBillCount} open bills</small></article>
