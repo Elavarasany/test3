@@ -6760,3 +6760,134 @@
     border-radius: 10px !important;
   }
 }
+
+
+/* Supplier profile: full-viewport detail dialog */
+.pos-supplier-details-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(12, 18, 28, .58);
+  -webkit-backdrop-filter: blur(9px) saturate(.82);
+  backdrop-filter: blur(9px) saturate(.82);
+}
+.pos-supplier-details-modal {
+  width: min(1120px, 100%);
+  max-height: min(900px, calc(100dvh - 44px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--pos-text, #172033);
+  background: var(--pos-surface, #fff);
+  border: 1px solid rgba(148, 163, 184, .32);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .32);
+}
+.pos-supplier-details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--pos-border, #e2e8f0);
+}
+.pos-supplier-details-header > div > span {
+  color: var(--pos-muted, #64748b);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.pos-supplier-details-header h2 { margin: 4px 0; font-size: 21px; }
+.pos-supplier-details-header p { margin: 0; color: var(--pos-muted, #64748b); font-size: 12px; }
+.pos-supplier-details-body { padding: 22px 24px; overflow: auto; }
+.pos-supplier-details-body h3 { margin: 0 0 12px; font-size: 15px; }
+.pos-supplier-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.pos-supplier-details-grid > div {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--pos-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--pos-panel, #f8fafc);
+}
+.pos-supplier-details-grid small, .pos-supplier-details-grid strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.pos-supplier-details-grid small { margin-bottom: 4px; color: var(--pos-muted, #64748b); font-size: 11px; }
+.pos-supplier-details-grid strong { font-size: 12px; font-weight: 650; }
+.pos-supplier-details-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.pos-supplier-details-history-heading h3 { margin: 0 0 3px; }
+.pos-supplier-details-history-heading p { margin: 0; color: var(--pos-muted, #64748b); font-size: 12px; }
+.pos-supplier-details-history-heading > span {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--pos-panel, #f1f5f9);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pos-supplier-details-bill {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--pos-border, #e2e8f0);
+  border-radius: 12px;
+}
+.pos-supplier-details-bill-top, .pos-supplier-details-bill-totals,
+.pos-supplier-details-payments > div, .pos-supplier-details-supply > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pos-supplier-details-bill-top > div { display: grid; gap: 4px; }
+.pos-supplier-details-bill-top small, .pos-supplier-details-payments small,
+.pos-supplier-details-no-payments { color: var(--pos-muted, #64748b); font-size: 11px; }
+.pos-supplier-details-bill-totals {
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pos-border, #e2e8f0);
+  font-size: 12px;
+}
+.pos-supplier-details-bill-totals b { color: var(--pos-accent, #2563eb); }
+.pos-supplier-details-payments, .pos-supplier-details-supply {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: 9px;
+  background: var(--pos-panel, #f8fafc);
+  font-size: 12px;
+}
+.pos-supplier-details-payments > div, .pos-supplier-details-supply > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+}
+.pos-supplier-details-payments small { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .pos-supplier-details-backdrop { padding: 10px; }
+  .pos-supplier-details-modal { max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .pos-supplier-details-header { padding: 15px; align-items: flex-start; }
+  .pos-supplier-details-header h2 { font-size: 18px; }
+  .pos-supplier-details-body { padding: 15px; }
+  .pos-supplier-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pos-supplier-details-bill { padding: 11px; }
+  .pos-supplier-details-bill-totals { gap: 8px 14px; }
+}
+@media (max-width: 380px) {
+  .pos-supplier-details-grid { grid-template-columns: 1fr; }
+}
