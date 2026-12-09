@@ -3736,6 +3736,7 @@ export default function PosTerminal() {
   const [selectedVariants, setSelectedVariants] = useState({});
   const [cart, setCart] = useState([]);
   const [billExpanded, setBillExpanded] = useState(false);
+  const [lastCompletedSale, setLastCompletedSale] = useState(null);
   useEffect(() => {
     if (!billExpanded) return undefined;
     const closeOnEscape = (event) => { if (event.key === "Escape") setBillExpanded(false); };
