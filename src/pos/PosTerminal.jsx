@@ -1398,6 +1398,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierPayablesTab, setSupplierPayablesTab] = useState("bills");
   const [supplierBills, setSupplierBills] = useState([]);
   const [supplierBillFilter, setSupplierBillFilter] = useState("ALL");
+  const [supplierBillSupplierFilter, setSupplierBillSupplierFilter] = useState("ALL");
   const [supplierBillItemsTarget, setSupplierBillItemsTarget] = useState(null);
   const [supplierBillItems, setSupplierBillItems] = useState([]);
   const [supplierBillItemsLoading, setSupplierBillItemsLoading] = useState(false);
@@ -1525,7 +1526,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       }
       setSupplierBills(rows);
       const pendingCreditNote = pendingSupplierCreditNoteRecord.current;
-      if (pendingCreditNote?.billId && String(pendingCreditNote.supplierId) === String(selectedSupplierId)) {
+      if (pendingCreditNote?.billId) {
         const target = rows.find((bill) => Number(bill.id) === Number(pendingCreditNote.billId));
         if (target) {
           setSupplierCreditNoteTarget(target);
@@ -1539,7 +1540,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         }
       }
       const pendingPayment = pendingSupplierPaymentRecord.current;
-      if (pendingPayment?.billId && String(pendingPayment.supplierId) === String(selectedSupplierId)) {
+      if (pendingPayment?.billId) {
         const target = rows.find((bill) => Number(bill.id) === Number(pendingPayment.billId));
         if (target) {
           setSupplierPaymentTarget(target);
@@ -2592,10 +2593,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   }, []);
   useEffect(() => {
-    if (selectedSupplierId && staffRole === "ADMIN") {
-      loadSupplierBills();
-    }
-  }, [selectedSupplierId, staffRole, loadSupplierBills, loadSupplierPayablesAging]);
+    if (staffRole === "ADMIN") loadSupplierBills();
+  }, [staffRole, loadSupplierBills]);
   useEffect(() => {
     if (!purchaseOrderPayload) return;
     setSelectedSupplierId(String(purchaseOrderPayload.supplierId));
@@ -2998,6 +2997,9 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const filteredSupplierBills = supplierBills.filter((bill) => {
     const outstanding = Number(bill.outstandingAmount || 0);
     const settled = Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0);
+    const matchesSupplier = supplierBillSupplierFilter === "ALL" ||
+      String(bill.supplierId) === String(supplierBillSupplierFilter);
+    if (!matchesSupplier) return false;
     if (supplierBillFilter === "FINISHED") return outstanding <= 0;
     if (supplierBillFilter === "PENDING") return outstanding > 0 && settled <= 0;
     if (supplierBillFilter === "NON_FINISHED") return outstanding > 0;
@@ -3235,10 +3237,19 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               {supplierBillPayload && <p className="pos-retry-note">Pending retry: {supplierBillPayload.invoiceNumber} · {money(supplierBillPayload.amount)}. Retry the exact same details; editing is locked to prevent duplicate invoices.</p>}
             </form>
             <div className="pos-supplier-bills" style={{ display: supplierPayablesTab === "bills" ? undefined : "none" }}>
-              <h5>Supplier bills · {suppliers.find((supplier) => String(supplier.id) === String(selectedSupplierId))?.name || "Select a supplier"}</h5>
+              <div className="pos-supplier-bills-heading">
+                <div><h5>Supplier Bills</h5><p>All suppliers · Filter by supplier or settlement status</p></div>
+                <span>{filteredSupplierBills.length} shown</span>
+              </div>
 
               <div className="pos-report-filters pos-supplier-bill-filter-control">
-                <label htmlFor="supplier-bill-status-filter">Filter bills
+                <label htmlFor="supplier-bill-supplier-filter">Supplier
+                  <select id="supplier-bill-supplier-filter" value={supplierBillSupplierFilter} onChange={(event) => setSupplierBillSupplierFilter(event.target.value)}>
+                    <option value="ALL">All suppliers</option>
+                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                  </select>
+                </label>
+                <label htmlFor="supplier-bill-status-filter">Status
                   <select id="supplier-bill-status-filter" value={supplierBillFilter} onChange={(event) => setSupplierBillFilter(event.target.value)}>
                     <option value="ALL">All bills</option>
                     <option value="PENDING">Pending</option>
@@ -3246,7 +3257,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                     <option value="FINISHED">Finished</option>
                   </select>
                 </label>
-                <span>{filteredSupplierBills.length} of {supplierBills.length} bills</span>
+                <span>{filteredSupplierBills.length} / {supplierBills.length} bills</span>
               </div>
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills have been recorded.</span></div>
@@ -3265,33 +3276,24 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       </>}
                     </div>
                   </article>)}
-              {supplierBillItemsTarget && <div className="pos-supplier-payment-history">
-                <div className="pos-panel-heading"><h5>Accepted products · {supplierBillItemsTarget.invoiceNumber}</h5><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierBillItemsTarget(null); setSupplierBillItems([]); }}>Close</button></div>
-                {supplierBillItemsLoading ? <p>Loading accepted products…</p> : !supplierBillItems.length ? <p>No accepted product lines were recorded for this bill.</p> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product / SKU</th><th>Accepted qty</th><th>Unit cost</th><th>Line amount</th></tr></thead><tbody>{supplierBillItems.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.acceptedQuantity}</td><td>{money(item.unitCost)}</td><td>{money(item.lineAmount)}</td></tr>)}</tbody></table></div>}
-              </div>}
-              {supplierPaymentHistoryBillId && <div className="pos-supplier-payment-history">
-                <h5>Payment history · Bill #{supplierPaymentHistoryBillId}</h5>
-                {supplierPaymentHistoryLoading ? <p>Loading payments…</p> : !supplierPaymentHistory.length
-                  ? <p>No confirmed payments recorded.</p>
-                  : <div className="pos-history-table-wrap"><table className="pos-history-table">
-                    <thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Reference</th><th>Recorded by</th></tr></thead>
-                    <tbody>{supplierPaymentHistory.map((payment) => <tr key={payment.id}>
-                      <td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN") : "—"}</td>
-                      <td>{payment.paymentMethod}</td><td>{money(payment.amount)}</td><td>{payment.reference || (payment.shiftId ? `Cash shift #${payment.shiftId}` : "—")}</td><td>{payment.createdByUsername}</td>
-                    </tr>)}</tbody>
-                  </table></div>}
-              </div>}
-              {supplierCreditNotesBillId && <div className="pos-supplier-payment-history">
-                <h5>Credit notes · Bill #{supplierCreditNotesBillId}</h5>
-                {supplierCreditNotesLoading ? <p>Loading credit notes…</p> : !supplierCreditNotes.length
-                  ? <p>No credit notes recorded.</p>
-                  : <div className="pos-history-table-wrap"><table className="pos-history-table">
-                    <thead><tr><th>Date</th><th>Credit note</th><th>Amount</th><th>Reason</th><th>Supplier return</th></tr></thead>
-                    <tbody>{supplierCreditNotes.map((note) => <tr key={note.id}>
-                      <td>{note.issueDate}</td><td>{note.creditNoteNumber}</td><td>{money(note.amount)}</td><td>{note.reason}</td><td>{note.supplierReturnNumber || "—"}</td>
-                    </tr>)}</tbody>
-                  </table></div>}
-              </div>}
+              {supplierBillItemsTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSupplierBillItemsTarget(null); setSupplierBillItems([]); } }}>
+                <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-accepted-products-title">
+                  <header><div><span>SUPPLIER BILL</span><h3 id="supplier-accepted-products-title">Accepted products</h3><p>{supplierBillItemsTarget.supplierName || "Supplier"} · {supplierBillItemsTarget.invoiceNumber}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierBillItemsTarget(null); setSupplierBillItems([]); }}>Close</button></header>
+                  <div className="pos-supplier-action-body">{supplierBillItemsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading accepted products…</div> : !supplierBillItems.length ? <div className="pos-empty-state"><Package/>No accepted product lines were recorded for this bill.</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product / SKU</th><th>Accepted qty</th><th>Unit cost</th><th>Line amount</th></tr></thead><tbody>{supplierBillItems.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.variantName} · {item.sku}</small></td><td>{item.acceptedQuantity}</td><td>{money(item.unitCost)}</td><td>{money(item.lineAmount)}</td></tr>)}</tbody></table></div>}</div>
+                </section>
+              </div>, document.body)}
+              {supplierPaymentHistoryBillId && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSupplierPaymentHistoryBillId(null); setSupplierPaymentHistory([]); } }}>
+                <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-payment-history-title">
+                  <header><div><span>SUPPLIER BILL #{supplierPaymentHistoryBillId}</span><h3 id="supplier-payment-history-title">Payment history</h3><p>Confirmed payments recorded against this bill</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierPaymentHistoryBillId(null); setSupplierPaymentHistory([]); }}>Close</button></header>
+                  <div className="pos-supplier-action-body">{supplierPaymentHistoryLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading payments…</div> : !supplierPaymentHistory.length ? <div className="pos-empty-state"><FileText/>No confirmed payments recorded.</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Reference</th><th>Recorded by</th></tr></thead><tbody>{supplierPaymentHistory.map((payment) => <tr key={payment.id}><td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN") : "—"}</td><td>{payment.paymentMethod}</td><td>{money(payment.amount)}</td><td>{payment.reference || (payment.shiftId ? `Cash shift #${payment.shiftId}` : "—")}</td><td>{payment.createdByUsername}</td></tr>)}</tbody></table></div>}</div>
+                </section>
+              </div>, document.body)}
+              {supplierCreditNotesBillId && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSupplierCreditNotesBillId(null); setSupplierCreditNotes([]); } }}>
+                <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-credit-notes-title">
+                  <header><div><span>SUPPLIER BILL #{supplierCreditNotesBillId}</span><h3 id="supplier-credit-notes-title">Credit notes</h3><p>Credits recorded against this supplier bill</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierCreditNotesBillId(null); setSupplierCreditNotes([]); }}>Close</button></header>
+                  <div className="pos-supplier-action-body">{supplierCreditNotesLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading credit notes…</div> : !supplierCreditNotes.length ? <div className="pos-empty-state"><FileText/>No credit notes recorded.</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Credit note</th><th>Amount</th><th>Reason</th><th>Supplier return</th></tr></thead><tbody>{supplierCreditNotes.map((note) => <tr key={note.id}><td>{note.issueDate}</td><td>{note.creditNoteNumber}</td><td>{money(note.amount)}</td><td>{note.reason}</td><td>{note.supplierReturnNumber || "—"}</td></tr>)}</tbody></table></div>}</div>
+                </section>
+              </div>, document.body)}
             </div>
           </div>
           {supplierCreditNoteTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !supplierCreditNoteSaving) { setSupplierCreditNoteTarget(null); setSupplierCreditNotePayload(null); } }}>
