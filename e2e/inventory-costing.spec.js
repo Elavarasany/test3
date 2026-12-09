@@ -9,6 +9,9 @@ async function openPos(page) {
   await page.goto("/admin/select-store");
   await page.getByRole("button", { name: /offline store/i }).click();
   await expect(page).toHaveURL(/\/admin\/pos$/);
+  await page.evaluate(() => sessionStorage.setItem("adminRole", "ADMIN"));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
 }
 
 async function mockPosApi(page) {
