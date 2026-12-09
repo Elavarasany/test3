@@ -2045,7 +2045,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
     const selected = uncostedOpeningBalances.find((balance) => String(balance.variantId) === String(openingCostVariantId));
     if (!selected || !locationId || !openingCostUnitCost || Number(openingCostUnitCost) <= 0
-      || !/^[0-9]{1,10}(?:\\.[0-9]{1,4})?$/.test(openingCostUnitCost) || !openingCostReason.trim()) {
+      || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(openingCostUnitCost) || !openingCostReason.trim()) {
       onError("Choose an uncosted stock balance and enter a valid positive unit cost and reason.");
       return;
     }
@@ -2401,7 +2401,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
     if (!initialVariant.size || !initialVariant.color.trim()) { onError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { onError("Opening stock must be a whole number of 0 or more."); return; }
-    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^[0-9]{1,10}(?:\\.[0-9]{1,4})?$/.test(initialVariant.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize the opening-stock receipt."); return; }
+    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(initialVariant.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize the opening-stock receipt."); return; }
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
