@@ -13,6 +13,7 @@ import "./PosTerminal.visual.css";
 import { API_BASE_URL } from "../config/api";
 import { apiRequest } from "./api";
 import { WebhookReviewPanel, StalePaymentCreationReviewPanel } from "./components/PaymentOperationsPanels";
+import ProductImage from "./components/ProductImage";
 import ProcurementHistory from "./components/ProcurementHistory";
 import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "./productCatalogConfig";
 import SupplierManagementPage from "../admin/SupplierManagementPage";
@@ -672,11 +673,6 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
   );
 }
 
-function ProductImage({ src, name }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <div className="pos-product-placeholder"><Package size={28} /></div>;
-  return <img src={src} alt={name} onError={() => setFailed(true)} loading="lazy" />;
-}
 
 async function captureReceiptAsPng(element) {
   if (!element) throw new Error("Invoice preview is not ready.");
