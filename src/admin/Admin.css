@@ -6753,3 +6753,87 @@
     padding: 11px 14px 13px !important;
   }
 }
+
+
+/* Store-selection logout confirmation */
+.admin-logout-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 22, 38, .56);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+.admin-logout-confirm-dialog {
+  width: min(100%, 420px);
+  padding: 30px;
+  border: 1px solid #e5eaf1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(4, 15, 30, .28);
+  text-align: center;
+  animation: adminLogoutConfirmIn .16s ease-out;
+}
+.admin-logout-confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #fff1ed;
+  color: #c24132;
+}
+.admin-logout-confirm-dialog h2 {
+  margin: 0;
+  color: #172d46;
+  font-size: 20px;
+  font-weight: 800;
+}
+.admin-logout-confirm-dialog p {
+  margin: 9px 0 24px;
+  color: #68778a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.admin-logout-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.admin-logout-confirm-actions button {
+  min-width: 125px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.admin-logout-cancel {
+  border: 1px solid #d8e0e9;
+  background: #fff;
+  color: #34465c;
+}
+.admin-logout-cancel:hover { background: #f5f7fa; }
+.admin-logout-yes {
+  border: 1px solid #b9382c;
+  background: #c24132;
+  color: #fff;
+}
+.admin-logout-yes:hover { background: #a93227; }
+@keyframes adminLogoutConfirmIn {
+  from { opacity: 0; transform: translateY(7px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 420px) {
+  .admin-logout-confirm-dialog { padding: 24px 18px; }
+  .admin-logout-confirm-actions { flex-direction: column-reverse; }
+  .admin-logout-confirm-actions button { width: 100%; }
+}
