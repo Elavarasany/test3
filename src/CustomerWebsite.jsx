@@ -1,4 +1,4 @@
-import { Component, useState, useEffect, useMemo, useCallback, useRef, useId, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, useId, lazy, Suspense } from "react";
 import {
   Search,
   UserRound,
@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 import { API_BASE_URL } from "./config/api";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Face analysis is heavy and only used on demand, so load it lazily.
 const FaceAnalysis = lazy(() => import("./FaceAnalysis"));
@@ -624,26 +625,6 @@ function Modal({ title, onClose, closable = true, className = "", children }) {
       </div>
     </div>
   );
-}
-
-// Shows a friendly message if a lazily loaded panel fails, instead of breaking the whole page
-class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { failed: false };
-  }
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error) {
-    console.error("Panel failed to load:", error);
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
 }
 
 // Swaps to a backup picture when an image link is broken, instead of showing a broken icon
