@@ -4138,7 +4138,7 @@ export default function PosTerminal() {
         return;
       }
       const rawUnitCost = String(initialVariant.unitCost ?? "").trim();
-      if (!rawUnitCost || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
+      if (!rawUnitCost || !/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
         setError("Enter a positive purchase unit cost with no more than four decimal places.");
         return;
       }
