@@ -19,6 +19,8 @@ async function mockPosApi(page) {
   const state = {
     costInitialized: false,
     openingCostRequests: [],
+    createdVariantRequests: [],
+    receiptRequests: [],
   };
 
   await page.route("**/api/**", async (route) => {
@@ -44,8 +46,25 @@ async function mockPosApi(page) {
     if (path === "/admin/pos/shifts/history") {
       return route.fulfill({ json: { content: [], number: 0, totalPages: 0, totalElements: 0 } });
     }
-    if (path === "/admin/products" || path === "/admin/products/archived") {
+    if (path === "/admin/products/archived") {
       return route.fulfill({ json: { content: [], items: [], number: 0, totalPages: 0, totalElements: 0 } });
+    }
+    if (path === "/admin/products") {
+      return route.fulfill({ json: {
+        content: [{ id: 11, name: "Demo Frame", category: "Eyeglasses", gender: "Unisex", price: 100, active: true, specifications: { brand: "Demo" } }],
+        number: 0, totalPages: 1, totalElements: 1,
+      } });
+    }
+    if (path === "/admin/products/11/variants" && request.method() === "GET") {
+      return route.fulfill({ json: [] });
+    }
+    if (path === "/admin/products/11/variants" && request.method() === "POST") {
+      state.createdVariantRequests.push(request.postDataJSON());
+      return route.fulfill({ json: { id: 22, sku: "DEMO-MED-BLUE", variantName: "Medium / Blue", active: true } });
+    }
+    if (path === "/admin/inventory/receive" && request.method() === "POST") {
+      state.receiptRequests.push(request.postDataJSON());
+      return route.fulfill({ json: { locationId: 1, variantId: 22, onHandQuantity: 5, availableQuantity: 5, averageUnitCost: 500, costInitialized: true } });
     }
     if (path === "/admin/inventory/balances") {
       return route.fulfill({
@@ -143,6 +162,32 @@ async function mockPosApi(page) {
 }
 
 test.describe("inventory costing and financial reports", () => {
+  test("variant opening stock accepts a valid whole-rupee unit cost and sends it to the receipt API", async ({ page }) => {
+    const state = await mockPosApi(page);
+    await openPos(page);
+    await page.getByRole("button", { name: "Inventory", exact: true }).click();
+    await page.getByRole("button", { name: "Product Management", exact: true }).click();
+    await page.getByRole("button", { name: "Add Variant", exact: true }).click();
+
+    const modal = page.locator(".pos-procurement-modal").last();
+    await modal.getByLabel("Size").selectOption({ label: "Medium" });
+    await modal.getByLabel("Colour").fill("Blue");
+    await modal.getByLabel("Opening stock").fill("5");
+    await modal.getByLabel("Purchase unit cost (₹)").fill("500");
+    await modal.getByLabel("Staff password to receive opening stock").fill("test-password");
+    await modal.getByRole("button", { name: "Create variant" }).click();
+
+    await expect.poll(() => state.createdVariantRequests.length).toBe(1);
+    await expect.poll(() => state.receiptRequests.length).toBe(1);
+    expect(state.receiptRequests[0]).toMatchObject({
+      locationId: 1,
+      variantId: 22,
+      quantity: 5,
+      unitCost: "500.0000",
+      reason: "Opening stock during variant creation",
+    });
+  });
+
   test("reports show weighted-average COGS, inventory value and gross profit", async ({ page }) => {
     await mockPosApi(page);
     await openPos(page);
