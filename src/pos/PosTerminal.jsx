@@ -3736,6 +3736,7 @@ export default function PosTerminal() {
   const [selectedVariants, setSelectedVariants] = useState({});
   const [cart, setCart] = useState([]);
   const [billExpanded, setBillExpanded] = useState(false);
+  const [lastCompletedSale, setLastCompletedSale] = useState(null);
   useEffect(() => {
     if (!billExpanded) return undefined;
     const closeOnEscape = (event) => { if (event.key === "Escape") setBillExpanded(false); };
@@ -4981,7 +4982,9 @@ export default function PosTerminal() {
       sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
       setPendingPayload(null);
       setRetryPending(false);
+      setLastCompletedSale(sale);
       setReceipt(sale);
+      setBillExpanded(true);
       resetSale();
 
       // The checkout has already committed at this point. A refresh failure must
@@ -5621,6 +5624,14 @@ export default function PosTerminal() {
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
                 <small>{cart.length ? "Review items and collect payment" : "Add products to start this bill"}</small>
               </div>
+              {lastCompletedSale && <section className="pos-last-invoice-card" aria-label="Latest completed invoice">
+                <div className="pos-last-invoice-copy">
+                  <span className="pos-last-invoice-kicker"><CheckCircle2 size={14} /> PAYMENT COMPLETED</span>
+                  <strong>{lastCompletedSale.invoiceNumber || `Invoice #${lastCompletedSale.id}`}</strong>
+                  <small>{lastCompletedSale.customerName || "Customer"} · {money(lastCompletedSale.grandTotal)}</small>
+                </div>
+                <button type="button" className="pos-button secondary compact" onClick={() => setReceipt(lastCompletedSale)}><Receipt size={15} /> View invoice</button>
+              </section>}
               <div className="pos-bill-left-section">
               {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span></div> :
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
@@ -5638,7 +5649,7 @@ export default function PosTerminal() {
               <div className="pos-cart-form">
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span></div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); customerHistoryLookupRef.current += 1; }} onBlur={() => checkExistingCustomerHistory(customerPhone)} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
-                {customerHistoryAvailable && <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={() => { setCustomerDetailsLookupPhone(customerPhone); setActiveTab("customers"); }} disabled={retryPending || customerHistoryLookupLoading}><History size={15}/> View customer purchase & power history</button>}
+                {customerHistoryAvailable && <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={() => openCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading}><History size={15}/> View customer purchase & power history</button>}
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
@@ -6171,7 +6182,7 @@ export default function PosTerminal() {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
-      {activeTab === "checkout" && customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
+      {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
         onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
       {productModalOpen && (
