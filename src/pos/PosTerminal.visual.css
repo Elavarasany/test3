@@ -6718,3 +6718,45 @@
 .pos-app:has(.pos-shift-panel) .pos-customer-history-result.error {
   color: #b45309;
 }
+
+
+/* Customer details must cover the entire application, including the parent sidebar. */
+.pos-customer-details-backdrop {
+  position: fixed !important;
+  z-index: 2147483646 !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  min-width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 20px !important;
+  overflow: auto !important;
+  background: rgba(12, 24, 41, .42) !important;
+  -webkit-backdrop-filter: blur(9px) saturate(.8) !important;
+  backdrop-filter: blur(9px) saturate(.8) !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal {
+  position: relative !important;
+  z-index: 1 !important;
+  width: min(1180px, 100%) !important;
+  max-width: 1180px !important;
+  height: min(880px, calc(100dvh - 40px)) !important;
+  max-height: calc(100dvh - 40px) !important;
+  margin: auto !important;
+  overflow: auto !important;
+}
+@media (max-width: 600px) {
+  .pos-customer-details-backdrop {
+    padding: 8px !important;
+  }
+  .pos-customer-details-backdrop > .pos-customer-details-modal {
+    width: 100% !important;
+    height: calc(100dvh - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    border-radius: 10px !important;
+  }
+}
