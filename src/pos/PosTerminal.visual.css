@@ -6366,3 +6366,199 @@
     min-width: 0 !important;
   }
 }
+
+
+/* Customer Details — compact, readable modal layout. */
+.pos-customer-details-backdrop {
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: 20px !important;
+  overflow-y: auto !important;
+  background: rgba(12, 24, 41, .58) !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal {
+  width: min(1180px, 100%) !important;
+  max-width: 1180px !important;
+  height: min(880px, calc(100dvh - 40px)) !important;
+  max-height: calc(100dvh - 40px) !important;
+  margin: auto !important;
+  border: 1px solid #dce4ed !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 72px rgba(3, 12, 25, .28) !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal > .pos-modal-toolbar {
+  min-height: 0 !important;
+  padding: 15px 22px 12px !important;
+}
+.pos-customer-details-backdrop .pos-modal-toolbar h2 {
+  margin-top: 2px !important;
+  font-size: 20px !important;
+  line-height: 1.2 !important;
+}
+.pos-customer-details-backdrop .pos-modal-toolbar p {
+  margin: 4px 0 0 !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal > .pos-customer-history-summary {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin: 10px 22px 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-summary > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 58px !important;
+  gap: 3px !important;
+  padding: 7px 10px !important;
+  border: 1px solid #e5eaf0 !important;
+  border-radius: 8px !important;
+  background: #f8fafc !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-summary span {
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-summary strong {
+  max-width: 100% !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+  overflow-wrap: anywhere !important;
+}
+.pos-customer-details-backdrop > .pos-customer-details-modal > .pos-alert {
+  margin: 0 22px 8px !important;
+  padding: 8px 10px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-tabs {
+  min-height: 38px !important;
+  margin: 0 22px !important;
+  padding: 3px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-tabs button {
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-content {
+  padding: 2px 22px 14px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-section {
+  margin-top: 8px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-section-heading {
+  align-items: center !important;
+  margin: 3px 0 8px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-section-heading h3 {
+  font-size: 13px !important;
+}
+.pos-customer-details-backdrop .pos-customer-history-section-heading p {
+  margin-top: 2px !important;
+  font-size: 10px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase {
+  margin: 0 0 8px !important;
+  padding: 10px 12px !important;
+  border-radius: 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-heading {
+  gap: 10px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-heading > div {
+  gap: 2px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-heading strong {
+  font-size: 11px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-heading small {
+  font-size: 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-total > strong {
+  font-size: 13px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-items {
+  margin-top: 7px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-item {
+  gap: 10px !important;
+  padding: 8px 0 !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-product strong {
+  font-size: 10px !important;
+}
+.pos-customer-details-backdrop .pos-customer-purchase-product small,
+.pos-customer-details-backdrop .pos-customer-prescription,
+.pos-customer-details-backdrop .pos-customer-prescription-label {
+  font-size: 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-power-grid {
+  gap: 6px !important;
+}
+.pos-customer-details-backdrop .pos-customer-power-grid > div {
+  min-height: 0 !important;
+  padding: 6px 8px !important;
+}
+.pos-customer-details-backdrop .pos-customer-power-grid strong {
+  font-size: 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-power-grid span,
+.pos-customer-details-backdrop .pos-customer-muted {
+  font-size: 9px !important;
+}
+.pos-customer-details-backdrop .pos-customer-details-footer {
+  padding: 9px 22px !important;
+}
+.pos-customer-details-backdrop .pos-customer-details-footer .pos-button {
+  min-height: 32px !important;
+}
+@media (max-width: 760px) {
+  .pos-customer-details-backdrop {
+    padding: 0 !important;
+  }
+  .pos-customer-details-backdrop > .pos-customer-details-modal {
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .pos-customer-details-backdrop > .pos-customer-details-modal > .pos-modal-toolbar {
+    padding: 13px 15px 10px !important;
+  }
+  .pos-customer-details-backdrop > .pos-customer-details-modal > .pos-customer-history-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin: 9px 15px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-history-summary > div {
+    min-height: 52px !important;
+    padding: 6px 8px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-history-tabs {
+    margin: 0 15px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-history-content {
+    padding: 3px 15px 12px !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-details-footer {
+    padding: 9px 15px !important;
+  }
+}
+@media (max-width: 520px) {
+  .pos-customer-details-backdrop .pos-customer-purchase-heading {
+    align-items: flex-start !important;
+    flex-direction: row !important;
+  }
+  .pos-customer-details-backdrop .pos-customer-purchase-item {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+}
