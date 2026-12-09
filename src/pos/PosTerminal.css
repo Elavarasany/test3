@@ -2612,3 +2612,33 @@
   }
   .pos-global-notification { padding: 11px 12px; font-size: 12px; }
 }
+
+
+.pos-webhook-review-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 150px; }
+.pos-webhook-retry-form,
+.pos-webhook-review-history {
+  margin: 16px 0 4px;
+  padding: 16px;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+.pos-webhook-retry-form .pos-panel-heading,
+.pos-webhook-review-history .pos-panel-heading { margin-bottom: 12px; }
+.pos-webhook-retry-form h3,
+.pos-webhook-review-history h3 { margin: 0 0 4px; color: var(--pos-navy); font-size: 14px; }
+.pos-webhook-retry-form .pos-panel-heading p,
+.pos-webhook-review-history .pos-panel-heading p { margin: 0; color: #8792a0; font-size: 10px; }
+.pos-webhook-retry-form label { display: block; margin: 10px 0 6px; color: #344256; font-size: 11px; font-weight: 700; }
+.pos-webhook-retry-form textarea {
+  display: block; width: 100%; min-height: 82px; resize: vertical; box-sizing: border-box;
+  padding: 10px 12px; border: 1px solid #d5dde7; border-radius: 8px; background: #fff;
+  color: #263548; font: inherit; font-size: 12px; line-height: 1.5;
+}
+.pos-webhook-retry-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.pos-webhook-retry-footer small { color: #778397; font-size: 10px; }
+.pos-webhook-review-history .pos-history-table { min-width: 520px; }
+@media (max-width: 720px) {
+  .pos-webhook-retry-footer { align-items: flex-start; flex-direction: column; }
+  .pos-webhook-review-actions { min-width: 130px; }
+}
