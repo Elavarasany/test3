@@ -1541,13 +1541,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     event.preventDefault();
     if (!purchaseOrderPayload && (!selectedSupplierId || !locationId)) { onError("Choose an active supplier and store location."); return; }
     if (!purchaseOrderPayload) {
+      const validPurchaseCosts = purchaseOrderItems.every((item) => {
+        const rawCost = String(item.unitCost ?? "").trim();
+        return /^\\d{1,10}(?:\\.\\d{1,2})?$/.test(rawCost)
+          && Number.isFinite(Number(rawCost)) && Number(rawCost) > 0;
+      });
       const items = purchaseOrderItems.map((item) => ({
         variantId: Number(item.variantId),
         orderedQuantity: Number(item.orderedQuantity),
         unitCost: Number(item.unitCost),
       }));
-      if (!items.length || items.some((item) => !item.variantId || !Number.isInteger(item.orderedQuantity) || item.orderedQuantity <= 0 || !Number.isFinite(item.unitCost) || item.unitCost <= 0)) {
-        onError("Every purchase order line needs a variant, positive whole quantity and positive unit cost.");
+      if (!items.length || !validPurchaseCosts || items.some((item) => !item.variantId || !Number.isInteger(item.orderedQuantity) || item.orderedQuantity <= 0 || !Number.isFinite(item.unitCost) || item.unitCost <= 0)) {
+        onError("Every purchase order line needs a variant, positive whole quantity and a positive purchase cost with no more than two decimal places.");
         return;
       }
       if (new Set(items.map((item) => item.variantId)).size !== items.length) {
