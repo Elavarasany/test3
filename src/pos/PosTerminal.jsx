@@ -2994,6 +2994,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   })));
   const visibleSuppliers = suppliers.filter((supplier) => [supplier.name, supplier.contactName, supplier.phone, supplier.email, supplier.gstin, supplier.address, supplier.paymentTerms]
     .filter(Boolean).join(" ").toLowerCase().includes(supplierDirectorySearch.trim().toLowerCase()));
+  const supplierBillSupplierOptions = [...new Map([
+    ...suppliers.map((supplier) => [String(supplier.id), { id: supplier.id, name: supplier.name }]),
+    ...supplierBills.filter((bill) => bill.supplierId != null).map((bill) => [String(bill.supplierId), { id: bill.supplierId, name: bill.supplierName || "Supplier" }]),
+  ]).values()].sort((a, b) => a.name.localeCompare(b.name));
   const filteredSupplierBills = supplierBills.filter((bill) => {
     const outstanding = Number(bill.outstandingAmount || 0);
     const settled = Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0);
@@ -3246,7 +3250,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <label htmlFor="supplier-bill-supplier-filter">Supplier
                   <select id="supplier-bill-supplier-filter" value={supplierBillSupplierFilter} onChange={(event) => setSupplierBillSupplierFilter(event.target.value)}>
                     <option value="ALL">All suppliers</option>
-                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                    {supplierBillSupplierOptions.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
                   </select>
                 </label>
                 <label htmlFor="supplier-bill-status-filter">Status
