@@ -10,6 +10,7 @@ import {
 import CustomerWebsite from "./CustomerWebsite";
 import { API_CONFIGURATION_ERROR } from "./config/api";
 import ErrorBoundary from "./components/ErrorBoundary";
+import NetworkStatusBanner from "./components/NetworkStatusBanner";
 
 // Admin pages load on demand.
 const AdminLogin = lazy(() => import("./admin/AdminLogin"));
@@ -81,6 +82,7 @@ export default function App() {
   return (
     <ErrorBoundary>
     <BrowserRouter>
+      <NetworkStatusBanner />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Customer storefront */}
