@@ -4200,7 +4200,6 @@
   box-sizing: border-box !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-panel-heading { grid-area: heading; }
-.pos-app .pos-cart-panel.is-expanded > .pos-last-invoice-card { grid-area: invoice !important; }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-status { grid-area: status; }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section,
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
@@ -6695,50 +6694,5 @@
   #inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form,
   #inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
     padding: 14px;
-  }
-}
-
-
-/* Most recently completed invoice stays visible at the top of Current Bill. */
-.pos-app .pos-last-invoice-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid #bbdfca;
-  border-radius: 10px;
-  background: #f0faf4;
-  color: #173b29;
-}
-.pos-app .pos-last-invoice-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.pos-app .pos-last-invoice-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #237044;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: .06em;
-}
-.pos-app .pos-last-invoice-copy > strong {
-  overflow-wrap: anywhere;
-  color: #153d29;
-  font-size: 14px;
-}
-.pos-app .pos-last-invoice-copy > small {
-  color: #496756;
-  font-size: 11px;
-}
-@media (max-width: 640px) {
-  .pos-app .pos-last-invoice-card {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
