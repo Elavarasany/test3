@@ -1583,6 +1583,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillPassword("");
       setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", dueDate: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
       await loadSupplierBills();
+      setSupplierPayablesTab("bills");
       onNotice(`Supplier bill ${created.invoiceNumber} posted. Outstanding: ${money(created.outstandingAmount)}.`);
     } catch (err) {
       if (err.status === 400 || (err.status === 409 && String(err.message || "").toLowerCase().includes("invoice number"))) {
