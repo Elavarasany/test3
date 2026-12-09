@@ -2891,14 +2891,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           ) : (
             <>
               <div className="pos-stock-count-summary">
-                <span>Session #{stockCount.id} · {stockCount.status.replaceAll("_", " ")}</span>
-                <strong>{stockCount.countedLineCount} / {stockCount.lineCount} counted · {stockCount.varianceLineCount} variances</strong>
+                <span>Session #{stockCount.id} · {String(stockCount.status || "IN_PROGRESS").replaceAll("_", " ")}</span>
+                <strong>{Number(stockCount.countedLineCount || 0)} / {Number(stockCount.lineCount || 0)} counted · {Number(stockCount.varianceLineCount || 0)} variances</strong>
               </div>
               {stockCount.status === "POSTED" && <p className="pos-retry-note">Posted by {stockCount.postedByUsername || "—"} · {stockCount.postedAt ? new Date(stockCount.postedAt).toLocaleString("en-IN") : "time unavailable"}</p>}
               {stockCount.status === "CANCELLED" && <p className="pos-retry-note">Cancelled by {stockCount.cancelledByUsername || "—"} · {stockCount.cancelledAt ? new Date(stockCount.cancelledAt).toLocaleString("en-IN") : "time unavailable"}</p>}
               <div className="pos-stock-count-table">
                 <table><thead><tr><th>Product / SKU</th><th>Expected</th><th>Counted</th><th>Variance</th><th></th></tr></thead>
-                  <tbody>{stockCount.lines.map((line) => <tr key={line.id}>
+                  <tbody>{(stockCount.lines || []).map((line) => <tr key={line.id}>
                     <td><strong>{line.productName}</strong><small>{line.variantName} · {line.sku}</small></td>
                     <td>{line.snapshotOnHand}</td>
                     <td>{stockCount.status === "COUNTING"
@@ -3065,7 +3065,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills have been recorded.</span></div>
                   : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
                   : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || String(bill.billType || "SUPPLIER BILL").replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
