@@ -7154,3 +7154,161 @@
   .pos-supplier-action-form > .pos-report-note,
   .pos-supplier-action-form > .pos-retry-note { margin-left: 12px; margin-right: 12px; }
 }
+
+
+/* Supplier Accounts Payable: restore comfortable, readable proportions. */
+#inventory-payables {
+  width: 100%;
+  gap: 16px;
+}
+#inventory-payables > .pos-panel-heading {
+  padding-bottom: 14px;
+  gap: 18px;
+}
+#inventory-payables > .pos-panel-heading h4 { font-size: 19px; line-height: 1.3; }
+#inventory-payables > .pos-panel-heading p {
+  max-width: 850px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+#inventory-payables > .pos-panel-heading > .pos-button {
+  min-height: 38px;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+#inventory-payables .pos-supplier-workspace-tabs {
+  gap: 7px;
+  padding: 5px;
+  border-radius: 11px;
+}
+#inventory-payables .pos-supplier-workspace-tabs button {
+  min-height: 40px;
+  padding: 8px 17px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+#inventory-payables .pos-supplier-accounting-grid {
+  width: 100%;
+}
+#inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form,
+#inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 22px;
+  gap: 15px;
+  border-radius: 12px;
+}
+#inventory-payables .pos-supplier-bills-heading {
+  gap: 14px;
+  padding-bottom: 3px;
+}
+#inventory-payables .pos-supplier-bills-heading h5 { font-size: 17px; line-height: 1.35; }
+#inventory-payables .pos-supplier-bills-heading p {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#inventory-payables .pos-supplier-bills-heading > span {
+  padding: 6px 11px;
+  font-size: 11px;
+}
+#inventory-payables .pos-supplier-bill-filter-control {
+  grid-template-columns: minmax(220px, 1fr) minmax(190px, 1fr) auto;
+  gap: 14px;
+  padding: 12px 0 15px;
+}
+#inventory-payables .pos-supplier-bill-filter-control label {
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+#inventory-payables .pos-supplier-bill-filter-control select {
+  min-height: 40px;
+  padding: 7px 11px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+#inventory-payables .pos-supplier-bill-filter-control > span {
+  padding-bottom: 11px;
+  font-size: 11px;
+}
+#inventory-payables .pos-supplier-bill-card {
+  grid-template-columns: minmax(250px, 1.15fr) minmax(300px, 1fr);
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border-radius: 10px;
+}
+#inventory-payables .pos-supplier-bill-card > div:first-child { gap: 6px; }
+#inventory-payables .pos-supplier-bill-card > div:first-child strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+#inventory-payables .pos-supplier-bill-card > div:first-child span {
+  font-size: 11px;
+  line-height: 1.55;
+}
+#inventory-payables .pos-supplier-bill-totals {
+  align-items: center;
+  gap: 7px 16px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+#inventory-payables .pos-supplier-bill-totals strong { font-size: 12px; }
+#inventory-payables .pos-supplier-bill-card .pos-procurement-form-actions {
+  gap: 8px;
+  padding-top: 11px;
+}
+#inventory-payables .pos-supplier-bill-card .pos-button.compact {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+  border-radius: 7px;
+}
+#inventory-payables .pos-procurement-form h5 { margin: 0 0 3px; font-size: 16px; }
+#inventory-payables .pos-procurement-form label {
+  gap: 7px;
+  font-size: 12px;
+}
+#inventory-payables .pos-procurement-form input,
+#inventory-payables .pos-procurement-form select {
+  min-height: 40px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+#inventory-payables .pos-procurement-form > .pos-button {
+  min-height: 40px;
+  padding: 9px 15px;
+  font-size: 12px;
+}
+#inventory-payables .pos-procurement-form .pos-inventory-fields { gap: 14px; }
+#inventory-payables .pos-empty-state { min-height: 150px; gap: 12px; font-size: 13px; }
+@media (max-width: 900px) {
+  #inventory-payables .pos-supplier-bill-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #inventory-payables .pos-supplier-bill-card .pos-procurement-form-actions { grid-column: auto; }
+}
+@media (max-width: 760px) {
+  #inventory-payables { gap: 12px; }
+  #inventory-payables > .pos-panel-heading { align-items: flex-start; }
+  #inventory-payables > .pos-panel-heading h4 { font-size: 17px; }
+  #inventory-payables > .pos-panel-heading p { font-size: 11px; }
+  #inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form,
+  #inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
+    padding: 15px 13px;
+    gap: 12px;
+  }
+  #inventory-payables .pos-supplier-workspace-tabs button {
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  #inventory-payables .pos-supplier-bill-filter-control {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #inventory-payables .pos-supplier-bill-filter-control > span { grid-column: auto; }
+  #inventory-payables .pos-supplier-bill-card { padding: 13px; }
+  #inventory-payables .pos-supplier-bill-card .pos-procurement-form-actions { gap: 7px; }
+}
