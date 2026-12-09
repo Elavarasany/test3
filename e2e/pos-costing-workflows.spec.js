@@ -42,7 +42,7 @@ async function openAuthenticatedPos(page) {
   });
   await page.goto("/admin/select-store");
   await page.getByRole("button", { name: /offline store/i }).click();
-  await expect(page).toHaveURL(/\\/admin\\/pos$/);
+  await expect(page).toHaveURL(/\/admin\/pos$/);
   await expect(page.locator(".pos-cashier")).toContainText("ADMIN");
 }
 
@@ -56,7 +56,7 @@ async function installWorkflowApi(page, { withHistory = false } = {}) {
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const path = url.pathname.replace(/^\\/api/, "");
+    const path = url.pathname.replace(/^\/api/, "");
 
     if (path === "/admin/pos/locations") {
       return route.fulfill({ json: [{ id: 1, name: "Main Store", code: "MAIN", active: true }] });
