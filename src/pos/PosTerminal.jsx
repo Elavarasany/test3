@@ -6151,6 +6151,7 @@ export default function PosTerminal() {
                     <article><span>Recorded refund allocations</span><strong>{money(salesReport.recordedRefundPayments ?? salesReport.refunds)}</strong></article>
                     <article><span>Exchange credit applied</span><strong>{money(salesReport.exchangeCreditApplied ?? 0)}</strong></article>
                     <article><span>Net after returns and voids</span><strong>{money(salesReport.netSalesAfterRefunds)}</strong></article>
+                    <article><span>Online store sales</span><strong>{costingReport ? money(costingReport.onlineSales) : "—"}</strong></article>
                     <article><span>Net cost of goods sold</span><strong>{costingReport ? money(costingReport.netCostOfGoodsSold) : "—"}</strong></article>
                     <article><span>Gross profit</span><strong>{costingReport?.profitabilityComplete ? money(costingReport.grossProfit) : "Incomplete"}</strong></article>
                     <article><span>Inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
