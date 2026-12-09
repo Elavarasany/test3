@@ -5,7 +5,7 @@ test.describe("admin authentication", () => {
     await page.goto("/admin");
 
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
-    await expect(page.getByLabel("Username")).toBeVisible();
+    await expect(page.getByPlaceholder("Enter username")).toBeVisible();
     await expect(page.getByPlaceholder("Enter password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign In" })).toBeEnabled();
   });
@@ -20,7 +20,7 @@ test.describe("admin authentication", () => {
     });
 
     await page.goto("/admin");
-    await page.getByLabel("Username").fill("wrong-user");
+    await page.getByPlaceholder("Enter username").fill("wrong-user");
     await page.getByPlaceholder("Enter password").fill("wrong-password");
     await page.getByRole("button", { name: "Sign In" }).click();
 
@@ -43,7 +43,7 @@ test.describe("admin authentication", () => {
     });
 
     await page.goto("/admin");
-    await page.getByLabel("Username").fill("e2e-admin");
+    await page.getByPlaceholder("Enter username").fill("e2e-admin");
     await page.getByPlaceholder("Enter password").fill("test-password");
     await page.getByRole("button", { name: "Sign In" }).click();
 
