@@ -4377,7 +4377,7 @@
 }
 .pos-app .pos-cart-panel.is-expanded {
   position: fixed !important;
-  z-index: 2147483000 !important;
+  z-index: 900 !important;
   inset: 12px !important;
   box-sizing: border-box !important;
   width: auto !important;
