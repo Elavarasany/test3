@@ -167,7 +167,7 @@ test.describe("POS costing workflows", () => {
     expect(state.checkout.items).toHaveLength(1);
     expect(state.checkout.items[0].variantId).toBe(22);
     expect(state.checkout.payments[0].amount).toBe(100);
-    await expect(page.getByText(/Sale completed/i)).toBeVisible();
+    await expect(page.getByText(/Sale completed/i).first()).toBeVisible();
   });
 
   test("customer return marked RESTOCK records the original sale item and disposition", async ({ page }) => {
