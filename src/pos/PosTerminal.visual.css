@@ -4291,6 +4291,7 @@
     grid-template-areas:
       "heading"
       "status"
+      "invoice"
       "left"
       "right"
       "complete"
@@ -4582,7 +4583,7 @@
 @media (max-width: 900px) {
   .pos-app .pos-cart-panel.is-expanded {
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto minmax(220px, 1fr) minmax(220px, .9fr) auto auto auto !important;
+    grid-template-rows: auto auto auto minmax(220px, 1fr) minmax(220px, .9fr) auto auto auto !important;
     grid-template-areas:
       "heading"
       "status"
