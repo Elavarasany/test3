@@ -1509,12 +1509,20 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   };
 
   const loadSupplierBills = useCallback(async () => {
-    if (!selectedSupplierId || staffRole !== "ADMIN") { setSupplierBills([]); return; }
+    if (staffRole !== "ADMIN") { setSupplierBills([]); return; }
     setSupplierBillsLoading(true);
     onError("");
     try {
-      const data = await apiRequest(`/admin/procurement/suppliers/${encodeURIComponent(selectedSupplierId)}/bills?page=0&size=50`);
-      const rows = Array.isArray(data?.content) ? data.content : [];
+      const rows = [];
+      let page = 0;
+      let hasNext = true;
+      while (hasNext) {
+        const data = await apiRequest(`/admin/procurement/supplier-bills?page=${page}&size=100`);
+        const content = Array.isArray(data?.content) ? data.content : [];
+        rows.push(...content);
+        hasNext = Boolean(data?.hasNext);
+        page += 1;
+      }
       setSupplierBills(rows);
       const pendingCreditNote = pendingSupplierCreditNoteRecord.current;
       if (pendingCreditNote?.billId && String(pendingCreditNote.supplierId) === String(selectedSupplierId)) {
@@ -1542,7 +1550,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       }
     } catch (err) { onError(err.message); }
     finally { setSupplierBillsLoading(false); }
-  }, [selectedSupplierId, staffRole]);
+  }, [staffRole]);
 
   const submitSupplierBill = async (event) => {
     event.preventDefault();
@@ -3229,14 +3237,22 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <div className="pos-supplier-bills" style={{ display: supplierPayablesTab === "bills" ? undefined : "none" }}>
               <h5>Supplier bills · {suppliers.find((supplier) => String(supplier.id) === String(selectedSupplierId))?.name || "Select a supplier"}</h5>
 
-              <div className="pos-procurement-form-actions pos-supplier-bill-filters">
-                {[["ALL", "All bills"], ["PENDING", "Pending"], ["NON_FINISHED", "Non-finished"], ["FINISHED", "Finished"]].map(([value, label]) => <button key={value} type="button" className={"pos-button " + (supplierBillFilter === value ? "primary" : "secondary") + " compact"} onClick={() => setSupplierBillFilter(value)}>{label}</button>)}
+              <div className="pos-report-filters pos-supplier-bill-filter-control">
+                <label htmlFor="supplier-bill-status-filter">Filter bills
+                  <select id="supplier-bill-status-filter" value={supplierBillFilter} onChange={(event) => setSupplierBillFilter(event.target.value)}>
+                    <option value="ALL">All bills</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="NON_FINISHED">Non-finished</option>
+                    <option value="FINISHED">Finished</option>
+                  </select>
+                </label>
+                <span>{filteredSupplierBills.length} of {supplierBills.length} bills</span>
               </div>
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
-                : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills recorded for this supplier.</span></div>
+                : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills have been recorded.</span></div>
                   : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
                   : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
-                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
+                    <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || bill.billType.replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
                     <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
