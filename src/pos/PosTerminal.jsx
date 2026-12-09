@@ -3814,6 +3814,7 @@ export default function PosTerminal() {
   const [shiftHistoryHasMore, setShiftHistoryHasMore] = useState(false);
   const [shiftHistoryLoading, setShiftHistoryLoading] = useState(false);
   const [shiftHistoryMoreLoading, setShiftHistoryMoreLoading] = useState(false);
+  const shiftHistoryRequestRef = useRef(0);
   const [cashReconciliationDate, setCashReconciliationDate] = useState(() => {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -4267,16 +4268,33 @@ export default function PosTerminal() {
   }, [locationId, reportFrom, reportTo, invalidateSalesReport]);
 
   const loadShiftHistory = useCallback(async () => {
-    if (!locationId) return;
+    const requestId = ++shiftHistoryRequestRef.current;
+    if (!locationId) {
+      setShiftHistory([]);
+      setShiftHistoryPage(0);
+      setShiftHistoryHasMore(false);
+      setShiftHistoryLoading(false);
+      setShiftHistoryMoreLoading(false);
+      return;
+    }
+    const requestedLocationId = String(locationId);
     setShiftHistoryLoading(true);
+    setShiftHistoryMoreLoading(false);
+    setShiftHistory([]);
+    setShiftHistoryPage(0);
+    setShiftHistoryHasMore(false);
     setError("");
     try {
-      const data = await apiRequest(`/admin/pos/shifts/history?locationId=${encodeURIComponent(locationId)}&page=0&size=25`);
+      const data = await apiRequest(`/admin/pos/shifts/history?locationId=${encodeURIComponent(requestedLocationId)}&page=0&size=25`);
+      if (requestId !== shiftHistoryRequestRef.current || requestedLocationId !== String(locationId)) return;
       setShiftHistory(Array.isArray(data?.content) ? data.content : []);
       setShiftHistoryPage(Number(data?.number || 0));
       setShiftHistoryHasMore(Boolean(data?.hasNext));
-    } catch (err) { setError(err.message); }
-    finally { setShiftHistoryLoading(false); }
+    } catch (err) {
+      if (requestId === shiftHistoryRequestRef.current) setError(err.message);
+    } finally {
+      if (requestId === shiftHistoryRequestRef.current) setShiftHistoryLoading(false);
+    }
   }, [locationId]);
 
   const loadDailyCashReconciliation = useCallback(async () => {
@@ -4298,18 +4316,24 @@ export default function PosTerminal() {
   }, [locationId, cashReconciliationDate]);
 
   const loadMoreShiftHistory = async () => {
-    if (!locationId || !shiftHistoryHasMore || shiftHistoryMoreLoading) return;
+    if (!locationId || !shiftHistoryHasMore || shiftHistoryLoading || shiftHistoryMoreLoading) return;
+    const requestId = shiftHistoryRequestRef.current;
+    const requestedLocationId = String(locationId);
+    const nextPage = shiftHistoryPage + 1;
     setShiftHistoryMoreLoading(true);
     setError("");
     try {
-      const nextPage = shiftHistoryPage + 1;
-      const data = await apiRequest(`/admin/pos/shifts/history?locationId=${encodeURIComponent(locationId)}&page=${nextPage}&size=25`);
+      const data = await apiRequest(`/admin/pos/shifts/history?locationId=${encodeURIComponent(requestedLocationId)}&page=${nextPage}&size=25`);
+      if (requestId !== shiftHistoryRequestRef.current || requestedLocationId !== String(locationId)) return;
       const content = Array.isArray(data?.content) ? data.content : [];
       setShiftHistory((current) => [...current, ...content.filter((item) => !current.some((existing) => existing.id === item.id))]);
       setShiftHistoryPage(Number(data?.number ?? nextPage));
       setShiftHistoryHasMore(Boolean(data?.hasNext));
-    } catch (err) { setError(err.message); }
-    finally { setShiftHistoryMoreLoading(false); }
+    } catch (err) {
+      if (requestId === shiftHistoryRequestRef.current) setError(err.message);
+    } finally {
+      if (requestId === shiftHistoryRequestRef.current) setShiftHistoryMoreLoading(false);
+    }
   };
 
   const loadInventoryReport = useCallback(async () => {
