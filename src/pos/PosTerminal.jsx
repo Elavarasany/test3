@@ -3778,6 +3778,7 @@ export default function PosTerminal() {
   const [customerHistoryError, setCustomerHistoryError] = useState("");
   const [customerHistoryPhone, setCustomerHistoryPhone] = useState("");
   const [customerHistoryAvailable, setCustomerHistoryAvailable] = useState(false);
+  const [customerHistoryLookupStatus, setCustomerHistoryLookupStatus] = useState("");
   const [customerHistoryLookupLoading, setCustomerHistoryLookupLoading] = useState(false);
   const customerHistoryLookupRef = useRef(0);
   const [discountPercent, setDiscountPercent] = useState(0);
@@ -5031,8 +5032,10 @@ export default function PosTerminal() {
     const digits = String(phoneValue || "").replace(/[^0-9]/g, "");
     const requestId = ++customerHistoryLookupRef.current;
     setCustomerHistoryAvailable(false);
+    setCustomerHistoryLookupStatus("");
     if (digits.length < 10 || digits.length > 15) {
       setCustomerHistoryLookupLoading(false);
+      setError("Enter a valid customer mobile number before checking history.");
       return;
     }
     setCustomerHistoryLookupLoading(true);
@@ -5045,7 +5048,15 @@ export default function PosTerminal() {
       if (requestId !== customerHistoryLookupRef.current) return;
       const hasHistory = results.some((result) => result.status === "fulfilled" &&
         (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
-      setCustomerHistoryAvailable(hasHistory);
+      const hasLookupFailure = results.some((result) => result.status === "rejected");
+      if (hasHistory) {
+        setCustomerHistoryAvailable(true);
+        setCustomerHistoryLookupStatus("found");
+      } else if (hasLookupFailure) {
+        setCustomerHistoryLookupStatus("error");
+      } else {
+        setCustomerHistoryLookupStatus("not-found");
+      }
     } finally {
       if (requestId === customerHistoryLookupRef.current) setCustomerHistoryLookupLoading(false);
     }
@@ -5650,9 +5661,14 @@ export default function PosTerminal() {
                 </div>)}</div>}
 
               <div className="pos-cart-form">
-                <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span></div>
-                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); customerHistoryLookupRef.current += 1; }} onBlur={() => checkExistingCustomerHistory(customerPhone)} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
-                {customerHistoryAvailable && <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={() => openCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading}><History size={15}/> View customer purchase & power history</button>}
+                <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span>
+                  <button type="button" className="pos-button secondary compact pos-customer-history-check" onClick={() => customerHistoryAvailable ? openCustomerHistory(customerPhone) : checkExistingCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
+                    {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
+                  </button>
+                  {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
+                  {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
+                </div>
+                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); setCustomerHistoryLookupStatus(""); customerHistoryLookupRef.current += 1; }} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
