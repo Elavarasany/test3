@@ -6891,3 +6891,69 @@
 @media (max-width: 380px) {
   .pos-supplier-details-grid { grid-template-columns: 1fr; }
 }
+
+/* Sales History header: give search, location and date controls a clear grid. */
+.pos-app .pos-page > .pos-history-panel > .pos-sales-history-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+}
+.pos-app .pos-page > .pos-history-panel > .pos-sales-history-heading > :first-child {
+  min-width: 0;
+}
+.pos-app .pos-page > .pos-history-panel .pos-history-filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.7fr) minmax(180px, 1.1fr) repeat(2, minmax(145px, .85fr)) auto auto;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.pos-app .pos-page > .pos-history-panel .pos-history-filters .pos-filter-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  color: #536277;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pos-app .pos-page > .pos-history-panel .pos-history-filters input,
+.pos-app .pos-page > .pos-history-panel .pos-history-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  margin: 0;
+}
+.pos-app .pos-page > .pos-history-panel .pos-history-filters > .pos-button {
+  min-height: 39px;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .pos-app .pos-page > .pos-history-panel .pos-history-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pos-app .pos-page > .pos-history-panel .pos-history-filters .pos-filter-label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .pos-app .pos-page > .pos-history-panel { padding: 14px; }
+  .pos-app .pos-page > .pos-history-panel .pos-history-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  .pos-app .pos-page > .pos-history-panel .pos-history-filters .pos-filter-label:first-child {
+    grid-column: auto;
+  }
+  .pos-app .pos-page > .pos-history-panel .pos-history-filters > .pos-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
