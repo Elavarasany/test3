@@ -2949,8 +2949,17 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     setSupplierDetailsError("");
     setSupplierDetailsLoading(true);
     try {
-      const response = await apiRequest(`/admin/procurement/suppliers/${encodeURIComponent(supplier.id)}/bills?page=0&size=100`);
-      const bills = Array.isArray(response?.content) ? response.content : Array.isArray(response) ? response : [];
+      let bills = [];
+      let page = 0;
+      let hasNext = true;
+      while (hasNext) {
+        const response = await apiRequest(`/admin/procurement/suppliers/${encodeURIComponent(supplier.id)}/bills?page=${page}&size=100`);
+        const rows = Array.isArray(response?.content) ? response.content : Array.isArray(response) ? response : [];
+        bills = bills.concat(rows);
+        hasNext = Boolean(response?.hasNext);
+        page += 1;
+        if (!response?.content) hasNext = false;
+      }
       const history = await Promise.all(bills.map(async (bill) => {
         const [paymentResult, itemResult] = await Promise.allSettled([
           apiRequest(`/admin/procurement/supplier-bills/${bill.id}/payments`),
