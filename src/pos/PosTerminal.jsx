@@ -1303,6 +1303,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [openingCostReason, setOpeningCostReason] = useState("Verified opening stock cost from supplier records");
   const [openingCostPassword, setOpeningCostPassword] = useState("");
   const [openingCostSaving, setOpeningCostSaving] = useState(false);
+  const [reconstructingCostVariantId, setReconstructingCostVariantId] = useState(null);
   const inventoryRequestRef = useRef({ balances: 0, lowStock: 0, movements: 0, stockCount: 0 });
   const [productSearch, setProductSearch] = useState("");
   const [productSort, setProductSort] = useState({ key: "name", direction: "asc" });
@@ -2370,6 +2371,41 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const uncostedOpeningBalances = inventoryBalances.filter((balance) =>
     Number(balance.onHandQuantity || 0) > 0 && !balance.costInitialized
   );
+
+  const reconstructHistoricalOpeningCost = async (balance) => {
+    if (staffRole !== "ADMIN") {
+      onError("Only an admin can reconstruct historical inventory cost.");
+      return;
+    }
+    if (!locationId || !balance?.variantId || !openingCostPassword.trim() || !openingCostReason.trim()) {
+      onError("Enter the admin password and a reconciliation reason before reconstructing cost.");
+      return;
+    }
+    if (!window.confirm("Reconstruct weighted-average cost for " + (balance.productName || "this variant")
+      + " from its complete stock movement history? If the ledger is incomplete or ambiguous, no cost will be changed.")) return;
+    setReconstructingCostVariantId(String(balance.variantId));
+    try {
+      const authorizationToken = await authorizePosAction("INVENTORY_ADJUSTMENT", openingCostPassword);
+      const params = new URLSearchParams({
+        locationId: String(locationId),
+        variantId: String(balance.variantId),
+        idempotencyKey: newIdempotencyKey(),
+        reason: openingCostReason.trim(),
+      });
+      const result = await apiRequest("/admin/inventory/reconstruct-cost?" + params.toString(), {
+        method: "POST",
+        headers: { "X-Admin-Action-Authorization": authorizationToken },
+      });
+      setOpeningCostPassword("");
+      await loadInventoryBalances();
+      onNotice("Historical cost reconstructed from verified receipt movements. Average cost: ₹"
+        + Number(result?.averageUnitCost || 0).toFixed(4));
+    } catch (error) {
+      onError(error.message || "Historical cost could not be reconstructed. Use verified admin opening-cost reconciliation.");
+    } finally {
+      setReconstructingCostVariantId(null);
+    }
+  };
 
   const initializeOpeningCost = async (event) => {
     event.preventDefault();
@@ -3842,8 +3878,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <button type="submit" className="pos-button primary" disabled={openingCostSaving || !openingCostVariantId || !openingCostUnitCost || !openingCostReason.trim() || !openingCostPassword.trim()}>{openingCostSaving ? "Saving verified cost…" : "Initialize opening cost"}</button>
             </form>
             <div className="pos-history-table-wrap"><table className="pos-history-table">
-              <thead><tr><th>Product</th><th>Variant / SKU</th><th>On hand</th><th>Cost status</th></tr></thead>
-              <tbody>{uncostedOpeningBalances.map((row) => <tr key={row.variantId}><td>{row.productName}</td><td>{row.variantName || "—"}<small>{row.sku}</small></td><td>{row.onHandQuantity}</td><td><span className="pos-stock-status low">Cost required</span></td></tr>)}</tbody>
+              <thead><tr><th>Product</th><th>Variant / SKU</th><th>On hand</th><th>Cost status</th><th>Historical reconstruction</th></tr></thead>
+              <tbody>{uncostedOpeningBalances.map((row) => <tr key={row.variantId}><td>{row.productName}</td><td>{row.variantName || "—"}<small>{row.sku}</small></td><td>{row.onHandQuantity}</td><td><span className="pos-stock-status low">Cost required</span></td><td><button type="button" className="pos-button secondary compact" onClick={() => reconstructHistoricalOpeningCost(row)} disabled={Boolean(reconstructingCostVariantId) || !openingCostPassword.trim() || !openingCostReason.trim()}>{reconstructingCostVariantId === String(row.variantId) ? "Checking ledger…" : "Reconstruct from history"}</button></td></tr>)}</tbody>
             </table></div>
           </>}
         </>}
