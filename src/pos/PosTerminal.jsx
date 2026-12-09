@@ -677,8 +677,11 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
 async function captureReceiptAsPng(element) {
   if (!element) throw new Error("Invoice preview is not ready.");
   if (document.fonts?.ready) await document.fonts.ready;
-  const width = Math.ceil(element.getBoundingClientRect().width);
-  const height = Math.ceil(element.scrollHeight);
+  const receiptRect = element.getBoundingClientRect();
+  // Keep the POS preview's exact rendered width and capture the complete
+  // content height, not the modal's visible/scroll viewport height.
+  const width = Math.ceil(receiptRect.width);
+  const height = Math.ceil(Math.max(element.scrollHeight, receiptRect.height));
   if (!width || !height || height > 12000) {
     throw new Error("Invoice dimensions are invalid or too large to capture.");
   }
@@ -705,6 +708,16 @@ async function captureReceiptAsPng(element) {
     // portion visible inside the modal's scroll viewport.
     onclone: (clonedDocument) => {
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
+      if (clonedReceipt) {
+        // Mirror the POS receipt width while allowing its full natural height.
+        clonedReceipt.style.width = width + "px";
+        clonedReceipt.style.maxWidth = "none";
+        clonedReceipt.style.minHeight = "0";
+        clonedReceipt.style.height = "auto";
+        clonedReceipt.style.maxHeight = "none";
+        clonedReceipt.style.overflow = "visible";
+        clonedReceipt.style.boxSizing = "border-box";
+      }
       const clonedModal = clonedReceipt?.closest(".pos-receipt-modal");
       if (clonedModal) {
         clonedModal.style.maxHeight = "none";
