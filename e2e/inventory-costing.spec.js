@@ -173,7 +173,7 @@ test.describe("inventory costing and financial reports", () => {
     await page.getByRole("button", { name: "Reports", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Sales, cost and profitability reports" })).toBeVisible();
-    await expect(page.getByText("Gross profit")).toBeVisible();
+    await expect(page.getByText("Gross profit", { exact: true })).toBeVisible();
     await expect(page.getByText("₹160.00")).toBeVisible();
     await expect(page.getByText("₹62.50")).toBeVisible();
     await expect(page.getByText(/Cost of goods sold/i)).toBeVisible();
