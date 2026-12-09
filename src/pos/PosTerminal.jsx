@@ -500,7 +500,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
  </div>;
 }
 
-function PosCustomerTerminal() {
+function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandled }) {
   const [directorySearch, setDirectorySearch] = useState("");
   const [customerPeriod, setCustomerPeriod] = useState("ALL");
   const [customerSort, setCustomerSort] = useState({ key: null, direction: "desc" });
@@ -521,6 +521,7 @@ function PosCustomerTerminal() {
   const [historyError, setHistoryError] = useState("");
   const [prescriptionLoading, setPrescriptionLoading] = useState("");
   const [prescriptionError, setPrescriptionError] = useState("");
+  const initialLookupRef = useRef("");
 
   const loadCustomers = async (page = 0, append = false, period = customerPeriod) => {
     if (!append) setCustomerSort({ key: null, direction: "desc" });
@@ -599,6 +600,50 @@ function PosCustomerTerminal() {
     setHistoryLoading(false);
     setHistoryPageLoading("");
   };
+
+  useEffect(() => {
+    const digits = String(initialCustomerPhone || "").replace(/[^0-9]/g, "");
+    if (!digits) {
+      initialLookupRef.current = "";
+      return;
+    }
+    if (initialLookupRef.current === digits) return;
+    initialLookupRef.current = digits;
+    let cancelled = false;
+
+    const findCustomer = async () => {
+      setError("");
+      setLoading(true);
+      try {
+        const target = digits.slice(-10);
+        let page = 0;
+        let totalPages = 1;
+        let match = null;
+        while (page < totalPages && !match) {
+          const result = await apiRequest("/admin/pos/customers?page=" + page + "&size=100&period=ALL");
+          const rows = Array.isArray(result?.content) ? result.content : [];
+          match = rows.find((row) => String(row.phone || "").replace(/[^0-9]/g, "").slice(-10) === target);
+          totalPages = Number(result?.totalPages || 0);
+          page += 1;
+        }
+        if (cancelled) return;
+        if (match) {
+          await openCustomerDetails(match);
+        } else {
+          setError("This phone number has purchase history, but the customer is not available in your accessible Customer Details directory.");
+        }
+      } catch (requestError) {
+        if (!cancelled) setError(requestError.message || "Unable to open this customer's details.");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          onInitialCustomerPhoneHandled?.();
+        }
+      }
+    };
+    findCustomer();
+    return () => { cancelled = true; };
+  }, [initialCustomerPhone]);
 
   const changeCustomerHistoryPage = async (channel, page) => {
     if (!selectedCustomer || historyPageLoading) return;
@@ -3669,6 +3714,7 @@ export default function PosTerminal() {
   const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
+  const [customerDetailsLookupPhone, setCustomerDetailsLookupPhone] = useState("");
   const [inventoryNavHost, setInventoryNavHost] = useState(null);
   const [supplierNavHost, setSupplierNavHost] = useState(null);
   const [search, setSearch] = useState("");
@@ -3716,6 +3762,9 @@ export default function PosTerminal() {
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
   const [customerHistoryError, setCustomerHistoryError] = useState("");
   const [customerHistoryPhone, setCustomerHistoryPhone] = useState("");
+  const [customerHistoryAvailable, setCustomerHistoryAvailable] = useState(false);
+  const [customerHistoryLookupLoading, setCustomerHistoryLookupLoading] = useState(false);
+  const customerHistoryLookupRef = useRef(0);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [walletCreditPercent, setWalletCreditPercent] = useState(0);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -4913,6 +4962,30 @@ export default function PosTerminal() {
     } finally { setCheckoutLoading(false); }
   };
 
+  const checkExistingCustomerHistory = async (phoneValue = customerPhone) => {
+    const digits = String(phoneValue || "").replace(/[^0-9]/g, "");
+    const requestId = ++customerHistoryLookupRef.current;
+    setCustomerHistoryAvailable(false);
+    if (digits.length < 10 || digits.length > 15) {
+      setCustomerHistoryLookupLoading(false);
+      return;
+    }
+    setCustomerHistoryLookupLoading(true);
+    const query = encodeURIComponent(digits);
+    try {
+      const results = await Promise.allSettled([
+        apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=1"),
+        apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=1"),
+      ]);
+      if (requestId !== customerHistoryLookupRef.current) return;
+      const hasHistory = results.some((result) => result.status === "fulfilled" &&
+        (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
+      setCustomerHistoryAvailable(hasHistory);
+    } finally {
+      if (requestId === customerHistoryLookupRef.current) setCustomerHistoryLookupLoading(false);
+    }
+  };
+
   const openCustomerHistory = async (phoneValue = customerPhone) => {
     const digits = phoneValue.replace(/[^0-9]/g, "");
     if (digits.length < 10 || digits.length > 15) { setError("Enter the customer's mobile number to view their history."); return; }
@@ -5343,7 +5416,7 @@ export default function PosTerminal() {
           </div>
         )}
 
-        {activeTab === "customers" && <PosCustomerTerminal />}
+        {activeTab === "customers" && <PosCustomerTerminal initialCustomerPhone={customerDetailsLookupPhone} onInitialCustomerPhoneHandled={() => setCustomerDetailsLookupPhone("")} />}
 
         {activeTab === "checkout" && (
           <section className="pos-shift-panel">
@@ -5516,8 +5589,8 @@ export default function PosTerminal() {
 
               <div className="pos-cart-form">
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span></div>
-                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => setCustomerPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 10))} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
-                <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={openCustomerHistory} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length < 10}><History size={15}/> View customer purchase & power history</button>
+                <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); customerHistoryLookupRef.current += 1; }} onBlur={() => checkExistingCustomerHistory(customerPhone)} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
+                {customerHistoryAvailable && <button type="button" className="pos-button secondary compact pos-customer-history-button" onClick={() => { setCustomerDetailsLookupPhone(customerPhone); setActiveTab("customers"); }} disabled={retryPending || customerHistoryLookupLoading}><History size={15}/> View customer purchase & power history</button>}
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
