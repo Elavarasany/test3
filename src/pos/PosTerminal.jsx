@@ -5867,6 +5867,7 @@ export default function PosTerminal() {
                   </div>
                   <p className="pos-report-note">UPI/card refund amounts are recorded references, not provider-confirmed settlements. Refunds are grouped by the date processed; full-sale reversals include completed voids only; ordinary customer returns are included in refunds but not full-sale reversals. Exchange credit is reported separately and is not a cash or payment-provider refund.</p>
                   <p className="pos-report-note">Current inventory value is based on the live on-hand balance and weighted-average cost when this report is run. It is not a historical stock valuation as of the selected end date.</p>
+                  <p className="pos-report-note">Gross profit is sales after returns minus net cost of goods sold. It does not deduct operating expenses such as rent, salaries, utilities or payment fees.</p>
                   {costingReport && (!costingReport.profitabilityComplete || !costingReport.inventoryValuationComplete) && <p className="pos-retry-note" role="status">
                     Costing is incomplete. Uncosted stock variants: {costingReport.uncostedVariants}; sale lines without a cost snapshot: {costingReport.uncostedSaleLines}; restocked return lines without a cost snapshot: {costingReport.uncostedRestockLines}. Opening costs must be reconciled before these totals can be treated as complete.
                   </p>}
