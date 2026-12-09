@@ -7453,3 +7453,152 @@
     margin-top: 16px;
   }
 }
+
+
+/* Supplier payment and credit-note forms: clear field groups and a strong action area. */
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-supplier-action-body,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-supplier-action-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 30px clamp(18px, 4vw, 64px) 34px !important;
+  background: var(--pos-page, #f5f7fb);
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-inventory-fields,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(240px, 1fr));
+  gap: 20px;
+  width: min(100%, 1080px);
+  margin: 0 auto 22px !important;
+  padding: 24px;
+  border: 1px solid var(--pos-border, #dce4ed);
+  border-radius: 14px;
+  background: var(--pos-surface, #fff);
+  box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-inventory-fields label,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields label,
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-supplier-action-body > label,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-supplier-action-body > label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  color: var(--pos-text, #263449);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-inventory-fields input,
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-inventory-fields select,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields input,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields select,
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-supplier-action-body > label input,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-supplier-action-body > label input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--pos-border, #cbd5e1);
+  border-radius: 9px;
+  background: var(--pos-surface, #fff);
+  color: var(--pos-text, #172033);
+  font-size: 14px;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] input:focus,
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] select:focus,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] input:focus,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] select:focus {
+  outline: none;
+  border-color: var(--pos-primary, #3563d9);
+  box-shadow: 0 0 0 3px rgba(53, 99, 217, .13);
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-supplier-action-body > label,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-supplier-action-body > label {
+  width: min(100%, 1080px);
+  margin: 0 auto 20px !important;
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-action-password,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-action-password {
+  padding: 20px 22px;
+  border: 1px solid var(--pos-border, #dce4ed);
+  border-radius: 12px;
+  background: var(--pos-surface, #fff);
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-procurement-form-actions,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-procurement-form-actions {
+  position: sticky;
+  bottom: -34px;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  width: calc(100% + clamp(36px, 8vw, 128px));
+  margin: 28px calc(clamp(18px, 4vw, 64px) * -1) -34px !important;
+  padding: 18px clamp(18px, 4vw, 64px);
+  border-top: 1px solid var(--pos-border, #dce4ed);
+  background: var(--pos-surface, #fff);
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, .045);
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-procurement-form-actions .pos-button,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-procurement-form-actions .pos-button {
+  min-width: 150px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-retry-note,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-retry-note,
+.pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-report-note {
+  width: min(100%, 1080px);
+  margin: 0 auto 18px !important;
+  padding: 14px 16px;
+  border-radius: 10px;
+  line-height: 1.55;
+}
+
+@media (min-width: 1100px) {
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-supplier-action-body,
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-supplier-action-body {
+    padding: 18px 14px 24px !important;
+  }
+  .pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-inventory-fields,
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-inventory-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 16px;
+    margin-bottom: 16px !important;
+  }
+  .pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-action-password,
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-action-password {
+    padding: 15px;
+  }
+  .pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-procurement-form-actions,
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-procurement-form-actions {
+    bottom: -24px;
+    flex-direction: column-reverse;
+    width: calc(100% + 28px);
+    margin: 22px -14px -24px !important;
+    padding: 13px 14px;
+  }
+  .pos-supplier-action-form[aria-labelledby="supplier-credit-note-form-title"] .pos-procurement-form-actions .pos-button,
+  .pos-supplier-action-form[aria-labelledby="supplier-payment-form-title"] .pos-procurement-form-actions .pos-button {
+    width: 100%;
+  }
+}
