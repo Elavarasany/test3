@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 import CustomerWebsite from "./CustomerWebsite";
 import { API_CONFIGURATION_ERROR } from "./config/api";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Admin pages load on demand.
 const AdminLogin = lazy(() => import("./admin/AdminLogin"));
@@ -78,6 +79,7 @@ export default function App() {
   }
 
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -143,5 +145,6 @@ export default function App() {
         </Routes>
       </Suspense>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
