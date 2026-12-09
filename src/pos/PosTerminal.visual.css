@@ -6696,3 +6696,25 @@
     padding: 14px;
   }
 }
+
+
+.pos-app:has(.pos-shift-panel) .pos-form-section-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pos-app:has(.pos-shift-panel) .pos-customer-history-check {
+  min-height: 23px;
+  margin-left: 2px;
+  padding: 3px 8px;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.pos-app:has(.pos-shift-panel) .pos-customer-history-result {
+  color: #15803d;
+  font-size: 9px;
+  font-weight: 700;
+}
+.pos-app:has(.pos-shift-panel) .pos-customer-history-result.error {
+  color: #b45309;
+}
