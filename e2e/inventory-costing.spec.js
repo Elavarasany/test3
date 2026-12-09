@@ -66,6 +66,9 @@ async function mockPosApi(page) {
       state.receiptRequests.push(request.postDataJSON());
       return route.fulfill({ json: { locationId: 1, variantId: 22, onHandQuantity: 5, availableQuantity: 5, averageUnitCost: 500, costInitialized: true } });
     }
+    if (path === "/admin/inventory/stock-counts/current") {
+      return route.fulfill({ json: null });
+    }
     if (path === "/admin/inventory/balances") {
       return route.fulfill({
         json: [{
