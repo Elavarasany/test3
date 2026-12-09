@@ -2545,3 +2545,70 @@
   font-size: 13px;
 }
 .pos-supplier-bill-filters { margin: 10px 0 14px; }
+
+
+/* Global POS notifications: rendered into document.body so page scrolling,
+   fullscreen Current Bill and modal stacking contexts cannot hide them. */
+.pos-global-notifications {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  top: max(14px, env(safe-area-inset-top, 0px)) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 9px !important;
+  width: min(620px, calc(100vw - 28px)) !important;
+  max-height: calc(100dvh - 28px) !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+.pos-global-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border: 1px solid;
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, .22);
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: auto;
+  animation: pos-notification-enter .18s ease-out;
+}
+.pos-global-notification > svg { flex: 0 0 auto; margin-top: 1px; }
+.pos-global-notification > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pos-global-notification > button {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.pos-global-notification.error {
+  color: #8e2c2c;
+  border-color: #f0caca;
+  background: #fff4f3;
+}
+.pos-global-notification.success {
+  color: #236847;
+  border-color: #c9e7d6;
+  background: #f0faf4;
+}
+@keyframes pos-notification-enter {
+  from { opacity: 0; transform: translateY(-7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 520px) {
+  .pos-global-notifications {
+    top: max(9px, env(safe-area-inset-top, 0px)) !important;
+    width: calc(100vw - 18px) !important;
+  }
+  .pos-global-notification { padding: 11px 12px; font-size: 12px; }
+}
