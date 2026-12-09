@@ -6212,7 +6212,7 @@ function AdminAuditLogPage({ api }) {
     <section className="admin-content">
       <PageHeading
         title="Admin audit log"
-        description="Review recorded administrator and staff mutations, response outcomes and request metadata."
+        description="Review sensitive POS reads and staff mutations, including affected location context, outcomes and request metadata."
         action={<RefreshButton onClick={loadEvents} loading={loading} />}
       />
       <ErrorMessage>{error}</ErrorMessage>
@@ -6237,7 +6237,7 @@ function AdminAuditLogPage({ api }) {
       <div className="admin-table-card">
         <div className="admin-table-heading">
           <div>
-            <h3>Recorded mutations</h3>
+            <h3>Recorded actions</h3>
             <p>{pageInfo.totalElements.toLocaleString("en-IN")} events · newest first · 50 per page</p>
           </div>
           <span className="admin-help-text">Times shown in India Standard Time</span>
