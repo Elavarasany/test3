@@ -7602,3 +7602,110 @@
     width: 100%;
   }
 }
+
+
+/* Offline POS logout control and confirmation */
+.pos-topbar-right .pos-logout-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e1c8c4;
+  border-radius: 8px;
+  background: #fff;
+  color: #a83b32;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.pos-topbar-right .pos-logout-button:hover {
+  border-color: #d9aaa4;
+  background: #fff5f3;
+}
+.pos-logout-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 22, 38, .58);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.pos-logout-confirm-dialog {
+  width: min(100%, 430px);
+  padding: 28px;
+  border: 1px solid #e5eaf1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 26px 76px rgba(4, 15, 30, .3);
+  text-align: center;
+}
+.pos-logout-confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 13px;
+  border-radius: 14px;
+  background: #fff1ed;
+  color: #c24132;
+}
+.pos-logout-confirm-dialog h2 {
+  margin: 0;
+  color: #172d46;
+  font-size: 20px;
+  font-weight: 800;
+}
+.pos-logout-confirm-dialog > p {
+  margin: 9px 0 20px;
+  color: #68778a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pos-logout-confirm-dialog .pos-logout-shift-warning {
+  margin: -5px 0 20px;
+  padding: 10px 12px;
+  border: 1px solid #f0d9a8;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #875d17;
+  font-size: 11px;
+  text-align: left;
+}
+.pos-logout-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.pos-logout-confirm-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 126px;
+  min-height: 41px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.pos-logout-confirm-actions .pos-button.danger {
+  border: 1px solid #b9382c;
+  background: #c24132;
+  color: #fff;
+}
+.pos-logout-confirm-actions .pos-button.danger:hover { background: #a93227; }
+@media (max-width: 680px) {
+  .pos-topbar-right .pos-logout-button { min-width: 36px; padding: 0 9px; }
+  .pos-logout-confirm-dialog { padding: 24px 18px; }
+  .pos-logout-confirm-actions { flex-direction: column-reverse; }
+  .pos-logout-confirm-actions button { width: 100%; }
+}
