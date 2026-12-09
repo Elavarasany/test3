@@ -289,7 +289,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         const received = Number(line.receivedQuantity);
         const accepted = Number(line.acceptedQuantity);
         const damaged = Number(line.damagedQuantity);
-        const rawCost = String(line.unitCost ?? "").trim();
+        const rawCost = String(line.unitCost ?? "").trim() || "0";
         const cost = Number(rawCost);
         const costFormatValid = /^\d{1,10}(?:\.\d{1,2})?$/.test(rawCost);
         if (!Number.isInteger(expected) || expected < 1 || !Number.isInteger(received) || received < 0 ||
