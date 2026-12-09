@@ -2444,7 +2444,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!selectedProductId) { onError("Choose an existing product before creating a variant."); return; }
     if (!variantForm.size || !variantForm.color.trim()) { onError("Choose a size and enter a colour."); return; }
     if (!Number.isInteger(Number(variantForm.stockQuantity)) || Number(variantForm.stockQuantity) < 0) { onError("Variant stock must be a whole number of 0 or more."); return; }
-    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !variantForm.unitCost || Number(variantForm.unitCost) <= 0 || !/^\\d+(\\.\\d{1,4})?$/.test(variantForm.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize this variant receipt."); return; }
+    if (Number(variantForm.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !variantForm.unitCost || Number(variantForm.unitCost) <= 0 || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(variantForm.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize this variant receipt."); return; }
     const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
     const sku = "NMK-" + selectedProductId + "-" + slug(variantForm.size) + "-" + slug(variantForm.color) + "-" + Date.now();
     const variantName = variantForm.size + " / " + variantForm.color.trim();
@@ -2482,6 +2482,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       onError("Stock quantity must be a positive whole number."); return;
     }
     if (!receiptPayload.current && !reason.trim()) { onError("A stock receipt reason is required."); return; }
+    const rawReceiptUnitCost = String(receiptUnitCost ?? "").trim();
+    if (!receiptPayload.current && (!/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(rawReceiptUnitCost)
+      || !Number.isFinite(Number(rawReceiptUnitCost)) || Number(rawReceiptUnitCost) <= 0)) {
+      onError("Enter a positive purchase unit cost with no more than four decimal places.");
+      return;
+    }
 
     if (!receiptPayload.current) {
       receiptPayload.current = {
@@ -4138,7 +4144,7 @@ export default function PosTerminal() {
         return;
       }
       const rawUnitCost = String(initialVariant.unitCost ?? "").trim();
-      if (!rawUnitCost || !/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
+      if (!rawUnitCost || !/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
         setError("Enter a positive purchase unit cost with no more than four decimal places.");
         return;
       }
@@ -5852,9 +5858,10 @@ export default function PosTerminal() {
                     <article><span>Online store sales</span><strong>{costingReport ? money(costingReport.onlineSales) : "—"}</strong></article>
                     <article><span>Net cost of goods sold</span><strong>{costingReport ? money(costingReport.netCostOfGoodsSold) : "—"}</strong></article>
                     <article><span>Gross profit</span><strong>{costingReport?.profitabilityComplete ? money(costingReport.grossProfit) : "Incomplete"}</strong></article>
-                    <article><span>Inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
+                    <article><span>Current inventory value</span><strong>{costingReport?.inventoryValuationComplete ? money(costingReport.inventoryValue) : "Incomplete"}</strong></article>
                   </div>
                   <p className="pos-report-note">UPI/card refund amounts are recorded references, not provider-confirmed settlements. Refunds are grouped by the date processed; full-sale reversals include completed voids only; ordinary customer returns are included in refunds but not full-sale reversals. Exchange credit is reported separately and is not a cash or payment-provider refund.</p>
+                  <p className="pos-report-note">Current inventory value is based on the live on-hand balance and weighted-average cost when this report is run. It is not a historical stock valuation as of the selected end date.</p>
                   {costingReport && (!costingReport.profitabilityComplete || !costingReport.inventoryValuationComplete) && <p className="pos-retry-note" role="status">
                     Costing is incomplete. Uncosted stock variants: {costingReport.uncostedVariants}; sale lines without a cost snapshot: {costingReport.uncostedSaleLines}; restocked return lines without a cost snapshot: {costingReport.uncostedRestockLines}. Opening costs must be reconciled before these totals can be treated as complete.
                   </p>}
