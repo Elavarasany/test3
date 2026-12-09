@@ -6562,3 +6562,134 @@
     gap: 7px !important;
   }
 }
+
+
+/* Supplier workspaces: switch between focused single-purpose screens. */
+.pos-supplier-workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 5px;
+  border: 1px solid #e5eaf0;
+  border-radius: 10px;
+  background: #f7f9fc;
+}
+.pos-supplier-workspace-tabs button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #53657d;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.pos-supplier-workspace-tabs button:hover {
+  border-color: #dce4ed;
+  background: #fff;
+  color: #0b1f3a;
+}
+.pos-supplier-workspace-tabs button.active {
+  border-color: #0b1f3a;
+  background: #0b1f3a;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, .12);
+}
+.pos-supplier-workspace-tabs button span {
+  display: inline-grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: rgba(148, 163, 184, .18);
+  color: inherit;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.pos-supplier-workspace-tabs button.active span {
+  background: rgba(255,255,255,.16);
+}
+#supplier-management-directory > .pos-procurement-grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+#supplier-management-directory > .pos-procurement-grid > .pos-procurement-form {
+  width: 100%;
+  max-width: none;
+  padding: 20px;
+}
+#supplier-management-directory > .pos-procurement-grid > .pos-supplier-bills {
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+}
+#supplier-management-directory .pos-supplier-bill-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 14px 16px;
+}
+#supplier-management-directory .pos-supplier-bill-card > div:first-child {
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+#supplier-management-directory .pos-supplier-bill-card .pos-procurement-form-actions {
+  justify-content: flex-end;
+}
+#supplier-management-directory .pos-supplier-details-panel {
+  margin-top: 14px;
+  padding: 18px;
+}
+#inventory-payables .pos-supplier-accounting-grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+#inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form,
+#inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 20px;
+}
+#inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form {
+  gap: 15px;
+}
+#inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
+  gap: 13px;
+}
+@media (max-width: 760px) {
+  .pos-supplier-workspace-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 10px 0 13px;
+  }
+  .pos-supplier-workspace-tabs button {
+    min-width: 0;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  #supplier-management-directory .pos-supplier-bill-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #supplier-management-directory .pos-supplier-bill-card .pos-procurement-form-actions {
+    justify-content: flex-start;
+  }
+  #supplier-management-directory > .pos-procurement-grid > .pos-procurement-form,
+  #supplier-management-directory > .pos-procurement-grid > .pos-supplier-bills,
+  #inventory-payables .pos-supplier-accounting-grid > .pos-procurement-form,
+  #inventory-payables .pos-supplier-accounting-grid > .pos-supplier-bills {
+    padding: 14px;
+  }
+}
