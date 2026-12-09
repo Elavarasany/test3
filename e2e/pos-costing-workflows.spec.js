@@ -135,8 +135,13 @@ async function installWorkflowApi(page, { withHistory = false } = {}) {
 }
 
 async function openCashierShift(page) {
+  const register = page.getByLabel("Register");
+  await expect(register.locator('option[value="1"]')).toHaveCount(1);
+  await register.selectOption("1");
+  await expect(page.getByLabel("Opening cash float (₹)")).toBeEnabled();
   await page.getByLabel("Opening cash float (₹)").fill("100");
   await page.getByRole("button", { name: "Review opening cash" }).click();
+  await expect(page.getByRole("heading", { name: "Confirm opening cash" })).toBeVisible();
   await page.getByRole("button", { name: "Confirm and open shift" }).click();
   await expect(page.getByRole("heading", { name: "Shift is open" })).toBeVisible();
 }
