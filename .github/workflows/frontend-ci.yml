@@ -32,3 +32,9 @@ jobs:
         run: npm run build
       - name: Lint frontend
         run: npm run lint
+      - name: Install Playwright for CI browser tests
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end tests
+        run: npx playwright test
