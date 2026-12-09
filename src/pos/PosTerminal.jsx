@@ -3736,7 +3736,6 @@ export default function PosTerminal() {
   const [selectedVariants, setSelectedVariants] = useState({});
   const [cart, setCart] = useState([]);
   const [billExpanded, setBillExpanded] = useState(false);
-  const [lastCompletedSale, setLastCompletedSale] = useState(null);
   useEffect(() => {
     if (!billExpanded) return undefined;
     const closeOnEscape = (event) => { if (event.key === "Escape") setBillExpanded(false); };
@@ -5624,14 +5623,6 @@ export default function PosTerminal() {
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
                 <small>{cart.length ? "Review items and collect payment" : "Add products to start this bill"}</small>
               </div>
-              {lastCompletedSale && <section className="pos-last-invoice-card" aria-label="Latest completed invoice">
-                <div className="pos-last-invoice-copy">
-                  <span className="pos-last-invoice-kicker"><CheckCircle2 size={14} /> PAYMENT COMPLETED</span>
-                  <strong>{lastCompletedSale.invoiceNumber || `Invoice #${lastCompletedSale.id}`}</strong>
-                  <small>{lastCompletedSale.customerName || "Customer"} · {money(lastCompletedSale.grandTotal)}</small>
-                </div>
-                <button type="button" className="pos-button secondary compact" onClick={() => setReceipt(lastCompletedSale)}><Receipt size={15} /> View invoice</button>
-              </section>}
               <div className="pos-bill-left-section">
               {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span></div> :
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
