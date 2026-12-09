@@ -1761,7 +1761,7 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
   const [variantTarget, setVariantTarget] = useState(null);
-  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0", unitCost: "" });
   const [inventoryLocations, setInventoryLocations] = useState([]);
   const [inventoryLocationId, setInventoryLocationId] = useState("");
   const [inventoryBalances, setInventoryBalances] = useState([]);
@@ -1884,14 +1884,14 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
   const openAdd = () => {
     setForm(EMPTY_PRODUCT);
-    setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+    setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
     setImageSuggestions([]);
     setFormError("");
     setModal({ mode: "add" });
   };
 
   const openEdit = async (product) => {
-    setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+    setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
     setForm({
       version: product.version,
       name: product.name ?? "",
@@ -1992,8 +1992,8 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     if (!isEdit && (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0)) {
       setFormError("Opening stock must be a whole number of 0 or more."); return;
     }
-    if (!isEdit && Number(initialVariant.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim())) {
-      setFormError("Choose an inventory location and enter your admin password to receive opening stock."); return;
+    if (!isEdit && Number(initialVariant.stockQuantity) > 0 && (!inventoryLocationId || !inventoryPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^\\d+(\\.\\d{1,4})?$/.test(initialVariant.unitCost))) {
+      setFormError("Choose an inventory location, enter a positive purchase unit cost (up to four decimals), and authorize opening stock."); return;
     }
     setSaving(true);
     setFormError("");
@@ -2021,7 +2021,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
               const authorizationToken = await api.authorizeAction(inventoryPassword, "INVENTORY_RECEIPT");
               const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `nmk-${Date.now()}-${Math.random().toString(36).slice(2)}`;
               try {
-                await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), idempotencyKey, reason: "Opening stock during product creation" }, authorizationToken, "Unable to receive opening stock");
+                await api.postJson(`${API_BASE_URL}/admin/inventory/receive`, { locationId: Number(inventoryLocationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), unitCost: Number(initialVariant.unitCost).toFixed(4), idempotencyKey, reason: "Opening stock during product creation" }, authorizationToken, "Unable to receive opening stock");
               } catch (stockError) {
                 closeModal();
                 await onReload();
@@ -2040,7 +2040,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         }
       }
       closeModal();
-      setInitialVariant({ size: "", color: "", stockQuantity: "0" });
+      setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
       setInventoryPassword("");
       onNotice(isEdit ? "Product details saved." : Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected inventory location." : "Product and first variant created. Opening stock is zero.");
       await onReload();
@@ -2465,6 +2465,9 @@ const handleProductCsvImport = async (e) => {
                     <FormGroup id="initial-variant-stock" label="Opening stock" required>
                       <input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
                     </FormGroup>
+                    {Number(initialVariant.stockQuantity) > 0 && <FormGroup id="initial-variant-unit-cost" label="Purchase unit cost (₹)" required>
+                      <input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={saving} />
+                    </FormGroup>}
                     <FormGroup id="initial-variant-location" label="Inventory location" required>
                       <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required={Number(initialVariant.stockQuantity) > 0} disabled={saving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
                     </FormGroup>
