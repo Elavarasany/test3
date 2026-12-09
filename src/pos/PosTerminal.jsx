@@ -3,7 +3,7 @@ import html2canvas from "html2canvas";
 import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
-  AlertCircle, UserRound, CreditCard,
+  AlertCircle, UserRound, CreditCard, LogOut,
   ChevronLeft, ChevronRight, Package, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -3759,6 +3759,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
 export default function PosTerminal() {
   const navigate = useNavigate();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const logout = () => {
+    sessionStorage.removeItem("adminToken");
+    sessionStorage.removeItem("adminUsername");
+    sessionStorage.removeItem("adminRole");
+    navigate("/admin", { replace: true });
+  };
   useEffect(() => {
     const handleExpiredSession = () => navigate("/admin", { replace: true });
     window.addEventListener("nmk:session-expired", handleExpiredSession);
@@ -5514,6 +5521,7 @@ export default function PosTerminal() {
             </select>
           </label>
           <span className="pos-cashier"><UserRound size={16} /> {sessionStorage.getItem("adminUsername") || "Cashier"} · {staffRole}</span>
+          <button type="button" className="pos-logout-button" onClick={() => setLogoutConfirmOpen(true)}><LogOut size={15} /><span>Logout</span></button>
         </div>
       </div>
         <nav className="pos-primary-nav" aria-label="POS main navigation">
@@ -5541,7 +5549,22 @@ export default function PosTerminal() {
       <div className="pos-page">
 
 
-        {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
+        {logoutConfirmOpen && createPortal(
+        <div className="pos-logout-confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLogoutConfirmOpen(false); }}>
+          <section className="pos-logout-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pos-logout-confirm-title" aria-describedby="pos-logout-confirm-description">
+            <span className="pos-logout-confirm-icon"><LogOut size={21} /></span>
+            <h2 id="pos-logout-confirm-title">Confirm logout</h2>
+            <p id="pos-logout-confirm-description">Are you sure you want to log out of the POS?</p>
+            {shift && <p className="pos-logout-shift-warning">Your cash shift is still open. Logging out will not close the shift; close it separately when reconciliation is complete.</p>}
+            <div className="pos-logout-confirm-actions">
+              <button type="button" className="pos-button secondary" onClick={() => setLogoutConfirmOpen(false)}>Cancel</button>
+              <button type="button" className="pos-button danger" onClick={logout}><LogOut size={15} /> Yes, Logout</button>
+            </div>
+          </section>
+        </div>, document.body
+      )}
+
+      {locationStockCountLocked && <div className="pos-alert error" role="alert"><AlertCircle size={18} /><span>Physical stock count in progress. Sales and stock movements are temporarily frozen at this location.</span></div>}
 
         {openShiftConfirmOpen && (
           <div className="pos-modal-backdrop" role="presentation">
