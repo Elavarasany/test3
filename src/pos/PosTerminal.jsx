@@ -835,7 +835,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           </div>
         )}
       </div>
-      {selectedCustomer && (
+      {selectedCustomer && createPortal((
         <div className="pos-modal-backdrop pos-customer-details-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeCustomerDetails();
         }}>
@@ -897,7 +897,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
             <div className="pos-modal-actions pos-customer-details-footer"><span>Customer records are read-only in this view.</span><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
           </section>
         </div>
-      )}
+      ), document.body)}
     </section>
   );
 }
