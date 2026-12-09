@@ -3166,7 +3166,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           </section>
         </div>, document.body
       )}
-      {navHost && createPortal(
+      {createPortal(
               <nav className="pos-inventory-subnav" aria-label={view === "suppliers" ? "Supplier management sections" : "Inventory sections"}>
                 <div className="pos-inventory-subnav-inner">
                   {(view === "suppliers" ? [
@@ -3197,7 +3197,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   })}
                 </div>
               </nav>
-      , navHost)}
+      , navHost || document.body)}
     <section className="pos-inventory-workspace">
 
 
