@@ -4299,7 +4299,7 @@ export default function PosTerminal() {
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { setError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
-    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
+    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), stockQuantity: 0, specifications, active: productForm.active !== false };
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
@@ -4317,7 +4317,7 @@ export default function PosTerminal() {
         await loadCatalog();
         throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. " + variantError.message);
       }
-      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
+      setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} });
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
       setCatalogReceiptPassword("");
       await loadCatalog();
