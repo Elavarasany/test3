@@ -1298,6 +1298,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [products, setProducts] = useState([]);
   const [inventoryBalances, setInventoryBalances] = useState([]);
   const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
+  const [openingCostVariantId, setOpeningCostVariantId] = useState("");
+  const [openingCostUnitCost, setOpeningCostUnitCost] = useState("");
+  const [openingCostReason, setOpeningCostReason] = useState("Verified opening stock cost from supplier records");
+  const [openingCostPassword, setOpeningCostPassword] = useState("");
+  const [openingCostSaving, setOpeningCostSaving] = useState(false);
   const inventoryRequestRef = useRef({ balances: 0, lowStock: 0, movements: 0, stockCount: 0 });
   const [productSearch, setProductSearch] = useState("");
   const [productSort, setProductSort] = useState({ key: "name", direction: "asc" });
@@ -2361,6 +2366,47 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   };
 
+  const uncostedOpeningBalances = inventoryBalances.filter((balance) =>
+    Number(balance.onHandQuantity || 0) > 0 && !balance.costInitialized
+  );
+
+  const initializeOpeningCost = async (event) => {
+    event.preventDefault();
+    if (staffRole !== "ADMIN") {
+      onError("Only an admin can initialize opening inventory cost.");
+      return;
+    }
+    const selected = uncostedOpeningBalances.find((balance) => String(balance.variantId) === String(openingCostVariantId));
+    if (!selected || !locationId || !openingCostUnitCost || Number(openingCostUnitCost) <= 0
+      || !/^\d+(\.\d{1,4})?$/.test(openingCostUnitCost) || !openingCostReason.trim()) {
+      onError("Choose an uncosted stock balance and enter a valid positive unit cost and reason.");
+      return;
+    }
+    setOpeningCostSaving(true);
+    try {
+      const authorizationToken = await authorizePosAction("INVENTORY_ADJUSTMENT", openingCostPassword);
+      await apiRequest("/admin/inventory/opening-cost", {
+        method: "POST",
+        headers: { "X-Admin-Action-Authorization": authorizationToken },
+        body: JSON.stringify({
+          locationId: Number(locationId),
+          variantId: Number(openingCostVariantId),
+          unitCost: Number(openingCostUnitCost).toFixed(4),
+          idempotencyKey: newIdempotencyKey(),
+          reason: openingCostReason.trim(),
+        }),
+      });
+      setOpeningCostUnitCost("");
+      setOpeningCostPassword("");
+      await loadInventoryBalances();
+      onNotice("Opening inventory cost initialized and recorded in the stock audit trail.");
+    } catch (error) {
+      onError(error.message || "Unable to initialize opening inventory cost.");
+    } finally {
+      setOpeningCostSaving(false);
+    }
+  };
+
   const loadInventoryBalances = useCallback(async () => {
     const requestId = ++inventoryRequestRef.current.balances;
     const requestedLocationId = locationId;
@@ -3131,6 +3177,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                     { id: "inventory-archived-products", label: "Archived Products", icon: Package },
                     { id: "inventory-low-stock", label: "Low Stock Alerts", icon: AlertTriangle },
                     { id: "inventory-reports", label: "Inventory Reports", icon: BarChart3 },
+                    ...(staffRole === "ADMIN" ? [{ id: "inventory-opening-cost", label: "Opening Cost Setup", icon: FileText }] : []),
                     { id: "inventory-movements", label: "Stock Movement History", icon: History },
                   ]).map((item, index, items) => {
                     const Icon = item.icon;
@@ -3760,6 +3807,44 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           {inventoryReport.itemsHasNext && <button type="button" className="pos-button secondary compact" onClick={loadMoreInventoryReportEntries} disabled={inventoryReportMoreLoading}>{inventoryReportMoreLoading ? "Loading…" : "Load more variants"}</button>}
         </>}
       </section>
+      {staffRole === "ADMIN" && <section id="inventory-opening-cost" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-opening-cost" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
+        <div className="pos-inventory-card-heading"><FileText size={18} /><div><h3>Opening inventory cost setup</h3><p>Enter verified historical unit cost for existing stock where receipt history is incomplete. This action is audited and cannot overwrite an initialized cost.</p></div>
+          <button type="button" className="pos-button secondary compact" onClick={loadInventoryBalances} disabled={inventoryBalancesLoading}><RefreshCw size={14} /> Refresh balances</button>
+        </div>
+        {inventoryBalancesLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Checking inventory cost status…</span></div> : <>
+          <div className="pos-report-summary">
+            <article><span>Uncosted variants</span><strong>{uncostedOpeningBalances.length}</strong></article>
+            <article><span>Units awaiting cost</span><strong>{uncostedOpeningBalances.reduce((sum, row) => sum + Number(row.onHandQuantity || 0), 0)}</strong></article>
+          </div>
+          {!uncostedOpeningBalances.length ? <div className="pos-empty-state"><CheckCircle2 /><strong>All positive stock balances have an initialized cost</strong><span>New supplier receipts will continue updating weighted-average cost automatically.</span></div> : <>
+            <form className="pos-inventory-card" onSubmit={initializeOpeningCost} style={{ marginTop: 14 }}>
+              <div className="pos-inventory-fields">
+                <label>Product / variant
+                  <select value={openingCostVariantId} onChange={(event) => setOpeningCostVariantId(event.target.value)} required disabled={openingCostSaving}>
+                    <option value="">Select uncosted stock</option>
+                    {uncostedOpeningBalances.map((row) => <option key={row.variantId} value={row.variantId}>{row.productName} · {row.variantName || row.sku} · {row.onHandQuantity} units</option>)}
+                  </select>
+                </label>
+                <label>Verified unit cost (₹)
+                  <input type="number" min="0.0001" step="0.0001" value={openingCostUnitCost} onChange={(event) => setOpeningCostUnitCost(event.target.value)} required disabled={openingCostSaving} placeholder="Enter verified purchase cost" />
+                </label>
+                <label>Reason / source
+                  <input value={openingCostReason} onChange={(event) => setOpeningCostReason(event.target.value)} maxLength={500} required disabled={openingCostSaving} />
+                </label>
+                <label>Admin password
+                  <input type="password" autoComplete="current-password" value={openingCostPassword} onChange={(event) => setOpeningCostPassword(event.target.value)} required disabled={openingCostSaving} />
+                </label>
+              </div>
+              <p className="pos-retry-note">Use supplier invoices or reconciled historical records. Do not use the selling price. The cost will be applied to the current on-hand quantity at this location only.</p>
+              <button type="submit" className="pos-button primary" disabled={openingCostSaving || !openingCostVariantId || !openingCostUnitCost || !openingCostReason.trim() || !openingCostPassword.trim()}>{openingCostSaving ? "Saving verified cost…" : "Initialize opening cost"}</button>
+            </form>
+            <div className="pos-history-table-wrap"><table className="pos-history-table">
+              <thead><tr><th>Product</th><th>Variant / SKU</th><th>On hand</th><th>Cost status</th></tr></thead>
+              <tbody>{uncostedOpeningBalances.map((row) => <tr key={row.variantId}><td>{row.productName}</td><td>{row.variantName || "—"}<small>{row.sku}</small></td><td>{row.onHandQuantity}</td><td><span className="pos-stock-status low">Cost required</span></td></tr>)}</tbody>
+            </table></div>
+          </>}
+        </>}
+      </section>}
       <section id="inventory-movements" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-movements" ? "none" : undefined }} className="pos-inventory-card pos-stock-card">
         <div className="pos-inventory-card-heading">
           <ClipboardCheck size={18} />
