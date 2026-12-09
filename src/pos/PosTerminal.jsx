@@ -3677,6 +3677,7 @@ export default function PosTerminal() {
   }, [billExpanded]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [whatsAppInvoiceOptIn, setWhatsAppInvoiceOptIn] = useState(false);
   const [powerItem, setPowerItem] = useState(null);
   const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
   const [customerHistoryData, setCustomerHistoryData] = useState(null);
@@ -4824,6 +4825,7 @@ export default function PosTerminal() {
     setCart([]);
     setCustomerName("");
     setCustomerPhone("");
+    setWhatsAppInvoiceOptIn(false);
     setPowerItem(null);
     setCustomerHistoryOpen(false);
     setCustomerHistoryData(null);
@@ -4911,6 +4913,16 @@ export default function PosTerminal() {
       sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
       setPendingPayload(null);
       setRetryPending(false);
+      if (whatsAppInvoiceOptIn && sale?.customerPhone) {
+        try {
+          await apiRequest("/admin/pos/customers/whatsapp-consent", {
+            method: "PUT",
+            body: JSON.stringify({ phone: sale.customerPhone, optedIn: true, source: "IN_STORE" }),
+          });
+        } catch (consentError) {
+          setError("Sale completed, but WhatsApp consent could not be saved. The invoice will not be sent until consent is recorded.");
+        }
+      }
       setLastCompletedSale(sale);
       setReceipt(sale);
       setBillExpanded(true);
@@ -5599,6 +5611,10 @@ export default function PosTerminal() {
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); setCustomerHistoryLookupStatus(""); customerHistoryLookupRef.current += 1; }} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
+                <label className="pos-whatsapp-consent">
+                  <input type="checkbox" checked={whatsAppInvoiceOptIn} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10} onChange={(event) => setWhatsAppInvoiceOptIn(event.target.checked)} />
+                  <span>Customer agrees to receive the invoice on WhatsApp at this number.</span>
+                </label>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
