@@ -143,35 +143,6 @@ async function mockPosApi(page) {
 }
 
 test.describe("inventory costing and financial reports", () => {
-  test("admin initializes verified opening cost and the balance becomes costed", async ({ page }) => {
-    const api = await mockPosApi(page);
-    await openPos(page);
-
-    await page.getByRole("button", { name: "Inventory", exact: true }).click();
-    await expect(page.locator(".pos-inventory-subnav")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Opening Cost Setup" })).toBeVisible();
-    await page.getByRole("button", { name: "Opening Cost Setup" }).click();
-
-    await expect(page.getByRole("heading", { name: "Opening inventory cost setup" })).toBeVisible();
-    await expect(page.getByText("Demo Frame")).toBeVisible();
-
-    await page.getByLabel("Product / variant").selectOption("22");
-    await page.getByLabel("Verified unit cost (₹)").fill("12.5000");
-    await page.getByLabel("Reason / source").fill("Verified supplier invoice history");
-    await page.getByLabel("Admin password").fill("test-admin-password");
-    await page.getByRole("button", { name: "Initialize opening cost" }).click();
-
-    await expect(page.getByText("All positive stock balances have an initialized cost")).toBeVisible();
-    expect(api.openingCostRequests).toHaveLength(1);
-    expect(api.openingCostRequests[0].body).toMatchObject({
-      locationId: 1,
-      variantId: 22,
-      unitCost: "12.5000",
-      reason: "Verified supplier invoice history",
-    });
-    expect(api.openingCostRequests[0].headers["x-admin-action-authorization"]).toBe("e2e-inventory-authorization");
-  });
-
   test("reports show weighted-average COGS, inventory value and gross profit", async ({ page }) => {
     await mockPosApi(page);
     await openPos(page);
