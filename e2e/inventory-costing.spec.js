@@ -166,6 +166,9 @@ test.describe("inventory costing and financial reports", () => {
     const state = await mockPosApi(page);
     await openPos(page);
     await page.getByRole("button", { name: "Inventory", exact: true }).click();
+    console.log("ACTIVE POS TAB", await page.locator(".pos-primary-link.active").allTextContents());
+    console.log("INVENTORY SUBNAV", await page.locator(".pos-inventory-subnav").allTextContents());
+    console.log("INVENTORY PAGE TEXT", (await page.locator("body").innerText()).slice(0, 1800));
     await page.getByRole("button", { name: "Product Management", exact: true }).click();
     await page.getByRole("button", { name: "Add Variant", exact: true }).click();
 
