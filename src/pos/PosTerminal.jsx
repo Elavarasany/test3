@@ -4130,7 +4130,23 @@ export default function PosTerminal() {
     if (!productForm.category || !productForm.gender) { setError("Choose a category and gender."); return; }
     if (!initialVariant.size || !initialVariant.color.trim()) { setError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { setError("Opening stock must be a whole number of 0 or more."); return; }
-    if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !catalogReceiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^\\d+(\\.\\d{1,4})?$/.test(initialVariant.unitCost))) { setError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize opening stock."); return; }
+    const openingQuantity = Number(initialVariant.stockQuantity);
+    if (openingQuantity > 0) {
+      if (locationsLoading) { setError("POS locations are still loading. Wait a moment and try again."); return; }
+      if (!locationId || !locations.some((location) => String(location.id) === String(locationId))) {
+        setError("No active POS location is selected. Refresh the POS page and confirm that your store is active.");
+        return;
+      }
+      const rawUnitCost = String(initialVariant.unitCost ?? "").trim();
+      if (!rawUnitCost || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,4})?$/.test(rawUnitCost) || !Number.isFinite(Number(rawUnitCost)) || Number(rawUnitCost) <= 0) {
+        setError("Enter a positive purchase unit cost with no more than four decimal places.");
+        return;
+      }
+      if (!catalogReceiptPassword.trim()) {
+        setError("Enter your staff password to authorize the opening-stock receipt.");
+        return;
+      }
+    }
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { setError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
@@ -6170,6 +6186,11 @@ export default function PosTerminal() {
               <button type="button" className="pos-icon-button" onClick={() => setProductModalOpen(false)} disabled={productSaving} aria-label="Close add product"><X /></button></div>
             <p>Use the same product details and first size/colour variant model as the Admin product form.</p>
             <form onSubmit={createCatalogProduct} className="pos-inventory-form">
+              <p className="pos-report-note">{locationsLoading
+                ? "Loading your POS location…"
+                : (locations.find((location) => String(location.id) === String(locationId))
+                  ? <>Opening stock will be recorded at <strong>{locations.find((location) => String(location.id) === String(locationId)).name}</strong>. This is your currently selected POS location.</>
+                  : "No active POS location is available. You can create the product with zero opening stock, but stock cannot be received until a location is active.")}</p>
               <div className="pos-inventory-fields">
                 <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>
                 <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
@@ -6188,10 +6209,10 @@ export default function PosTerminal() {
               </div>
               <label>Description<textarea value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} disabled={productSaving || locationStockCountLocked} /></label>
               <label className="pos-checkbox-label"><input type="checkbox" checked={productForm.active !== false} onChange={(event) => setProductForm((current) => ({ ...current, active: event.target.checked }))} disabled={productSaving || locationStockCountLocked} /> Make this product available in POS</label>
-              <label>Staff password (required when opening stock is greater than zero)<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} /></label>
+              {Number(initialVariant.stockQuantity) > 0 && <label>Staff password to authorize opening stock<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} required /></label>}
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
+                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || locationsLoading || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
               </div>
             </form>
           </section>
