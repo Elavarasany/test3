@@ -19,6 +19,7 @@ async function mockPosApi(page) {
   const state = {
     costInitialized: false,
     openingCostRequests: [],
+    reconstructionRequests: [],
   };
 
   await page.route("**/api/**", async (route) => {
@@ -75,6 +76,17 @@ async function mockPosApi(page) {
     }
     if (path === "/admin/auth/authorize-action" && request.method() === "POST") {
       return route.fulfill({ json: { authorizationToken: "e2e-inventory-authorization" } });
+    }
+    if (path === "/admin/inventory/reconstruct-cost" && request.method() === "POST") {
+      state.reconstructionRequests.push({ url: request.url(), headers: request.headers() });
+      state.costInitialized = true;
+      return route.fulfill({ json: {
+        balance: { locationId: 1, variantId: 22, onHandQuantity: 5, costInitialized: true },
+        averageUnitCost: 12.5,
+        inventoryValue: 62.5,
+        costInitialized: true,
+        method: "VERIFIED_MOVEMENT_LEDGER",
+      } });
     }
     if (path === "/admin/inventory/opening-cost" && request.method() === "POST") {
       const body = request.postDataJSON();
@@ -143,6 +155,24 @@ async function mockPosApi(page) {
 }
 
 test.describe("inventory costing and financial reports", () => {
+  test("admin can reconstruct opening cost only through the verified-ledger action", async ({ page }) => {
+    const state = await mockPosApi(page);
+    await openPos(page);
+
+    await page.getByRole("button", { name: "Inventory", exact: true }).click();
+    await page.getByRole("button", { name: "Opening Cost Setup", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Opening inventory cost setup" })).toBeVisible();
+    await page.getByLabel("Admin password").fill("test-admin-password");
+    await page.getByRole("button", { name: "Reconstruct from history" }).click();
+    await page.getByRole("button", { name: "OK" }).click();
+
+    await expect.poll(() => state.reconstructionRequests.length).toBe(1);
+    expect(state.reconstructionRequests[0].url).toContain("variantId=22");
+    expect(state.reconstructionRequests[0].headers["x-admin-action-authorization"])
+      .toBe("e2e-inventory-authorization");
+    await expect(page.getByText(/Historical cost reconstructed from verified receipt movements/i)).toBeVisible();
+  });
+
   test("reports show weighted-average COGS, inventory value and gross profit", async ({ page }) => {
     await mockPosApi(page);
     await openPos(page);
