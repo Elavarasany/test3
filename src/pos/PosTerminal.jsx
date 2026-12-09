@@ -1543,7 +1543,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!purchaseOrderPayload) {
       const validPurchaseCosts = purchaseOrderItems.every((item) => {
         const rawCost = String(item.unitCost ?? "").trim();
-        return /^\\d{1,10}(?:\\.\\d{1,2})?$/.test(rawCost)
+        return /^\d{1,10}(?:\.\d{1,2})?$/.test(rawCost)
           && Number.isFinite(Number(rawCost)) && Number(rawCost) > 0;
       });
       const items = purchaseOrderItems.map((item) => ({
