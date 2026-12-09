@@ -164,7 +164,6 @@ test.describe("inventory costing and financial reports", () => {
     await expect(page.getByRole("heading", { name: "Opening inventory cost setup" })).toBeVisible();
     await page.getByLabel("Admin password").fill("test-admin-password");
     await page.getByRole("button", { name: "Reconstruct from history" }).click();
-    await page.getByRole("button", { name: "OK" }).click();
 
     await expect.poll(() => state.reconstructionRequests.length).toBe(1);
     expect(state.reconstructionRequests[0].url).toContain("variantId=22");
