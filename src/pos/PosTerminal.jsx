@@ -2621,7 +2621,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
-    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
+    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), stockQuantity: 0, specifications, active: productForm.active !== false };
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
@@ -2639,7 +2639,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         await loadProducts();
         throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. If the variant exists, use the POS Stock Receipt section to add its stock. " + variantError.message);
       }
-      setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
+      setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} });
       setInitialVariant({ size: "", color: "", stockQuantity: "0" });
       setReceiptPassword("");
       await loadProducts();
@@ -3796,7 +3796,7 @@ export default function PosTerminal() {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [productDetailsTarget, setProductDetailsTarget] = useState(null);
   const [productSaving, setProductSaving] = useState(false);
-  const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
+  const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", active: true, specifications: {} });
   const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0" });
   const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
@@ -5833,7 +5833,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0" }); setProductModalOpen(true); }}  />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0" }); setProductModalOpen(true); }}  />
         ) : activeTab === "supplier-management" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} view="suppliers" navHost={supplierNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
