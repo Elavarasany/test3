@@ -775,18 +775,24 @@ map: (p) => {
 
 // Uses the server's message when it has one, otherwise the fallback
 async function readErrorMessage(response, fallback) {
+  let message = fallback;
   try {
     const text = await response.text();
-    if (!text) return fallback;
-    try {
-      const json = JSON.parse(text);
-      return json.message || json.error || fallback;
-    } catch {
-      return text.length <= 200 ? text : fallback;
+    if (text) {
+      try {
+        const json = JSON.parse(text);
+        message = json.message || json.error || fallback;
+      } catch {
+        message = text.length <= 200 ? text : fallback;
+      }
     }
   } catch {
-    return fallback;
+    message = fallback;
   }
+  const requestId = response.headers?.get("X-Request-Id");
+  if (response.status >= 500) message += " The server may have received the operation; refresh and verify its status before retrying.";
+  if (requestId) message += " Reference: " + requestId + ".";
+  return message;
 }
 
 async function uploadToCloudinary(file, folder) {
@@ -923,6 +929,9 @@ function useAdminApi(token, onSessionEnded) {
       if (!response.ok) {
         const error = new Error(data.message || fallbackMessage || "Request failed.");
         error.status = response.status;
+        error.requestId = response.headers?.get("X-Request-Id") || null;
+        if (response.status >= 500) error.message += " Refresh and verify the operation before retrying.";
+        if (error.requestId) error.message += " Reference: " + error.requestId + ".";
         throw error;
       }
       return data;
@@ -959,7 +968,7 @@ function useAdminApi(token, onSessionEnded) {
       if (!response) return null;
 
       if (!response.ok) {
-        throw new Error(fallbackMessage);
+        throw new Error(await readErrorMessage(response, fallbackMessage));
       }
 
       return response.json();
