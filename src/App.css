@@ -697,11 +697,10 @@ body {
 .website .category-card img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   height: auto;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
-  background: #f7f8fa;
   transition: transform 0.4s;
 }
 
