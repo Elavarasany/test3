@@ -4999,7 +4999,7 @@ export default function PosTerminal() {
         try {
           await apiRequest("/admin/pos/customers/whatsapp-consent", {
             method: "PUT",
-            body: JSON.stringify({ phone: sale.customerPhone, optedIn: true, source: "IN_STORE" }),
+            body: JSON.stringify({ phone: sale.customerPhone, optedIn: true, source: "IN_STORE", saleId: sale.id }),
           });
         } catch (consentError) {
           setError("Sale completed, but WhatsApp consent could not be saved. The invoice will not be sent until consent is recorded.");
