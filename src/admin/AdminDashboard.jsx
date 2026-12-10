@@ -35,10 +35,13 @@ import {
   History,
   Landmark,
   ShieldAlert,
+  Truck,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
+import { clearAdminSession } from "./session";
+import SupplierManagementPage from "./SupplierManagementPage";
 import { SettlementReconciliationPage, PaymentDisputesPage } from "./pages/PaymentOperationsPages";
 import { StatusBadge, StatCard, ErrorMessage, EmptyRow, PageHeading, RefreshButton, ClearButton, SearchBox, DateRangeFilter, SortableTh, FormGroup } from "./components/AdminSharedUI";
 
@@ -106,6 +109,12 @@ const MENU_SECTIONS = [
       { name: "Payment Settlements", icon: Landmark, adminOnly: true },
       { name: "Payment Disputes", icon: ShieldAlert, adminOnly: true },
       { name: "Settings", icon: Settings },
+    ],
+  },
+  {
+    label: "PROCUREMENT",
+    items: [
+      { name: "Supplier Management", icon: Truck },
     ],
   },
 ];
@@ -5842,9 +5851,7 @@ export default function AdminDashboard() {
   const resetPrefs = () => savePrefs(DEFAULT_PREFS);
 
   const endSession = useCallback(() => {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
+    clearAdminSession();
     navigate("/admin", { replace: true });
   }, [navigate]);
 
@@ -6121,6 +6128,8 @@ export default function AdminDashboard() {
             onNotice={setNotice}
           />
         );
+      case "Supplier Management":
+        return <SupplierManagementPage api={api} onNotice={setNotice} onProductCreated={() => loadList("products", 0, false)} />;
       case "Payment Settlements":
         return isAdmin ? <SettlementReconciliationPage api={api} endpoints={ENDPOINTS} formatINR={formatINR} formatDateTime={formatDateTime} EmptyRow={EmptyRow} /> : null;
       case "Payment Disputes":

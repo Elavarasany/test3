@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Globe2, ArrowRight, LogOut, ShieldCheck, ClipboardList } from "lucide-react";
 import "./Admin.css";
+import { clearAdminSession } from "./session";
 
 export default function AdminStoreSelection() {
   const navigate = useNavigate();
@@ -11,9 +12,7 @@ export default function AdminStoreSelection() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const logout = () => {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
+    clearAdminSession();
     navigate("/admin", { replace: true });
   };
 
