@@ -126,8 +126,10 @@ const ORDER_STATUSES = [
 
 const APPOINTMENT_STATUSES = [
   { value: "PENDING", label: "Pending" },
-  { value: "CONFIRMED", label: "Confirmed" },
+  { value: "CONFIRMED", label: "Accepted" },
+  { value: "REJECTED", label: "Rejected" },
   { value: "COMPLETED", label: "Completed" },
+  { value: "NO_SHOW", label: "No-show" },
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
@@ -1435,16 +1437,15 @@ function DashboardPage({ api, products, summary, summaryLoading, summaryError, o
     { label: "Low Stock", value: stats.lowStock, hint: `${lowStockThreshold} or fewer available units across active locations`, icon: AlertTriangle, tone: "red" },
   ];
 
-  // Dashboard figures come from orders and appointments, so both are cleared
+  // Dashboard bulk maintenance must never delete appointment history.
   const handleClear = () =>
     bulk.clear({
       endpoints: [
-  { url: ENDPOINTS.orders, action: "CLEAR_ORDERS" },
-  { url: ENDPOINTS.appointments, action: "CLEAR_APPOINTMENTS" },
-],
+        { url: ENDPOINTS.orders, action: "CLEAR_ORDERS" },
+      ],
       warning:
-        "This will permanently delete ALL orders, their order items, and ALL appointments. Products will not be affected. This cannot be undone.",
-      successMessage: "Dashboard, orders and appointments data permanently deleted.",
+        "This will permanently delete ALL orders and their order items. Products and appointments will not be affected. This cannot be undone.",
+      successMessage: "Orders data permanently deleted.",
       fallbackMessage: "Unable to clear dashboard data.",
       onCleared: () => setRange(EMPTY_RANGE),
     });
@@ -3459,7 +3460,6 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [range, setRange] = useState(EMPTY_RANGE);
 
-  const bulk = useBulkClear({ api, onNotice, onReload });
   const { busyId, error: statusError, update } = useStatusUpdater({
     api,
     baseUrl: ENDPOINTS.appointments,
@@ -3493,17 +3493,6 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
     setRange(EMPTY_RANGE);
   };
 
-  const handleClear = () =>
-    bulk.clear({
-      endpoints: [
-  { url: ENDPOINTS.appointments, action: "CLEAR_APPOINTMENTS" },
-],
-      warning: "This will permanently delete ALL appointment records. This cannot be undone.",
-      successMessage: "All appointments permanently deleted.",
-      fallbackMessage: "Unable to delete appointments.",
-      onCleared: resetFilters,
-    });
-
   const handleRefresh = async () => {
     resetFilters();
     await onReload();
@@ -3524,7 +3513,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
     <section className="admin-content">
       <PageHeading
         title="Eye Checkup Appointments"
-        description="Manage customer eye checkup bookings."
+        description="Review customer requests, accept or reject bookings, and record visit outcomes."
         action={<RefreshButton onClick={handleRefresh} loading={loading} />}
       />
 
@@ -3665,7 +3654,6 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
         </div>
       )}
 
-      <ClearDataPopup bulk={bulk} />
     </section>
   );
 }
