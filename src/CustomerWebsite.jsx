@@ -78,13 +78,13 @@ const CATEGORIES = [
     name: "Eyeglasses",
     desc: "Frames for every style",
     imageKey: "CATEGORY_EYEGLASSES",
-    fallbackImage: "https://images.squarespace-cdn.com/content/v1/61922daa18cacb2b6b0c57d1/0ebb6737-cc72-4b3d-8eaf-2768db7b88cf/Eyewear-product-photography-banner-campaign.jpg",
+    fallbackImage: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=1200&q=85",
   },
   {
     name: "Sunglasses",
     desc: "Style meets protection",
     imageKey: "CATEGORY_SUNGLASSES",
-    fallbackImage: "https://images.unsplash.com/photo-1659336340455-d759f5ad1bad?w=900&auto=format&fit=crop&q=85",
+    fallbackImage: "https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=1200&q=85",
   },
   {
     name: "Power Sunglasses",
@@ -173,7 +173,7 @@ const EMPTY_BOOKING = { name: "", phone: "", email: "", date: "", slot: "" };
 const FALLBACK_IMAGES = {
   product: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=600",
   hero: "",
-  store: "",
+  store: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=85",
 };
 
 const DEFAULT_OFFER_COLORS = { background: "#172554", text: "#FFFFFF" };
@@ -3873,14 +3873,12 @@ const cartTotal = cart.reduce(
         {/* STORE */}
         <section className="store-section" id="store" aria-labelledby="store-heading">
           <div className="store-image">
-            {websiteImages.STORE && (
-              <img
-                src={websiteImages.STORE}
-                alt="Eyewear showroom"
-                loading="lazy"
-                decoding="async"
-              />
-            )}
+            <img
+              src={websiteImages.STORE || FALLBACK_IMAGES.store}
+              alt="Optical retail store interior"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
 
           <div className="store-content">
