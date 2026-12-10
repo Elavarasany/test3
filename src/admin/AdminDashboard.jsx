@@ -409,7 +409,6 @@ const DASHBOARD_ROW_OPTIONS = [5, 10, 25, 50];
 const DEFAULT_PREFS = {
   lowStockThreshold: 5,
   dashboardRows: 5,
-  confirmProductDelete: true,
 };
 
 /* =========================
@@ -431,10 +430,6 @@ const sanitizePrefs = (raw) => {
         ? threshold
         : DEFAULT_PREFS.lowStockThreshold,
     dashboardRows: DASHBOARD_ROW_OPTIONS.includes(rows) ? rows : DEFAULT_PREFS.dashboardRows,
-    confirmProductDelete:
-      typeof source.confirmProductDelete === "boolean"
-        ? source.confirmProductDelete
-        : DEFAULT_PREFS.confirmProductDelete,
   };
 };
 
@@ -2107,15 +2102,13 @@ const handleProductCsvImport = async (e) => {
     });
 
   const deleteProduct = async (product) => {
-    if (prefs.confirmProductDelete) {
-      const ok = await confirm({
-        title: "Deactivate product",
-        message: `Remove "${getProductTitle(product)}" from the active catalogue? Inventory and sales history will be retained. You can reactivate it later.`,
-        confirmLabel: "Deactivate",
-        danger: true,
-      });
-      if (!ok) return;
-    }
+    const ok = await confirm({
+      title: "Deactivate product",
+      message: `Remove "${getProductTitle(product)}" from the active catalogue? Inventory and sales history will be retained. You can reactivate it later.`,
+      confirmLabel: "Deactivate",
+      danger: true,
+    });
+    if (!ok) return;
 
     runRowAction(product.id, async () => {
       const deleted = await api.deleteRecord(`${ENDPOINTS.products}/${product.id}`, "Unable to delete product");
@@ -5174,7 +5167,7 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
         <div className="admin-table-heading">
           <div>
             <h3>Dashboard and safety</h3>
-            <p>Choose what the dashboard shows and how careful deletes should be.</p>
+            <p>Choose how much information the dashboard displays.</p>
           </div>
         </div>
 
@@ -5193,16 +5186,6 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
             </select>
           </FormGroup>
 
-          <div className="admin-form-group">
-            <label className="admin-checkbox-label">
-              <input
-                type="checkbox"
-                checked={draft.confirmProductDelete}
-                onChange={(e) => updateDraft("confirmProductDelete", e.target.checked)}
-              />
-              Ask before deleting a product
-            </label>
-          </div>
         </div>
       </div>
 
