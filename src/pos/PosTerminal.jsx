@@ -764,12 +764,22 @@ async function captureReceiptAsPng(element) {
 function ReceiptView({ sale, onClose }) {
   const receiptElementRef = useRef(null);
   const uploadStartedForSaleRef = useRef(null);
-  const [whatsAppImageState, setWhatsAppImageState] = useState("CAPTURING");
+  const [whatsAppImageState, setWhatsAppImageState] = useState("CHECKING");
   const [whatsAppImageError, setWhatsAppImageError] = useState("");
   const uploadExactReceiptImage = async () => {
-    setWhatsAppImageState("CAPTURING");
+    setWhatsAppImageState("CHECKING");
     setWhatsAppImageError("");
     try {
+      // The backend creates an outbox row only when WhatsApp is enabled.
+      // AWAITING_IMAGE is created only when the customer has recorded opt-in.
+      // Check eligibility before doing expensive DOM capture or uploading bytes.
+      const eligibility = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-status");
+      const whatsappStatus = String(eligibility?.status || "NOT_QUEUED").toUpperCase();
+      if (!["AWAITING_IMAGE", "PENDING"].includes(whatsappStatus)) {
+        setWhatsAppImageState("NOT_QUEUED");
+        return;
+      }
+      setWhatsAppImageState("CAPTURING");
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const imageBlob = await captureReceiptAsPng(receiptElementRef.current);
       const form = new FormData();
@@ -795,7 +805,7 @@ function ReceiptView({ sale, onClose }) {
   }, [sale?.id]);
   if (!sale) return null;
   const print = () => window.print();
-  const closeReceipt = () => { if (whatsAppImageState !== "CAPTURING") onClose(); };
+  const closeReceipt = () => { if (!["CHECKING", "CAPTURING"].includes(whatsAppImageState)) onClose(); };
   const renderInvoicePower = (item) => {
     const prescription = item.prescription || null;
     const mode = String(prescription?.mode || "").toLowerCase();
@@ -866,7 +876,7 @@ function ReceiptView({ sale, onClose }) {
       <section className="pos-receipt-modal" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
         <div className="pos-modal-toolbar">
           <div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div>
-          <button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={whatsAppImageState === "CAPTURING"} aria-label="Close receipt"><X /></button>
+          <button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button>
         </div>
         <div className="pos-receipt-print" ref={receiptElementRef}>
           <div className="pos-receipt-brand">
@@ -924,13 +934,14 @@ function ReceiptView({ sale, onClose }) {
           <p className="pos-receipt-footnote">POS-generated receipt · No GST charged</p>
         </div>
         <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
+          {whatsAppImageState === "CHECKING" && "Checking WhatsApp settings and customer consent…"}
           {whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}
           {whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}
-          {whatsAppImageState === "NOT_QUEUED" && "WhatsApp delivery was not queued for this sale (disabled or customer has not opted in)."}
+          {whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice image skipped: WhatsApp is disabled or customer opt-in is not recorded."}
           {whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
         </div>
         <div className="pos-modal-actions">
-          <button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={whatsAppImageState === "CAPTURING"}>Close</button>
+          <button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)}>Close</button>
           <button type="button" className="pos-button primary" onClick={print}><Printer size={17} /> Print receipt</button>
         </div>
       </section>
