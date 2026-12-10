@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config/api";
+import { clearAdminSession } from "../admin/session";
 
 export async function apiRequest(path, options = {}) {
   if (!API_BASE_URL) {
@@ -35,9 +36,7 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (response.status === 401) {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
+    clearAdminSession();
     window.dispatchEvent(new Event("nmk:session-expired"));
     const error = new Error("Your admin session expired. Sign in again; check any unfinished operation before retrying it.");
     error.status = response.status;
