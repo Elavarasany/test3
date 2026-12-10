@@ -173,7 +173,7 @@ const EMPTY_BOOKING = { name: "", phone: "", email: "", date: "", slot: "" };
 const FALLBACK_IMAGES = {
   product: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=600",
   hero: "",
-  store: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=85",
+  store: "https://vibeoptometry.com/site/assets/files/6560/lobby_2.jpg",
 };
 
 const DEFAULT_OFFER_COLORS = { background: "#172554", text: "#FFFFFF" };
