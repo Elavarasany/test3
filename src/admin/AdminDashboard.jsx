@@ -42,6 +42,7 @@ import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
 import { clearAdminSession } from "./session";
 import SupplierManagementPage from "./SupplierManagementPage";
+import LocationManagementPage from "./LocationManagementPage";
 import { SettlementReconciliationPage, PaymentDisputesPage } from "./pages/PaymentOperationsPages";
 import { StatusBadge, StatCard, ErrorMessage, EmptyRow, PageHeading, RefreshButton, ClearButton, SearchBox, DateRangeFilter, SortableTh, FormGroup } from "./components/AdminSharedUI";
 
@@ -120,6 +121,7 @@ const MENU_SECTIONS = [
 ];
 
 const ADMIN_MENU_ITEMS = [
+  { name: "Location Management", icon: MapPin, adminOnly: true },
   { name: "Staff", icon: ShieldCheck, adminOnly: true },
   { name: "Audit Log", label: "Audit Logs", icon: History, adminOnly: true },
 ];
@@ -6185,6 +6187,8 @@ export default function AdminDashboard() {
             onReloadImages={reloadImages}
           />
         );
+      case "Location Management":
+        return isAdmin ? <LocationManagementPage api={api} onNotice={setNotice} /> : null;
       case "Staff":
         return isAdmin ? <StaffManagementPage api={api} onNotice={setNotice} /> : null;
       case "Audit Log":
