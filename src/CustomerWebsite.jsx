@@ -894,7 +894,7 @@ const diopterOptions = (fromQuarters, toQuarters) =>
 
 const SPH_OPTIONS = diopterOptions(-80, 80); // -20.00 to +20.00
 const CYL_OPTIONS = diopterOptions(-24, 0); // 0.00 to -6.00
-const ADD_OPTIONS = diopterOptions(3, 14); // +0.75 to +3.50
+const ADD_OPTIONS = ["0.00", ...diopterOptions(3, 14)]; // 0.00 to +3.50
 
 const EMPTY_EYE = { sph: "", cyl: "", axis: "", add: "" };
 const EMPTY_PRESCRIPTION = {
