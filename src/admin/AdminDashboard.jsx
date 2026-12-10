@@ -2815,6 +2815,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
 
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
   const [deliveryError, setDeliveryError] = useState("");
+  const [whatsappNotifications, setWhatsappNotifications] = useState([]);
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [statusDraft, setStatusDraft] = useState(order.orderStatus || "PENDING");
   const [copied, setCopied] = useState(false);
@@ -2844,6 +2845,15 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
   const dispatchNeedsDetails = !paid || !deliveryDetailsSaved;
   const statusChanged = statusDraft !== (order.orderStatus || "PENDING");
   const notes = order.notes?.trim() || "";
+
+  useEffect(() => {
+    let active = true;
+    if (!paid) { setWhatsappNotifications([]); return () => { active = false; }; }
+    api.getJson(`${ENDPOINTS.orders}/${order.id}/whatsapp`, "Unable to load WhatsApp notification status")
+      .then((data) => { if (active) setWhatsappNotifications(data?.notifications || []); })
+      .catch(() => { if (active) setWhatsappNotifications([]); });
+    return () => { active = false; };
+  }, [api.getJson, order.id, paid]);
 
   const saveDelivery = async (e) => {
     e.preventDefault();
@@ -3055,6 +3065,19 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
     <button type="submit" className="od-primary-btn" disabled={!paid || locked || savingDelivery || !trackingNumber.trim()}>{savingDelivery ? "Dispatching…" : order.orderStatus === "SHIPPED" ? "Update tracking URL" : "Dispatch through ST Courier"}</button>
   </form>
   <ErrorMessage>{deliveryError}</ErrorMessage>
+  {whatsappNotifications.length > 0 && (
+    <div className="od-note-box" aria-live="polite">
+      <strong>WhatsApp notification status</strong>
+      {whatsappNotifications.map((notification) => (
+        <p key={notification.eventType} className="od-muted">
+          {notification.eventType === "ORDER_CONFIRMATION" ? "Order confirmation" : "Dispatch tracking"}: {notification.status}
+          {notification.status === "SENT" ? " (accepted by Meta)" : ""}
+          {notification.attempts ? ` · Attempts: ${notification.attempts}` : ""}
+          {notification.lastError ? ` · ${notification.lastError}` : ""}
+        </p>
+      ))}
+    </div>
+  )}
 </section>
         <div className="od-two-col">
           <section className="od-card" aria-labelledby={`od-${order.id}-rx`}>
