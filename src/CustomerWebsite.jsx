@@ -78,31 +78,37 @@ const CATEGORIES = [
     name: "Eyeglasses",
     desc: "Frames for every style",
     imageKey: "CATEGORY_EYEGLASSES",
+    fallbackImage: "https://images.squarespace-cdn.com/content/v1/61922daa18cacb2b6b0c57d1/0ebb6737-cc72-4b3d-8eaf-2768db7b88cf/Eyewear-product-photography-banner-campaign.jpg",
   },
   {
     name: "Sunglasses",
     desc: "Style meets protection",
     imageKey: "CATEGORY_SUNGLASSES",
+    fallbackImage: "https://images.unsplash.com/photo-1659336340455-d759f5ad1bad?w=900&auto=format&fit=crop&q=85",
   },
   {
     name: "Power Sunglasses",
     desc: "Sunglasses with your prescription",
     imageKey: "CATEGORY_POWER_SUNGLASSES",
+    fallbackImage: "https://www.zeiss.com/content/dam/vis-b2b/reference-master/images/lenses/sunglasses/sunglasses-portfolio/urban-outdoor/sun_benefit_02_01.jpg/_jcr_content/renditions/original.image_file.1707.1280.107%2C0%2C1814%2C1280.file/sun_benefit_02_01.jpg",
   },
   {
     name: "Computer Glasses",
     desc: "Made for screen time",
     imageKey: "CATEGORY_COMPUTER_GLASSES",
+    fallbackImage: "https://www.welkinsoptic.com/categoryimg/computerglasses.jpg",
   },
   {
     name: "Contact Lenses",
     desc: "Comfort in every glance",
     imageKey: "CATEGORY_CONTACT_LENSES",
+    fallbackImage: "https://web.tradekorea.com/product/981/749981/dailyfit%20clear53%20-11.jpg",
   },
   {
     name: "Accessories",
     desc: "Cases, cleaning kits and more",
     imageKey: "CATEGORY_ACCESSORIES",
+    fallbackImage: "https://dgtopticians.com/cdn/shop/articles/Luxury_Eyewear_Care_Guide.png?v=1749903318&width=1200",
   },
 ];
 
@@ -394,7 +400,9 @@ const toProduct = (p, websiteImages = {}) => {
   }));
   const overview = buildProductOverview({ ...p, variants });
   const categoryImageKey = CATEGORIES.find((category) => category.name === p.category)?.imageKey;
-  const categoryFallback = (categoryImageKey && websiteImages[categoryImageKey]) || FALLBACK_IMAGES.product;
+  const categoryFallback =
+    (categoryImageKey && (websiteImages[categoryImageKey] || CATEGORIES.find((category) => category.imageKey === categoryImageKey)?.fallbackImage)) ||
+    FALLBACK_IMAGES.product;
   const variantSizes = [...new Set(variants.map((variant) => String(variant.attributes?.size || "").trim()).filter(Boolean))];
   const variantColors = [...new Set(variants.map((variant) => String(variant.attributes?.color || variant.attributes?.frameColor || "").trim()).filter(Boolean))];
   const numericPrice = variants.length
@@ -3674,17 +3682,15 @@ const cartTotal = cart.reduce(
           <div className="category-grid">
             {CATEGORIES.map((item) => (
               <a key={item.name} className="category-card" href="#products" onClick={() => selectCategoryFromCard(item.name)}>
-                {websiteImages[item.imageKey] && (
-                  <img
-                    src={websiteImages[item.imageKey]}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    onError={(event) => {
-                      event.currentTarget.style.visibility = "hidden";
-                    }}
-                  />
-                )}
+                <img
+                  src={websiteImages[item.imageKey] || item.fallbackImage}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
 
                 <div className="category-info">
                   <div>
