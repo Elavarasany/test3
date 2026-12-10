@@ -39,6 +39,7 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
+import { clearAdminSession } from "./session";
 import { SettlementReconciliationPage, PaymentDisputesPage } from "./pages/PaymentOperationsPages";
 import { StatusBadge, StatCard, ErrorMessage, EmptyRow, PageHeading, RefreshButton, ClearButton, SearchBox, DateRangeFilter, SortableTh, FormGroup } from "./components/AdminSharedUI";
 
@@ -5842,9 +5843,7 @@ export default function AdminDashboard() {
   const resetPrefs = () => savePrefs(DEFAULT_PREFS);
 
   const endSession = useCallback(() => {
-    sessionStorage.removeItem("adminToken");
-    sessionStorage.removeItem("adminUsername");
-    sessionStorage.removeItem("adminRole");
+    clearAdminSession();
     navigate("/admin", { replace: true });
   }, [navigate]);
 
