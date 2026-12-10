@@ -3103,6 +3103,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
               disabled={statusBusy}
               onChange={(e) => setStatusDraft(e.target.value)}
             >
+              {order.orderStatus === "SHIPPED" && <option value="SHIPPED" disabled>Shipped (set by dispatch)</option>}
               {ORDER_STATUSES.filter((s) => s.value !== "SHIPPED").map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
