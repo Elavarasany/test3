@@ -3398,6 +3398,7 @@ const cartTotal = cart.reduce(
       const formData = new FormData(e.currentTarget);
       const field = (name) => String(formData.get(name) ?? "").trim();
 
+      const whatsappOptIn = formData.get("whatsappOptIn") === "on";
       const customer = {
         customerName: field("customerName"),
         email: field("email") || null,
@@ -3415,6 +3416,7 @@ const cartTotal = cart.reduce(
         body: JSON.stringify({
           ...customer,
           checkoutIdempotencyKey: getCheckoutIdempotencyKey(),
+          whatsappOptIn,
           items: cart.map((item) => ({
             productId: Number(item.id),
             variantId: Number(item.variantId),
@@ -4180,6 +4182,11 @@ const cartTotal = cart.reduce(
                 title="Enter a 6-digit PIN code"
                 required
               />
+
+              <label className="checkout-whatsapp-consent" style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14 }}>
+                <input name="whatsappOptIn" type="checkbox" style={{ marginTop: 3 }} />
+                <span>I agree to receive order confirmation and delivery updates from NMK Opticals on WhatsApp. This is optional and does not affect checkout.</span>
+              </label>
 
               <div className="checkout-summary">
                 <h3 className="form-section-title">Order Summary</h3>
