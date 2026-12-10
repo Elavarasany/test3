@@ -2864,7 +2864,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
     const nextUrl = trackingNumber.trim();
     let parsed;
     try { parsed = new URL(nextUrl); } catch { parsed = null; }
-    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname) { setDeliveryError("Enter a valid HTTPS ST Courier tracking URL."); return; }
+    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname) { setDeliveryError("Enter a valid HTTPS courier tracking URL."); return; }
     const previousUrl = order.trackingNumber || "";
     const changedExistingUrl = Boolean(previousUrl && previousUrl !== nextUrl);
     const confirmTrackingUrlChange = changedExistingUrl ? window.confirm("This order already has a tracking URL. Replace it and send an updated WhatsApp tracking message?") : false;
@@ -3057,17 +3057,17 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
         </section>
 
         <section className="od-card od-courier" aria-labelledby={`od-${order.id}-delivery`}>
-  <h3 id={`od-${order.id}-delivery`}>ST Courier dispatch</h3>
+  <h3 id={`od-${order.id}-delivery`}>Courier dispatch</h3>
   {!paid && <p className="od-muted">Dispatch is available only after Razorpay payment is verified.</p>}
   {paid && locked && <p className="od-muted">Dispatch details are locked for {ORDER_STATUS_LABELS[order.orderStatus]?.toLowerCase()} orders.</p>}
   {order.orderStatus === "SHIPPED" && order.trackingNumber && <p className="od-muted">Current tracking URL: <a href={order.trackingNumber} target="_blank" rel="noreferrer">{order.trackingNumber}</a></p>}
   {order.shippedAt && <p className="od-muted">Dispatch date: {formatDateTime(order.shippedAt)}</p>}
   <form className="od-courier-form" onSubmit={saveDelivery} noValidate>
-    <FormGroup id={`tracking-${order.id}`} label="ST Courier tracking URL">
+    <FormGroup id={`tracking-${order.id}`} label="Courier tracking URL">
       <input id={`tracking-${order.id}`} type="url" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="https://…" disabled={!paid || locked || savingDelivery} maxLength={2048} />
     </FormGroup>
     <p className="od-muted">Saving a valid HTTPS URL automatically marks the order as SHIPPED and queues the approved WhatsApp dispatch template. Replacing a saved URL requires confirmation. Courier tracking remains on the courier website; it does not automatically update NMK delivery status.</p>
-    <button type="submit" className="od-primary-btn" disabled={!paid || locked || savingDelivery || !trackingNumber.trim()}>{savingDelivery ? "Dispatching…" : order.orderStatus === "SHIPPED" ? "Update tracking URL" : "Dispatch through ST Courier"}</button>
+    <button type="submit" className="od-primary-btn" disabled={!paid || locked || savingDelivery || !trackingNumber.trim()}>{savingDelivery ? "Dispatching…" : order.orderStatus === "SHIPPED" ? "Update tracking URL" : "Mark as shipped"}</button>
   </form>
   <ErrorMessage>{deliveryError}</ErrorMessage>
   {whatsappNotifications.length > 0 && (
@@ -3131,7 +3131,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
               disabled={statusBusy}
               onChange={(e) => setStatusDraft(e.target.value)}
             >
-              {order.orderStatus === "SHIPPED" && <option value="SHIPPED" disabled>Shipped (set by dispatch)</option>}
+              <option value="SHIPPED" disabled>Shipped (requires courier tracking link)</option>
               {ORDER_STATUSES.filter((s) => s.value !== "SHIPPED").map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
