@@ -17,6 +17,7 @@ import ProductImage from "./components/ProductImage";
 import ProcurementHistory from "./components/ProcurementHistory";
 import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "./productCatalogConfig";
 import SupplierManagementPage from "../admin/SupplierManagementPage";
+import { expirePendingCheckoutIfNeeded } from "../admin/session";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -28,6 +29,7 @@ const newIdempotencyKey = () => globalThis.crypto?.randomUUID?.() ||
 
 const PENDING_CHECKOUT_STORAGE_KEY = "nmk.pos.pending-checkout.v1";
 function readPendingCheckout() {
+  expirePendingCheckoutIfNeeded();
   try {
     const stored = sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
     if (!stored) return null;
