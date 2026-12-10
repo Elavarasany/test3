@@ -929,7 +929,7 @@ const isAxisValid = (value) => /^\d+$/.test(String(value)) && Number(value) >= 0
 // Returns an error message, or "" when the prescription is complete
 const prescriptionProblem = (rx, addition) => {
   if (rx.mode === "image") {
-    if (!rx.imageAsset?.publicId) return "Please upload your prescription image or PDF.";
+    if (!rx.imageAsset?.fileId) return "Please upload your prescription image or PDF.";
   } else {
     const eyes = rx.sameForBothEyes ? ["right"] : ["right", "left"];
 
@@ -989,7 +989,7 @@ const uploadPrescription = async (file) => {
   }
 
   const data = await readJson(response);
-  if (!response.ok || !data.publicId || !data.signature) {
+  if (!response.ok || !data.fileId || !data.filePath || !data.assetProof) {
     throw new Error(data.message || "Prescription upload failed. Please try again.");
   }
   return data;
