@@ -96,7 +96,7 @@ const CATEGORIES = [
     name: "Computer Glasses",
     desc: "Made for screen time",
     imageKey: "CATEGORY_COMPUTER_GLASSES",
-    fallbackImage: "https://www.welkinsoptic.com/categoryimg/computerglasses.jpg",
+    fallbackImage: "https://images.bauerhosting.com/legacy/media/60fe/b0de/bb97/9c89/0c19/b706/blue-light-blocking-glasses.png?ar=16%3A9&auto=format&crop=top&fit=crop&q=80&w=1440",
   },
   {
     name: "Contact Lenses",
