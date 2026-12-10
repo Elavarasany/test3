@@ -2813,9 +2813,9 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
     onReload,
   });
 
-  const [courierName, setCourierName] = useState(order.courierName || "");
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
   const [deliveryError, setDeliveryError] = useState("");
+  const [whatsappNotifications, setWhatsappNotifications] = useState([]);
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [statusDraft, setStatusDraft] = useState(order.orderStatus || "PENDING");
   const [copied, setCopied] = useState(false);
@@ -2825,7 +2825,6 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
 
   // Show the saved courier details for this order, including after a reload
   useEffect(() => {
-    setCourierName(order.courierName || "");
     setTrackingNumber(order.trackingNumber || "");
     setDeliveryError("");
   }, [order.id, order.courierName, order.trackingNumber]);
@@ -2847,34 +2846,38 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
   const statusChanged = statusDraft !== (order.orderStatus || "PENDING");
   const notes = order.notes?.trim() || "";
 
+  useEffect(() => {
+    let active = true;
+    if (!paid) { setWhatsappNotifications([]); return () => { active = false; }; }
+    api.getJson(`${ENDPOINTS.orders}/${order.id}/whatsapp`, "Unable to load WhatsApp notification status")
+      .then((data) => { if (active) setWhatsappNotifications(data?.notifications || []); })
+      .catch(() => { if (active) setWhatsappNotifications([]); });
+    return () => { active = false; };
+  }, [api.getJson, order.id, order.trackingNumber, paid]);
+
   const saveDelivery = async (e) => {
     e.preventDefault();
-
-    if (!courierName.trim() || !trackingNumber.trim()) {
-      setDeliveryError("Enter both the courier name and the tracking number.");
-      return;
-    }
-
-    setDeliveryError("");
-    setSavingDelivery(true);
-
+    const nextUrl = trackingNumber.trim();
+    let parsed;
+    try { parsed = new URL(nextUrl); } catch { parsed = null; }
+    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname) { setDeliveryError("Enter a valid HTTPS ST Courier tracking URL."); return; }
+    const previousUrl = order.trackingNumber || "";
+    const changedExistingUrl = Boolean(previousUrl && previousUrl !== nextUrl);
+    const confirmTrackingUrlChange = changedExistingUrl ? window.confirm("This order already has a tracking URL. Replace it and send an updated WhatsApp tracking message?") : false;
+    if (changedExistingUrl && !confirmTrackingUrlChange) return;
+    setDeliveryError(""); setSavingDelivery(true);
     try {
       const saved = await api.saveRecord({
-        url: `${ENDPOINTS.orders}/${order.id}/delivery`,
-        method: "PUT",
-        payload: { courierName: courierName.trim(), trackingNumber: trackingNumber.trim() },
-        fallbackMessage: "Unable to save delivery details",
+        url: `${ENDPOINTS.orders}/${order.id}/delivery`, method: "PUT",
+        payload: { trackingUrl: nextUrl, confirmTrackingUrlChange },
+        fallbackMessage: "Unable to dispatch order",
       });
-
       if (saved) {
-        onNotice("Delivery details saved.");
+        setStatusDraft("SHIPPED");
+        onNotice(previousUrl === nextUrl ? "This tracking URL is already saved. No duplicate WhatsApp message was queued." : "Order marked shipped. WhatsApp tracking notification queued.");
         await onReload();
       }
-    } catch (err) {
-      setDeliveryError(err.message);
-    } finally {
-      setSavingDelivery(false);
-    }
+    } catch (err) { setDeliveryError(err.message); } finally { setSavingDelivery(false); }
   };
 
   const copyTrackingLink = async () => {
@@ -3050,47 +3053,33 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
         </section>
 
         <section className="od-card od-courier" aria-labelledby={`od-${order.id}-delivery`}>
-          <h3 id={`od-${order.id}-delivery`}>Courier and tracking</h3>
-
-          {!paid && <p className="od-muted">Delivery details can be added once payment is confirmed.</p>}
-
-          {paid && locked && (
-            <p className="od-muted">
-              Delivery details are locked for {ORDER_STATUS_LABELS[order.orderStatus]?.toLowerCase()} orders.
-            </p>
-          )}
-
-          <form className="od-courier-form" onSubmit={saveDelivery} noValidate>
-            <FormGroup id={`courier-${order.id}`} label="Courier name">
-              <input
-                id={`courier-${order.id}`}
-                type="text"
-                value={courierName}
-                onChange={(e) => setCourierName(e.target.value)}
-                placeholder="e.g. Delhivery"
-                disabled={!paid || locked || savingDelivery}
-              />
-            </FormGroup>
-
-            <FormGroup id={`tracking-${order.id}`} label="Tracking number">
-              <input
-                id={`tracking-${order.id}`}
-                type="text"
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-                placeholder="Courier tracking number"
-                disabled={!paid || locked || savingDelivery}
-              />
-            </FormGroup>
-
-            <button type="submit" className="od-primary-btn" disabled={!paid || locked || savingDelivery}>
-              {savingDelivery ? "Saving…" : "Save delivery"}
-            </button>
-          </form>
-
-          <ErrorMessage>{deliveryError}</ErrorMessage>
-        </section>
-
+  <h3 id={`od-${order.id}-delivery`}>ST Courier dispatch</h3>
+  {!paid && <p className="od-muted">Dispatch is available only after Razorpay payment is verified.</p>}
+  {paid && locked && <p className="od-muted">Dispatch details are locked for {ORDER_STATUS_LABELS[order.orderStatus]?.toLowerCase()} orders.</p>}
+  {order.orderStatus === "SHIPPED" && order.trackingNumber && <p className="od-muted">Current tracking URL: <a href={order.trackingNumber} target="_blank" rel="noreferrer">{order.trackingNumber}</a></p>}
+  {order.shippedAt && <p className="od-muted">Dispatch date: {formatDateTime(order.shippedAt)}</p>}
+  <form className="od-courier-form" onSubmit={saveDelivery} noValidate>
+    <FormGroup id={`tracking-${order.id}`} label="ST Courier tracking URL">
+      <input id={`tracking-${order.id}`} type="url" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="https://…" disabled={!paid || locked || savingDelivery} maxLength={2048} />
+    </FormGroup>
+    <p className="od-muted">Saving a valid HTTPS URL automatically marks the order as SHIPPED and queues the approved WhatsApp dispatch template. Replacing a saved URL requires confirmation. Courier tracking remains on the courier website; it does not automatically update NMK delivery status.</p>
+    <button type="submit" className="od-primary-btn" disabled={!paid || locked || savingDelivery || !trackingNumber.trim()}>{savingDelivery ? "Dispatching…" : order.orderStatus === "SHIPPED" ? "Update tracking URL" : "Dispatch through ST Courier"}</button>
+  </form>
+  <ErrorMessage>{deliveryError}</ErrorMessage>
+  {whatsappNotifications.length > 0 && (
+    <div className="od-note-box" aria-live="polite">
+      <strong>WhatsApp notification status</strong>
+      {whatsappNotifications.map((notification) => (
+        <p key={notification.eventType} className="od-muted">
+          {notification.eventType === "ORDER_CONFIRMATION" ? "Order confirmation" : "Dispatch tracking"}: {notification.status}
+          {notification.deliveredAt ? ` · Delivered: ${formatDateTime(notification.deliveredAt)}` : notification.sentAt ? ` · Submitted: ${formatDateTime(notification.sentAt)}` : ""}
+          {notification.attempts ? ` · Attempts: ${notification.attempts}` : ""}
+          {notification.lastError ? ` · ${notification.lastError}` : ""}
+        </p>
+      ))}
+    </div>
+  )}
+</section>
         <div className="od-two-col">
           <section className="od-card" aria-labelledby={`od-${order.id}-rx`}>
             <div className="od-card-title-row">
@@ -3138,7 +3127,8 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
               disabled={statusBusy}
               onChange={(e) => setStatusDraft(e.target.value)}
             >
-              {ORDER_STATUSES.map((s) => (
+              {order.orderStatus === "SHIPPED" && <option value="SHIPPED" disabled>Shipped (set by dispatch)</option>}
+              {ORDER_STATUSES.filter((s) => s.value !== "SHIPPED").map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
                 </option>
