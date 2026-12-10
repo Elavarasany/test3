@@ -3459,6 +3459,24 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [range, setRange] = useState(EMPTY_RANGE);
+  const [whatsappStatuses, setWhatsappStatuses] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    const confirmed = appointments.filter((appointment) => appointment.status === "CONFIRMED");
+    Promise.all(confirmed.map(async (appointment) => {
+      try {
+        const result = await api.getJson(`${ENDPOINTS.appointments}/${appointment.id}/whatsapp`);
+        const latest = result.notifications?.at(-1);
+        return [appointment.id, latest?.status || "NOT_QUEUED"];
+      } catch {
+        return [appointment.id, "UNAVAILABLE"];
+      }
+    })).then((entries) => {
+      if (active) setWhatsappStatuses(Object.fromEntries(entries));
+    });
+    return () => { active = false; };
+  }, [api, appointments]);
 
   const { busyId, error: statusError, update } = useStatusUpdater({
     api,
@@ -3602,6 +3620,11 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
                     <p>
                       <strong>Time:</strong> {appointment.appointmentTime}
                     </p>
+                    {appointment.status === "CONFIRMED" && (
+                      <p>
+                        <strong>WhatsApp confirmation:</strong> {whatsappStatuses[appointment.id] || "Checking..."}
+                      </p>
+                    )}
                   </div>
                 </div>
 
