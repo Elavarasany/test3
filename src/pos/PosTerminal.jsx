@@ -677,8 +677,14 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
 async function captureReceiptAsPng(element) {
   if (!element) throw new Error("Invoice preview is not ready.");
   if (document.fonts?.ready) await document.fonts.ready;
-  const width = Math.ceil(element.getBoundingClientRect().width);
-  const height = Math.ceil(element.scrollHeight);
+  const receiptRect = element.getBoundingClientRect();
+  const receiptStyle = window.getComputedStyle(element);
+  const width = Math.ceil(receiptRect.width);
+  // scrollHeight includes the complete receipt content, even when the POS
+  // preview is inside a vertically scrollable modal. Include its borders too.
+  const height = Math.ceil(element.scrollHeight
+    + (parseFloat(receiptStyle.borderTopWidth) || 0)
+    + (parseFloat(receiptStyle.borderBottomWidth) || 0));
   if (!width || !height || height > 12000) {
     throw new Error("Invoice dimensions are invalid or too large to capture.");
   }
@@ -691,8 +697,10 @@ async function captureReceiptAsPng(element) {
     scale: 2,
     width,
     height,
-    windowWidth: Math.max(document.documentElement.clientWidth, width),
-    windowHeight: Math.max(document.documentElement.clientHeight, height),
+    // Keep the same viewport breakpoints as the visible POS preview so
+    // responsive receipt styles (including padding and table layout) match.
+    windowWidth: document.documentElement.clientWidth,
+    windowHeight: document.documentElement.clientHeight,
     scrollX: 0,
     scrollY: 0,
     useCORS: true,
@@ -705,8 +713,21 @@ async function captureReceiptAsPng(element) {
     // portion visible inside the modal's scroll viewport.
     onclone: (clonedDocument) => {
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
+      if (clonedReceipt) {
+        // Lock the clone to the exact on-screen POS receipt width. Let its
+        // height grow naturally so html2canvas cannot crop the bottom rows.
+        clonedReceipt.style.width = width + "px";
+        clonedReceipt.style.minWidth = width + "px";
+        clonedReceipt.style.maxWidth = width + "px";
+        clonedReceipt.style.height = "auto";
+        clonedReceipt.style.maxHeight = "none";
+        clonedReceipt.style.overflow = "visible";
+        clonedReceipt.style.boxSizing = "border-box";
+      }
       const clonedModal = clonedReceipt?.closest(".pos-receipt-modal");
       if (clonedModal) {
+        clonedModal.style.width = "max-content";
+        clonedModal.style.maxWidth = "none";
         clonedModal.style.maxHeight = "none";
         clonedModal.style.height = "auto";
         clonedModal.style.overflow = "visible";
