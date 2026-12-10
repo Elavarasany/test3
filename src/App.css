@@ -2089,10 +2089,6 @@ body {
     gap: 12px;
   }
 
-  .website .category-card img {
-    height: 155px;
-  }
-
   .website .category-info {
     padding: 12px 9px;
   }
@@ -2221,10 +2217,6 @@ body {
   .website .category-grid,
   .website .product-grid {
     grid-template-columns: 1fr;
-  }
-
-  .website .category-card img {
-    height: 220px;
   }
 
   .website .product-image {
