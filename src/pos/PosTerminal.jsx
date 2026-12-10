@@ -775,6 +775,12 @@ function ReceiptView({ sale, onClose }) {
       // Check eligibility before doing expensive DOM capture or uploading bytes.
       const eligibility = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-status");
       const whatsappStatus = String(eligibility?.status || "NOT_QUEUED").toUpperCase();
+      // A PENDING outbox row with an attached image is already dispatchable.
+      // Do not capture and upload the same receipt again when it is reopened.
+      if (whatsappStatus === "PENDING" && eligibility?.imageAttached === true) {
+        setWhatsAppImageState("QUEUED");
+        return;
+      }
       if (!["AWAITING_IMAGE", "PENDING"].includes(whatsappStatus)) {
         setWhatsAppImageState("NOT_QUEUED");
         return;
