@@ -128,7 +128,7 @@ async function authorizePosAction(action, password) {
 
 const POS_POWER_OPTIONS=Array.from({length:161},(_,i)=>{const n=(i-80)/4;return n>0?"+"+n.toFixed(2):n.toFixed(2);});
 const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
-const POS_ADD_OPTIONS=Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2));
+const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
 const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens");};
