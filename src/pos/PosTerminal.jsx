@@ -4002,8 +4002,18 @@ export default function PosTerminal() {
   };
 
   const createRegister = async () => {
-    if (!locationId || !newRegisterCode.trim() || !newRegisterName.trim()) {
-      setError("Register code and name are required.");
+    const registerCode = newRegisterCode.trim();
+    const registerName = newRegisterName.trim();
+    if (!locationId) {
+      setError("Select an active store location before creating a register.");
+      return;
+    }
+    if (!registerCode || !registerName) {
+      setError("Enter both the register code and register name.");
+      return;
+    }
+    if (registerCode.length < 2 || !/^[A-Za-z0-9_-]+$/.test(registerCode)) {
+      setError("Register code must be 2–40 characters and use only letters, numbers, hyphens or underscores.");
       return;
     }
     setShiftSaving(true);
@@ -4013,12 +4023,12 @@ export default function PosTerminal() {
         method: "POST",
         body: JSON.stringify({
           locationId: Number(locationId),
-          registerCode: newRegisterCode.trim(),
-          name: newRegisterName.trim(),
+          registerCode,
+          name: registerName,
         }),
       });
       await loadRegisters();
-      setNotice("Register created.");
+      setNotice("Register created. Select it above to open a cashier shift.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -5578,9 +5588,34 @@ export default function PosTerminal() {
           {!registers.length && staffRole === "ADMIN" && (
             <div className="pos-register-create">
               <strong>Create the first register</strong>
-              <input value={newRegisterCode} onChange={(event) => setNewRegisterCode(event.target.value)} maxLength={40} aria-label="Register code" />
-              <input value={newRegisterName} onChange={(event) => setNewRegisterName(event.target.value)} maxLength={120} aria-label="Register name" />
-              <button type="button" className="pos-button secondary" onClick={createRegister} disabled={shiftSaving}>Create register</button>
+              <label>
+                Register code
+                <input
+                  value={newRegisterCode}
+                  onChange={(event) => setNewRegisterCode(event.target.value)}
+                  maxLength={40}
+                  minLength={2}
+                  pattern="[A-Za-z0-9_-]+"
+                  placeholder="e.g. MAIN"
+                  autoComplete="off"
+                  required
+                />
+              </label>
+              <label>
+                Register name
+                <input
+                  value={newRegisterName}
+                  onChange={(event) => setNewRegisterName(event.target.value)}
+                  maxLength={120}
+                  placeholder="e.g. Main Counter"
+                  autoComplete="off"
+                  required
+                />
+              </label>
+              <button type="button" className="pos-button secondary" onClick={createRegister} disabled={shiftSaving || !locationId}>
+                {shiftSaving ? "Creating…" : "Create register"}
+              </button>
+              <small>Use a short code such as MAIN and a clear name such as Main Counter. Only administrators can create registers.</small>
             </div>
           )}
           {shift?.status === "CLOSED" && (
