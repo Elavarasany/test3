@@ -2459,7 +2459,7 @@ function OrderTrackingPage({ token }) {
                   <dd>{order.courierName || "Not assigned yet"}</dd>
                 </div>
                 <div>
-                  <dt>Tracking number</dt>
+                  <dt>Courier tracking link</dt>
                   <dd>{order.trackingNumber || "Not assigned yet"}</dd>
                 </div>
                 <div>
