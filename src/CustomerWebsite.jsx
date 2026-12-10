@@ -173,7 +173,7 @@ const EMPTY_BOOKING = { name: "", phone: "", email: "", date: "", slot: "" };
 const FALLBACK_IMAGES = {
   product: "https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=600",
   hero: "",
-  store: "https://vibeoptometry.com/site/assets/files/6560/lobby_2.jpg",
+  store: "https://images.squarespace-cdn.com/content/v1/5795d7c2b8a79baa23ced763/7afb38d5-1a68-4cd7-bc55-b05d95bd2211/SV7_5416.jpg",
 };
 
 const DEFAULT_OFFER_COLORS = { background: "#172554", text: "#FFFFFF" };
@@ -3878,6 +3878,15 @@ const cartTotal = cart.reduce(
               alt="Optical retail store interior"
               loading="lazy"
               decoding="async"
+              onError={(event) => {
+                const image = event.currentTarget;
+                const fallback = FALLBACK_IMAGES.store;
+                if (image.getAttribute("src") !== fallback) {
+                  image.src = fallback;
+                } else {
+                  image.style.display = "none";
+                }
+              }}
             />
           </div>
 
