@@ -1258,9 +1258,13 @@ function Modal({
     </div>
   );
 
-  // Keep the product editor attached to document.body so transformed admin
-  // layout ancestors cannot constrain its fixed overlay to the content panel.
-  return panelClass.includes("admin-product-edit-modal")
+  // Portal full-screen dialogs to document.body so transformed or clipped
+  // admin workspace ancestors cannot constrain their fixed viewport overlay.
+  const needsViewportPortal =
+    panelClass.includes("admin-product-edit-modal") ||
+    panelClass.includes("admin-order-modal");
+
+  return needsViewportPortal
     ? createPortal(modalContent, document.body)
     : modalContent;
 }

@@ -6837,3 +6837,69 @@
   .admin-logout-confirm-actions { flex-direction: column-reverse; }
   .admin-logout-confirm-actions button { width: 100%; }
 }
+
+
+/* Orders: keep the details dialog centred above the entire admin workspace. */
+.admin-modal-overlay:has(.admin-order-modal.od-modal) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 11000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  padding: clamp(12px, 2.4vw, 30px) !important;
+  overflow: auto !important;
+  background: rgba(7, 16, 31, .62) !important;
+  -webkit-backdrop-filter: blur(11px) saturate(.78) !important;
+  backdrop-filter: blur(11px) saturate(.78) !important;
+  overscroll-behavior: contain;
+}
+
+.admin-modal-overlay:has(.admin-order-modal.od-modal) > .admin-order-modal.od-modal {
+  position: relative !important;
+  flex: 0 1 auto !important;
+  width: min(1280px, calc(100vw - 48px)) !important;
+  max-width: 1280px !important;
+  height: min(900px, calc(100dvh - 48px)) !important;
+  max-height: calc(100dvh - 48px) !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(226, 232, 240, .95) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 30px 100px rgba(2, 8, 23, .42) !important;
+}
+
+.admin-modal-overlay:has(.admin-order-modal.od-modal) .od-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 720px) {
+  .admin-modal-overlay:has(.admin-order-modal.od-modal) {
+    padding: 10px !important;
+  }
+
+  .admin-modal-overlay:has(.admin-order-modal.od-modal) > .admin-order-modal.od-modal {
+    width: 100% !important;
+    height: calc(100dvh - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 14px !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-modal-overlay:has(.admin-order-modal.od-modal) > .admin-order-modal.od-modal {
+    animation: orderDetailsDialogEnter .18s ease-out both;
+  }
+
+  @keyframes orderDetailsDialogEnter {
+    from { opacity: 0; transform: translateY(8px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
