@@ -2853,7 +2853,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
       .then((data) => { if (active) setWhatsappNotifications(data?.notifications || []); })
       .catch(() => { if (active) setWhatsappNotifications([]); });
     return () => { active = false; };
-  }, [api.getJson, order.id, paid]);
+  }, [api.getJson, order.id, order.trackingNumber, paid]);
 
   const saveDelivery = async (e) => {
     e.preventDefault();
