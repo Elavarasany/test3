@@ -3072,7 +3072,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
       {whatsappNotifications.map((notification) => (
         <p key={notification.eventType} className="od-muted">
           {notification.eventType === "ORDER_CONFIRMATION" ? "Order confirmation" : "Dispatch tracking"}: {notification.status}
-          {notification.status === "SENT" ? " (accepted by Meta)" : ""}
+          {notification.deliveredAt ? ` · Delivered: ${formatDateTime(notification.deliveredAt)}` : notification.sentAt ? ` · Submitted: ${formatDateTime(notification.sentAt)}` : ""}
           {notification.attempts ? ` · Attempts: ${notification.attempts}` : ""}
           {notification.lastError ? ` · ${notification.lastError}` : ""}
         </p>
