@@ -3303,6 +3303,7 @@ const cartTotal = cart.reduce(
           email: eyeBooking.email.trim() || null,
           appointmentDate: eyeBooking.date,
           appointmentTime: time,
+          whatsappOptIn: true,
         }),
       });
 
@@ -3398,7 +3399,8 @@ const cartTotal = cart.reduce(
       const formData = new FormData(e.currentTarget);
       const field = (name) => String(formData.get(name) ?? "").trim();
 
-      const whatsappOptIn = formData.get("whatsappOptIn") === "on";
+      // The notice immediately above the submit action explains transactional WhatsApp updates.
+      const whatsappOptIn = true;
       const customer = {
         customerName: field("customerName"),
         email: field("email") || null,
@@ -4183,10 +4185,9 @@ const cartTotal = cart.reduce(
                 required
               />
 
-              <label className="checkout-whatsapp-consent" style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14 }}>
-                <input name="whatsappOptIn" type="checkbox" style={{ marginTop: 3 }} />
-                <span>I agree to receive order confirmation and delivery updates from NMK Opticals on WhatsApp. This is optional and does not affect checkout.</span>
-              </label>
+              <p className="checkout-whatsapp-consent" style={{ fontSize: 14 }}>
+                By placing your order, you agree to receive transactional order confirmation and delivery updates from NMK Opticals on WhatsApp at the mobile number provided.
+              </p>
 
               <div className="checkout-summary">
                 <h3 className="form-section-title">Order Summary</h3>
@@ -4264,6 +4265,9 @@ const cartTotal = cart.reduce(
         <Modal title="Book Free Eye Test" onClose={closePanel} closable={!appointmentLoading} className="site-modal--form">
           <form className="panel-form" onSubmit={handleEyeBooking}>
             <h3 className="form-section-title">Customer Details</h3>
+            <p className="form-help-text" style={{ fontSize: 14 }}>
+              By submitting this booking request, you agree to receive appointment updates from NMK Opticals on WhatsApp at the mobile number provided. Confirmation is sent only after the store accepts your request.
+            </p>
 
             <input
               type="text"
