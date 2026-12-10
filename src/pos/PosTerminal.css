@@ -1736,15 +1736,27 @@
 .pos-cash-movement-controls .pos-button { min-height: 30px; border-radius: 4px; font-size: 9px; }
 .pos-register-create {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(150px, .7fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 9px;
+  padding-top: 12px;
   border-top: 1px solid #edf0f4;
 }
-.pos-register-create strong { margin-right: auto; font-size: 10px; }
-.pos-register-create input { width: min(180px, 25%); height: 30px; border-radius: 4px; font-size: 10px; }
-.pos-register-create .pos-button { min-height: 30px; border-radius: 4px; font-size: 9px; }
+.pos-register-create strong,
+.pos-register-create small { grid-column: 1 / -1; }
+.pos-register-create strong { color: var(--pos-navy); font-size: 11px; }
+.pos-register-create label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #778396;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pos-register-create input { width: 100%; height: 34px; border-radius: 6px; font-size: 11px; }
+.pos-register-create small { color: #778396; font-size: 10px; line-height: 1.4; }
+.pos-register-create .pos-button { min-height: 34px; border-radius: 6px; font-size: 10px; }
 .pos-shift-closed-note {
   grid-column: 1 / -1;
   margin: 0;
@@ -1895,8 +1907,8 @@
   .pos-shift-controls,
   .pos-cash-movement-controls { grid-template-columns: 1fr 1fr; }
   .pos-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pos-register-create { flex-wrap: wrap; }
-  .pos-register-create input { flex: 1 1 120px; width: auto; }
+  .pos-register-create { grid-template-columns: 1fr; }
+  .pos-register-create .pos-button { width: 100%; }
 }
 
 
