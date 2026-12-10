@@ -3734,6 +3734,7 @@ export default function PosTerminal() {
   const [customerHistoryLookupLoading, setCustomerHistoryLookupLoading] = useState(false);
   const customerHistoryLookupRef = useRef(0);
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountReason, setDiscountReason] = useState("");
   const [walletCreditPercent, setWalletCreditPercent] = useState(0);
   const [walletBalance, setWalletBalance] = useState(0);
   const [walletBalanceLoading, setWalletBalanceLoading] = useState(false);
@@ -4773,6 +4774,7 @@ export default function PosTerminal() {
     setCustomerPhone(pendingPayload.customerPhone || "");
     const recoveredSubtotal = restoredItems.reduce((sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 0), 0);
     setDiscountPercent(recoveredSubtotal > 0 ? Number((Number(pendingPayload.discountAmount || 0) / recoveredSubtotal * 100).toFixed(2)) : 0);
+    setDiscountReason(pendingPayload.discountReason || "");
     setWalletCreditPercent(Number(pendingPayload.walletCreditPercent || 0));
     setUseWalletBalance(Number(pendingPayload.walletRedeemAmount || 0) > 0);
     setPayments(pendingPayload.payments.map((payment) => ({
@@ -4892,6 +4894,7 @@ export default function PosTerminal() {
     setCustomerHistoryData(null);
     setCustomerHistoryError("");
     setDiscountPercent(0);
+    setDiscountReason("");
     setWalletCreditPercent(0);
     setWalletBalance(0);
     setUseWalletBalance(false);
@@ -4917,6 +4920,7 @@ export default function PosTerminal() {
       if (!shift?.id || shift.status !== "OPEN") { setError("Open your cashier shift before completing a sale."); return; }
       if (!cart.length) { setError("Add at least one item before checkout."); return; }
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
+      if (discountValue > 0 && !discountReason.trim()) { setError("Enter a reason for the sale discount."); return; }
       if (!customerName.trim()) { setError("Enter the customer name before completing the sale."); return; }
       if (!/^[6-9][0-9]{9}$/.test(customerPhone.replace(/[^0-9]/g, ""))) { setError("Enter a valid 10-digit Indian mobile number before completing the sale."); return; }
       if (walletCreditAmount > 0 && customerPhone.replace(/[^0-9]/g, "").length < 10) { setError("Enter a valid customer mobile number before adding money to their wallet."); return; }
@@ -4944,6 +4948,7 @@ export default function PosTerminal() {
       customerName: customerName.trim() || null,
       customerPhone: customerPhone.replace(/[^0-9]/g, ""),
       discountAmount: Number(amount(discountValue)),
+      discountReason: discountValue > 0 ? discountReason.trim() : null,
       walletCreditPercent: Number(walletCreditPercent.toFixed(2)),
       walletRedeemAmount: Number(amount(walletRedeemAmount)),
       idempotencyKey: pendingKey.current,
@@ -5682,8 +5687,9 @@ export default function PosTerminal() {
                     <div className="pos-quick-values">
                       <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal || discountPercent >= 100} onClick={() => setDiscountPercent((value) => Math.min(100, value + 5))}>+5%</button>
                       <button type="button" disabled={retryPending || !canApplyDiscount || !subtotal || discountPercent >= 100} onClick={() => setDiscountPercent((value) => Math.min(100, value + 10))}>+10%</button>
-                      <button type="button" className="pos-reward-reset" disabled={retryPending || discountPercent === 0} onClick={() => setDiscountPercent(0)}>Reset</button>
+                      <button type="button" className="pos-reward-reset" disabled={retryPending || discountPercent === 0} onClick={() => { setDiscountPercent(0); setDiscountReason(""); }}>Reset</button>
                     </div>
+                    {discountValue > 0 && <label className="pos-discount-reason">Discount reason <input type="text" value={discountReason} maxLength={500} disabled={retryPending} onChange={(event) => setDiscountReason(event.target.value)} placeholder="e.g. Manager-approved promotion" required /></label>}
                     {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
                   </section>
                   <section className="pos-reward-group pos-wallet-earn-group">
