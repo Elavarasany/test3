@@ -43,7 +43,7 @@ Do not mark a box complete without recording the date, tester, environment/build
 - [ ] Attempt a UPI/card sale without a transaction reference. It must be blocked by the UI and rejected by the backend if the API is called directly.
 - [ ] Enter a test UTR/card-terminal reference and complete a non-cash sale. Confirm the reference is recorded. Do not interpret this as provider settlement verification.
 - [ ] Attempt to apply a discount as CASHIER through a direct API request. The backend must reject it.
-- [ ] Sign in as MANAGER/ADMIN and verify a discount is accepted, bounded by the sale subtotal, and reflected consistently in receipt and report. Current behavior has no amount/percentage ceiling or reason/approval audit; obtain owner-approved discount policy before production.
+- [ ] Sign in as MANAGER/ADMIN and verify a discount is accepted, bounded by the sale subtotal, and reflected consistently in receipt and report. The reason is now required and persisted with the sale. There is still no amount/percentage ceiling or separate approval workflow; obtain an owner-approved discount policy before production.
 
 ## Retry and inventory contention
 
@@ -74,7 +74,7 @@ Do not mark a box complete without recording the date, tester, environment/build
 
 - [ ] Use direct API requests (not only hidden UI controls) to confirm CASHIER is denied sales history, returns, voids, exchanges, reports, inventory, procurement and manager shift history.
 - [ ] Confirm CASHIER can only view, add cash movements to and close their own shift; another cashier's shift is inaccessible. Confirm MANAGER/ADMIN can review and close another staff member's shift.
-- [ ] Confirm CASHIER cannot apply sale or exchange discounts, even when the request is sent directly to the API. Confirm MANAGER/ADMIN discount requests are bounded by subtotal; separately obtain owner approval for the missing discount ceilings, reason requirement and exception-approval rules.
+- [ ] Confirm CASHIER cannot apply sale or exchange discounts, even when the request is sent directly to the API. Confirm MANAGER/ADMIN discount requests are bounded by subtotal; verify the reason is persisted; separately obtain owner approval for discount ceilings and any required exception-approval workflow.
 - [ ] Confirm manager/admin sensitive actions (return, void, exchange, inventory receipt/adjustment, stock-count post/cancel, goods receipt, supplier return and PO submit) require a fresh password authorization for the exact action.
 - [ ] Confirm a sensitive-action authorization token cannot be reused, used by another account, used for a different action, or used after its two-minute expiry.
 - [ ] Disable a staff account after issuing its JWT; verify subsequent API requests with that token are rejected. Confirm role changes take effect on the next request.
@@ -93,7 +93,7 @@ There are 55 unchecked manual acceptance items in the sections above. Repository
 
 ## Known limitations
 
-- The frontend currently has build/lint checks but no configured browser E2E test runner. These browser scenarios must be executed and signed off manually until an E2E suite is added.
+- The frontend CI installs Playwright and runs three browser E2E spec files. These tests stub API responses; they verify selected frontend interactions and request shapes, not live Spring Boot, MySQL or provider integration. The manual staging/browser scenarios in this checklist remain required.
 - The POS does not execute UPI/card refunds or independently verify payment settlement.
 - GST calculations, statutory tax invoice snapshots and financial-year sequential invoice numbering are not implemented.
 - This checklist does not authorize migration or deployment to the client database.
