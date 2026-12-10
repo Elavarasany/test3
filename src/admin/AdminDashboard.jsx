@@ -3057,6 +3057,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
   {!paid && <p className="od-muted">Dispatch is available only after Razorpay payment is verified.</p>}
   {paid && locked && <p className="od-muted">Dispatch details are locked for {ORDER_STATUS_LABELS[order.orderStatus]?.toLowerCase()} orders.</p>}
   {order.orderStatus === "SHIPPED" && order.trackingNumber && <p className="od-muted">Current tracking URL: <a href={order.trackingNumber} target="_blank" rel="noreferrer">{order.trackingNumber}</a></p>}
+  {order.shippedAt && <p className="od-muted">Dispatch date: {formatDateTime(order.shippedAt)}</p>}
   <form className="od-courier-form" onSubmit={saveDelivery} noValidate>
     <FormGroup id={`tracking-${order.id}`} label="ST Courier tracking URL">
       <input id={`tracking-${order.id}`} type="url" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="https://…" disabled={!paid || locked || savingDelivery} maxLength={2048} />
