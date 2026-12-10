@@ -4995,14 +4995,19 @@ export default function PosTerminal() {
       sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
       setPendingPayload(null);
       setRetryPending(false);
-      if (whatsAppInvoiceOptIn && sale?.customerPhone) {
+      if (whatsAppInvoiceOptIn && sale?.id) {
         try {
+          // The checkout request is the authoritative fallback for the phone:
+          // some response versions omit customerPhone even though checkout
+          // accepted the customer's number.
+          const consentPhone = sale.customerPhone || body.customerPhone;
+          if (!consentPhone) throw new Error("The completed sale has no customer mobile number.");
           await apiRequest("/admin/pos/customers/whatsapp-consent", {
             method: "PUT",
-            body: JSON.stringify({ phone: sale.customerPhone, optedIn: true, source: "IN_STORE", saleId: sale.id }),
+            body: JSON.stringify({ phone: consentPhone, optedIn: true, source: "IN_STORE", saleId: sale.id }),
           });
         } catch (consentError) {
-          setError("Sale completed, but WhatsApp consent could not be saved. The invoice will not be sent until consent is recorded.");
+          setError("Sale completed, but WhatsApp consent could not be saved. The invoice will not be sent until consent is recorded. " + (consentError?.message || ""));
         }
       }
       setLastCompletedSale(sale);
