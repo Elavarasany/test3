@@ -2456,7 +2456,7 @@ function OrderTrackingPage({ token }) {
               <dl className="track-delivery">
                 <div>
                   <dt>Courier</dt>
-                  <dd>{order.courierName || "Not assigned yet"}</dd>
+                  <dd>{order.courierName?.trim().toLowerCase() === "st courier" ? "Courier" : order.courierName || "Not assigned yet"}</dd>
                 </div>
                 <div>
                   <dt>Courier tracking link</dt>
