@@ -5117,7 +5117,7 @@ function CategoryImagesEditor({ api, images, loading, onReload, onNotice }) {
    SETTINGS
 ========================= */
 
-function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appointments, username, onLogout, onNotice }) {
+function SettingsPage({ prefs, onSavePrefs, onNotice }) {
   const confirm = useConfirm();
   // Edits stay in a draft until "Save changes" is clicked
   const [draft, setDraft] = useState(prefs);
@@ -5128,8 +5128,6 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
   }, [prefs]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(prefs);
-  const dataSources = { products, orders, appointments };
-
   const updateDraft = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
 
   const saveSettings = () => {
@@ -5149,36 +5147,11 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
     setFormError("");
   };
 
-  const resetSettings = async () => {
-    const ok = await confirm({
-      title: "Reset settings",
-      message: "Reset all settings on this page to their default values?",
-      confirmLabel: "Yes, reset",
-      danger: true,
-    });
-    if (!ok) return;
-
-    onResetPrefs();
-    setFormError("");
-    onNotice("Settings reset to default.");
-  };
-
-  const exportData = (target) => {
-    const rows = (dataSources[target.source] || []).map(target.map);
-
-    if (!downloadCsv(target.filename, rows)) {
-      onNotice(`No ${target.source} to export.`);
-      return;
-    }
-
-    onNotice(`${rows.length} ${target.source} exported.`);
-  };
-
   return (
     <section className="admin-content">
       <PageHeading
         title="Settings"
-        description="Customise the admin panel. Preferences are saved in this browser."
+        description="Configure admin display preferences."
         action={
           <div className="admin-dashboard-actions">
             <button type="button" className="admin-secondary-button" onClick={discardChanges} disabled={!dirty}>
@@ -5243,51 +5216,7 @@ function SettingsPage({ prefs, onSavePrefs, onResetPrefs, products, orders, appo
         </div>
       </div>
 
-      <div className="admin-table-card">
-        <div className="admin-table-heading">
-          <div>
-            <h3>Export data</h3>
-            <p>Download a copy of your store data as a CSV file (opens in Excel).</p>
-          </div>
-        </div>
 
-        <div className="admin-dashboard-actions settings-export">
-          {EXPORT_TARGETS.map((target) => (
-            <button key={target.source} type="button" className="admin-secondary-button" onClick={() => exportData(target)}>
-              <Download size={16} aria-hidden="true" />
-              {target.label} ({(dataSources[target.source] || []).length})
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="admin-table-card">
-        <div className="admin-table-heading">
-          <div>
-            <h3>Session</h3>
-            <p>Signed in as {username}.</p>
-          </div>
-
-          <button type="button" className="admin-clear-button" onClick={onLogout}>
-            <LogOut size={16} aria-hidden="true" />
-            Logout
-          </button>
-        </div>
-      </div>
-
-      <div className="admin-table-card">
-        <div className="admin-table-heading">
-          <div>
-            <h3>Reset</h3>
-            <p>Restore all settings on this page to their default values.</p>
-          </div>
-
-          <button type="button" className="admin-secondary-button" onClick={resetSettings}>
-            <RefreshCw size={16} aria-hidden="true" />
-            Reset to default
-          </button>
-        </div>
-      </div>
     </section>
   );
 }
