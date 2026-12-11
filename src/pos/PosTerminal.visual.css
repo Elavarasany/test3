@@ -8066,6 +8066,30 @@
 }
 .pos-history-totals span { color: #52645a; font-size: 12px; font-weight: 650; }
 .pos-history-totals strong { color: #173c2c; font-size: 20px; font-variant-numeric: tabular-nums; }
+.pos-app .pos-page .pos-history-column-search th {
+  position: sticky;
+  top: 39px;
+  z-index: 1;
+  padding: 7px 8px;
+  background: #fbfcfd;
+}
+.pos-app .pos-page .pos-history-column-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 82px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid #dce3eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #26364b;
+  font: inherit;
+  font-size: 10px;
+}
+.pos-app .pos-page .pos-history-column-search input:focus {
+  outline: 2px solid rgba(49, 112, 82, .2);
+  border-color: #317052;
+}
 .pos-history-sort {
   display: inline-flex;
   align-items: center;
