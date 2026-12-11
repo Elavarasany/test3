@@ -695,34 +695,52 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
 
 
 async function captureReceiptAsPng(element) {
-  if (!element) throw new Error("Invoice preview is not ready.");
+  if (!element?.isConnected) throw new Error("Invoice preview is not ready.");
+
+  // Capture only after the browser has finished laying out the exact invoice
+  // that the cashier sees. Do not create a second, export-only invoice layout.
   if (document.fonts?.ready) await document.fonts.ready;
-  const receiptRect = element.getBoundingClientRect();
-  const receiptStyle = window.getComputedStyle(element);
-  const width = Math.ceil(receiptRect.width);
-  // scrollHeight includes the complete receipt content, even when the POS
-  // preview is inside a vertically scrollable modal. Include its borders too.
-  const height = Math.ceil(element.scrollHeight
-    + (parseFloat(receiptStyle.borderTopWidth) || 0)
-    + (parseFloat(receiptStyle.borderBottomWidth) || 0));
+  const images = Array.from(element.querySelectorAll("img"));
+  await Promise.all(images.map(async (image) => {
+    if (!image.complete) {
+      await new Promise((resolve) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      });
+    }
+    if (image.decode) {
+      try { await image.decode(); } catch {
+        if (!image.naturalWidth) throw new Error("An invoice image could not be loaded. Reopen the invoice and try again.");
+      }
+    }
+    if (!image.naturalWidth) {
+      throw new Error("An invoice image could not be loaded. Reopen the invoice and try again.");
+    }
+  }));
+
+  // Re-measure after fonts and images settle. scrollHeight captures every
+  // invoice row even when the preview is shown inside a scrollable dialog.
+  const rect = element.getBoundingClientRect();
+  const style = window.getComputedStyle(element);
+  const width = Math.ceil(rect.width);
+  const height = Math.ceil(Math.max(element.scrollHeight, rect.height)
+    + (parseFloat(style.borderTopWidth) || 0)
+    + (parseFloat(style.borderBottomWidth) || 0));
   if (!width || !height || height > 24000) {
     throw new Error("Invoice dimensions are invalid or exceed the supported full-invoice capture height.");
   }
 
-  // Render the live receipt DOM directly. Unlike the previous SVG foreignObject
-  // pipeline, html2canvas paints DOM nodes onto a clean canvas and skips
-  // cross-origin images when they cannot be safely loaded.
+  // Keep the same CSS width and natural content height as the visible HTML.
+  // A higher pixel density improves WhatsApp readability without changing
+  // the invoice's aspect ratio or forcing it onto a 5:8 page.
+  const pixelScale = Math.min(2, Math.sqrt(12000000 / (width * height)));
   const canvas = await html2canvas(element, {
     backgroundColor: "#ffffff",
-    // Final delivery is a fixed 1000×1600 PNG; capture at 1× to avoid
-    // excessive intermediate canvas memory for invoices with many line items.
-    scale: 1,
-    // Let html2canvas measure the cloned 1000px portrait receipt after the
-    // onclone reflow. Passing the live landscape dimensions here would crop it.
-    // Keep the same viewport for unrelated application styles; the invoice
-    // clone has explicit portrait layout rules below.
-    windowWidth: document.documentElement.clientWidth,
-    windowHeight: document.documentElement.clientHeight,
+    scale: Math.max(1, pixelScale),
+    width,
+    height,
+    windowWidth: Math.max(document.documentElement.clientWidth, width),
+    windowHeight: Math.max(document.documentElement.clientHeight, height),
     scrollX: 0,
     scrollY: 0,
     useCORS: true,
@@ -730,158 +748,44 @@ async function captureReceiptAsPng(element) {
     imageTimeout: 15000,
     logging: false,
     removeContainer: true,
-    // The receipt lives inside a max-height/overflow:auto modal. Expand only the
-    // cloned ancestors so html2canvas captures the entire invoice, not just the
-    // portion visible inside the modal's scroll viewport.
     onclone: (clonedDocument) => {
-      // Normalize the cloned document canvas and pseudo-elements as well as
-      // the receipt node; theme surfaces must never tint the exported page.
-      [clonedDocument.documentElement, clonedDocument.body].forEach((node) => {
-        if (!node) return;
-        node.style.setProperty("background", "#ffffff", "important");
-        node.style.setProperty("background-color", "#ffffff", "important");
-        node.style.setProperty("background-image", "none", "important");
-      });
-      const invoiceSurfaceStyle = clonedDocument.createElement("style");
-      invoiceSurfaceStyle.textContent = ".pos-receipt-print { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; } .pos-receipt-print .pos-receipt-meta, .pos-receipt-print .pos-receipt-payments { background: #EBF2F9 !important; background-color: #EBF2F9 !important; background-image: none !important; } .pos-receipt-print .pos-receipt-table, .pos-receipt-print .pos-receipt-table th, .pos-receipt-print .pos-receipt-table td, .pos-receipt-print .pos-receipt-totals, .pos-receipt-print .pos-receipt-thanks, .pos-receipt-print .pos-receipt-footnote { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; }";
-      clonedDocument.head.appendChild(invoiceSurfaceStyle);
+      // html2canvas clones the whole page. Remove only ancestor clipping from
+      // the receipt modal; leave the invoice node and every invoice descendant
+      // untouched so its original computed CSS is what gets painted.
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
-      if (clonedReceipt) {
-        // Re-layout the invoice itself on a 1000px portrait page. Do not
-        // capture a landscape receipt and shrink it into a portrait canvas.
-        clonedReceipt.style.width = "1000px";
-        clonedReceipt.style.minWidth = "1000px";
-        clonedReceipt.style.maxWidth = "1000px";
-        clonedReceipt.style.minHeight = "1600px";
-        clonedReceipt.style.height = "auto";
-        clonedReceipt.style.maxHeight = "none";
-        clonedReceipt.style.overflow = "visible";
-        clonedReceipt.style.boxSizing = "border-box";
-        clonedReceipt.style.padding = "42px 48px";
-        clonedReceipt.style.display = "flex";
-        clonedReceipt.style.flexDirection = "column";
-        clonedReceipt.style.setProperty("background", "#ffffff", "important");
-        clonedReceipt.style.setProperty("background-color", "#ffffff", "important");
-        clonedReceipt.style.setProperty("background-image", "none", "important");
-        // Preserve the reference invoice's native masthead, four-column
-        // metadata strip, tonal payment panel and two-column summary. The
-        // portrait canvas uses a 1000px layout width, so these sections reflow
-        // at the correct design width instead of being forced into a new style.
-        const table = clonedReceipt.querySelector(".pos-receipt-table");
-        if (table) {
-          table.style.width = "100%";
-          table.style.tableLayout = "fixed";
+      for (let ancestor = clonedReceipt?.parentElement; ancestor && ancestor !== clonedDocument.body;
+        ancestor = ancestor.parentElement) {
+        const computed = clonedDocument.defaultView.getComputedStyle(ancestor);
+        if (/(hidden|auto|scroll|clip)/.test(computed.overflow + " " + computed.overflowY + " " + computed.overflowX)) {
+          ancestor.style.setProperty("overflow", "visible", "important");
+          ancestor.style.setProperty("overflow-x", "visible", "important");
+          ancestor.style.setProperty("overflow-y", "visible", "important");
         }
-        // Anchor the closing message toward the bottom of the page on short
-        // invoices. Longer invoices naturally push it down without cropping.
-        const thanks = clonedReceipt.querySelector(".pos-receipt-thanks");
-        if (thanks) thanks.style.marginTop = "auto";
-        // Avoid the source viewport's mobile/desktop breakpoints controlling
-        // the exported page: this clone has its own explicit portrait layout.
-      }
-      const clonedLogo = clonedReceipt?.querySelector(".pos-receipt-logo-image");
-      if (clonedLogo) {
-        // Let the image's intrinsic dimensions determine its ratio. The 76px
-        // bounds constrain its box without forcing a square image into one.
-        clonedLogo.style.setProperty("width", "auto", "important");
-        clonedLogo.style.setProperty("height", "auto", "important");
-        clonedLogo.style.setProperty("min-width", "0", "important");
-        clonedLogo.style.setProperty("min-height", "0", "important");
-        clonedLogo.style.setProperty("max-width", "110px", "important");
-        clonedLogo.style.setProperty("max-height", "56px", "important");
-        clonedLogo.style.setProperty("flex", "0 0 auto", "important");
-        clonedLogo.style.setProperty("object-fit", "contain", "important");
-        clonedLogo.style.setProperty("object-position", "center", "important");
-      }
-      const clonedModal = clonedReceipt?.closest(".pos-receipt-modal");
-      if (clonedModal) {
-        clonedModal.style.width = "max-content";
-        clonedModal.style.maxWidth = "none";
-        clonedModal.style.maxHeight = "none";
-        clonedModal.style.height = "auto";
-        clonedModal.style.overflow = "visible";
-      }
-      const clonedBackdrop = clonedModal?.parentElement;
-      if (clonedBackdrop) {
-        clonedBackdrop.style.position = "static";
-        clonedBackdrop.style.display = "block";
-        clonedBackdrop.style.overflow = "visible";
-        clonedBackdrop.style.padding = "0";
-      }
-
-      // Final pass: some beige surfaces belong to modal ancestors or CSS
-      // pseudo-elements rather than the receipt's normal child nodes. Force
-      // the entire cloned capture tree to one pure-white surface.
-      for (let node = clonedReceipt; node; node = node.parentElement) {
-        node.style.setProperty("background", "#ffffff", "important");
-        node.style.setProperty("background-color", "#ffffff", "important");
-        node.style.setProperty("background-image", "none", "important");
-      }
-      clonedReceipt.querySelectorAll("*").forEach((node) => {
-        node.style.setProperty("background", "#ffffff", "important");
-        node.style.setProperty("background-color", "#ffffff", "important");
-        node.style.setProperty("background-image", "none", "important");
-      });
-      const finalWhiteStyle = clonedDocument.createElement("style");
-      finalWhiteStyle.textContent = `
-        .pos-receipt-print,
-        .pos-receipt-print *,
-        .pos-receipt-print::before,
-        .pos-receipt-print::after,
-        .pos-receipt-print *::before,
-        .pos-receipt-print *::after,
-        .pos-receipt-modal,
-        .pos-receipt-modal::before,
-        .pos-receipt-modal::after,
-        .pos-receipt-modal *::before,
-        .pos-receipt-modal *::after {
-          background: #ffffff !important;
-          background-color: #ffffff !important;
-          background-image: none !important;
+        if (ancestor.classList?.contains("pos-receipt-modal")) {
+          ancestor.style.setProperty("max-height", "none", "important");
+          ancestor.style.setProperty("height", "auto", "important");
         }
-      `;
-      clonedDocument.head.appendChild(finalWhiteStyle);
-    }
+      }
+    },
   });
-  if (!canvas || !canvas.width || !canvas.height) {
+
+  if (!canvas?.width || !canvas?.height) {
     throw new Error("Browser could not render the invoice for image capture.");
   }
-  // Fixed 5:8 portrait PNG. Fit the complete receipt without distorting it.
-  const outputCanvas = document.createElement("canvas");
-  outputCanvas.width = 1000;
-  outputCanvas.height = 1600;
-  if (outputCanvas.width !== 1000 || outputCanvas.height !== 1600) {
-    throw new Error("Invoice export must be exactly 1000×1600 pixels.");
-  }
-  const context = outputCanvas.getContext("2d");
-  if (!context) throw new Error("Browser could not prepare the WhatsApp invoice canvas.");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
-  // The clone is already laid out at the target portrait width. Preserve
-  // that layout at 1:1; only shrink vertically when a very long bill exceeds
-  // the page height. Never letterbox a landscape receipt inside the page.
-  const portraitScale = Math.min(1, outputCanvas.height / canvas.height);
-  const drawWidth = Math.round(canvas.width * portraitScale);
-  const drawHeight = Math.round(canvas.height * portraitScale);
-  const offsetX = Math.round((outputCanvas.width - drawWidth) / 2);
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(canvas, offsetX, 0, drawWidth, drawHeight);
+  // No intermediate fixed-size canvas: preserve the rendered pixels and full
+  // height exactly as html2canvas produced them.
   const blob = await new Promise((resolve, reject) => {
-    try {
-      outputCanvas.toBlob((value) => {
-        if (value) resolve(value);
-        else reject(new Error("Browser could not export the invoice image."));
-      }, "image/png");
-    } catch (error) {
-      reject(error);
-    }
+    canvas.toBlob((value) => {
+      if (value) resolve(value);
+      else reject(new Error("Browser could not export the invoice image."));
+    }, "image/png");
   });
   if (!blob.size || blob.size > 5 * 1024 * 1024) {
-    throw new Error("Captured invoice image is empty or exceeds WhatsApp's 5 MB image limit.");
+    throw new Error("The full-resolution invoice image exceeds WhatsApp's 5 MB limit. Reduce the invoice's visual density or use fewer items per sale.");
   }
   return blob;
 }
+
 function ReceiptView({ sale, onClose }) {
   const receiptElementRef = useRef(null);
   const uploadStartedForSaleRef = useRef(null);
