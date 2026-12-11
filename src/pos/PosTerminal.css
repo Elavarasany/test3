@@ -2656,7 +2656,16 @@
 }
 
 /* Optional customer profile editor */
-.pos-customer-profile-backdrop { z-index: 1300 !important; }
+.pos-customer-profile-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: clamp(10px, 2vh, 22px) !important;
+  overflow-y: auto !important;
+  background: rgba(3, 6, 19, .68) !important;
+}
 .pos-customer-profile-open { flex: 0 0 auto; }
 .pos-form-section-title { flex-wrap: wrap; }
 .pos-customer-profile-modal { width: min(760px, calc(100vw - 28px)); }
