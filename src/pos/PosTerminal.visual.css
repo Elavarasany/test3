@@ -7963,3 +7963,13 @@
   .pos-logout-confirm-actions { flex-direction: column-reverse; }
   .pos-logout-confirm-actions button { width: 100%; }
 }
+
+
+.pos-receipt-logo-image {
+  display: block;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  border-radius: 3px;
+  object-fit: contain;
+}
