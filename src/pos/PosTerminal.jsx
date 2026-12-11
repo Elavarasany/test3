@@ -919,26 +919,35 @@ function ReceiptView({ sale, onClose }) {
             <thead><tr><th>Item</th><th>Category</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
             <tbody>{(sale.items || []).map((item, index) => {
               const powerDetails = renderInvoicePower(item);
+              const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
+              const coatingTotal = coatings.reduce((sum, coating) => sum + (Number(coating.price) || 0), 0);
+              const frameUnitPrice = Math.max(0, Number(item.unitPrice || 0) - coatingTotal);
+              const quantity = Number(item.quantity || 0);
               return (
                 <Fragment key={`${item.variantId}-${index}`}>
                   <tr>
                     <td>
                       <strong>{item.productName}</strong>
                       <small>{item.sku || "—"}</small>
-                      {Array.isArray(item.prescription?.coatings) && item.prescription.coatings.length > 0 && (
-                        <div className="pos-receipt-coating-inline">
-                          {item.prescription.coatings.map((coating, coatingIndex) => (
-                            <span key={coatingIndex}>
-                              Coating: <strong>{coating.type || "—"}</strong>
-                              {" · "}Lens Brand: <strong>{coating.brand || "—"}</strong>
-                              {" · "}<strong>{money(coating.price)}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      {coatings.length > 0 && <small className="pos-receipt-price-kind">Frame</small>}
                     </td>
-                    <td>{item.category || "—"}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
+                    <td>{item.category || "—"}</td>
+                    <td>{quantity}</td>
+                    <td>{money(frameUnitPrice)}</td>
+                    <td>{money(frameUnitPrice * quantity)}</td>
                   </tr>
+                  {coatings.map((coating, coatingIndex) => (
+                    <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}>
+                      <td>
+                        <strong>{coating.type || "Coating"}</strong>
+                        <small>Lens brand: {coating.brand || "—"}</small>
+                      </td>
+                      <td>Coating</td>
+                      <td>{quantity}</td>
+                      <td>{money(coating.price)}</td>
+                      <td>{money(Number(coating.price || 0) * quantity)}</td>
+                    </tr>
+                  ))}
                   {powerDetails && (
                     <tr className="pos-receipt-power-row">
                       <td colSpan={5}>{powerDetails}</td>
