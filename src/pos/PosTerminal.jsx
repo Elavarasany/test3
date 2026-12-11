@@ -628,7 +628,10 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           <section className="pos-procurement-modal pos-customer-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
             <div className="pos-modal-toolbar">
               <div><span className="pos-eyebrow">CUSTOMER PURCHASE RECORD</span>
-                <h2 id="pos-customer-history-title">{selectedCustomer.customerName || "Customer"}</h2>
+                <div className="pos-customer-details-title-row">
+                  <h2 id="pos-customer-history-title">{selectedCustomer.customerName || "Customer"}</h2>
+                  <button type="button" className="pos-button secondary compact pos-customer-personal-details-top" onClick={() => openCustomerProfile(selectedCustomer)}>Personal Details</button>
+                </div>
                 <p>{selectedCustomer.phone || "No phone"} · {selectedCustomer.email || "No email"}</p></div>
               <button type="button" className="pos-icon-button" onClick={closeCustomerDetails} aria-label="Close customer details"><X /></button>
             </div>
@@ -680,7 +683,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
                 </section>
               )}
             </div>
-            <div className="pos-modal-actions pos-customer-details-footer"><button type="button" className="pos-button secondary" onClick={() => openCustomerProfile(selectedCustomer)}>Personal Details</button><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
+            <div className="pos-modal-actions pos-customer-details-footer"><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
           </section>
         </div>
       ), document.body)}
