@@ -3459,7 +3459,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
 
   useEffect(() => {
     let active = true;
-    const pending = appointments.filter((appointment) => appointment.status === "PENDING");
+    const pending = appointments.filter((appointment) => ["PENDING", "CONFIRMED"].includes(appointment.status));
     Promise.all(pending.map(async (appointment) => {
       try {
         const result = await api.getJson(`${ENDPOINTS.appointments}/${appointment.id}/whatsapp`);
@@ -3487,6 +3487,8 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
     appointments.forEach((appointment) => {
       if (["COMPLETED", "NO_SHOW", "CANCELLED", "REJECTED"].includes(appointment.status)) {
         result.FINISHED.push(appointment);
+      } else if (appointment.status === "CONFIRMED") {
+        result.PENDING.push(appointment);
       } else if (appointment.status === "PENDING") {
         const notificationStatus = whatsappStatuses[appointment.id];
         if (!notificationStatus || notificationStatus === "NOT_QUEUED") {
