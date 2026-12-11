@@ -3193,7 +3193,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Method<select value={supplierPaymentMethod} onChange={(event) => setSupplierPaymentMethod(event.target.value)} disabled={Boolean(supplierPaymentPayload)}>
                 <option value="BANK">Bank transfer</option><option value="UPI">UPI</option><option value="CHEQUE">Cheque</option><option value="CASH">Cash from open drawer</option><option value="OTHER">Other</option>
               </select></label>
-              {supplierPaymentMethod !== "CASH" && <label>Payment reference (optional) (optional)<input value={supplierPaymentReference} onChange={(event) => setSupplierPaymentReference(event.target.value)} maxLength={160} disabled={Boolean(supplierPaymentPayload)} placeholder="Enter bank / UPI reference if available" /></label>}
+              {supplierPaymentMethod !== "CASH" && <label>Payment reference (optional)<input value={supplierPaymentReference} onChange={(event) => setSupplierPaymentReference(event.target.value)} maxLength={160} disabled={Boolean(supplierPaymentPayload)} placeholder="Enter bank / UPI reference if available" /></label>}
             </div>
             {supplierPaymentMethod === "CASH" && <p className="pos-report-note">{shift?.status === "OPEN" ? `Cash payment will be recorded as an OUT movement in shift #${shift.id}.` : "A register shift must be open before a supplier cash payment can be recorded."}</p>}
             <label className="pos-action-password">Administrator password
@@ -6443,7 +6443,7 @@ export default function PosTerminal() {
               : <label>Refund transaction reference (optional)<input value={payment.transactionReference} onChange={(event) => setVoidRefunds((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, transactionReference: event.target.value } : row))} maxLength={150} disabled={voidSaving || voidRetry} placeholder="Enter refund reference if available" /></label>}
           </div>)}
           {voidRefunds.length === 0 && <p className="pos-retry-note">This sale has no collected payment amount. The full sale will be voided without a cash refund.</p>}
-          <p className="pos-retry-note">Refunds to UPI/card must be completed through the payment provider or bank first. Enter the actual refund reference; this POS records the refund but does not send it to the provider.</p>
+          <p className="pos-retry-note">Refunds to UPI/card must be completed through the payment provider or bank first. The refund reference is optional; this POS records the refund but does not send it to the provider.</p>
           <div className="pos-modal-actions">
             <button type="button" className="pos-button secondary" onClick={() => setVoidDialogOpen(false)} disabled={voidSaving || voidRetry}>Cancel</button>
             <button type="button" className="pos-button primary" onClick={submitVoid} disabled={voidSaving || (!voidPayload && !shift?.id) || !voidReason.trim() || !voidPassword.trim()}>{voidSaving ? "Voiding…" : voidRetry ? "Retry same void" : "Confirm full void"}</button>
