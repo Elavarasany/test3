@@ -1510,7 +1510,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!payload) {
       const amount = Number(supplierPaymentAmount);
       if (!Number.isFinite(amount) || amount <= 0) { onError("Enter a valid payment amount."); return; }
-      if (supplierPaymentMethod !== "CASH" && !supplierPaymentReference.trim()) { onError("Enter the bank/UPI payment reference."); return; }
       if (supplierPaymentMethod === "CASH" && (!shift || shift.status !== "OPEN")) { onError("Open a cashier shift before recording a supplier cash payment."); return; }
       payload = {
         billId: supplierPaymentTarget.id,
@@ -3194,7 +3193,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <label>Method<select value={supplierPaymentMethod} onChange={(event) => setSupplierPaymentMethod(event.target.value)} disabled={Boolean(supplierPaymentPayload)}>
                 <option value="BANK">Bank transfer</option><option value="UPI">UPI</option><option value="CHEQUE">Cheque</option><option value="CASH">Cash from open drawer</option><option value="OTHER">Other</option>
               </select></label>
-              {supplierPaymentMethod !== "CASH" && <label>Payment reference<input value={supplierPaymentReference} onChange={(event) => setSupplierPaymentReference(event.target.value)} maxLength={160} disabled={Boolean(supplierPaymentPayload)} required /></label>}
+              {supplierPaymentMethod !== "CASH" && <label>Payment reference (optional) (optional)<input value={supplierPaymentReference} onChange={(event) => setSupplierPaymentReference(event.target.value)} maxLength={160} disabled={Boolean(supplierPaymentPayload)} placeholder="Enter bank / UPI reference if available" /></label>}
             </div>
             {supplierPaymentMethod === "CASH" && <p className="pos-report-note">{shift?.status === "OPEN" ? `Cash payment will be recorded as an OUT movement in shift #${shift.id}.` : "A register shift must be open before a supplier cash payment can be recorded."}</p>}
             <label className="pos-action-password">Administrator password
@@ -5381,16 +5380,9 @@ export default function PosTerminal() {
           setError("Explain why each damaged or discarded returned item cannot be restocked."); return;
         }
       }
-      if (exchangeRefundDue > 0 && exchangeRefundMethod !== "CASH" && !exchangeRefundReference.trim()) {
-        setError("Enter the completed UPI/card refund transaction reference."); return;
-      }
       if (exchangeCollectionDue > 0 && exchangeCollectionMethod === "CASH"
           && (Number(exchangeCollectionTendered) || 0) < exchangeCollectionDue) {
         setError("Cash received must cover the amount due for the replacement."); return;
-      }
-      if (exchangeCollectionDue > 0 && exchangeCollectionMethod !== "CASH"
-          && !exchangeCollectionReference.trim()) {
-        setError("Enter the UPI/card transaction reference for the replacement collection."); return;
       }
     }
     if (!exchangePendingPayload) {
@@ -5510,10 +5502,6 @@ export default function PosTerminal() {
           setError("Explain why each damaged or discarded item cannot be restocked.");
           return;
         }
-      }
-      if (returnRefundDue > 0 && returnPaymentMethod !== "CASH" && !returnPaymentReference.trim()) {
-        setError("Enter the completed UPI/card refund transaction reference.");
-        return;
       }
     }
 
@@ -5973,11 +5961,11 @@ export default function PosTerminal() {
                   <div className="pos-payment-inputs">
                     <label>Amount<input type="number" min="0" step="0.01" value={payment.amount} disabled={retryPending} onFocus={(e) => { if (Number(e.target.value) === 0) updatePayment(index, "amount", ""); }} onBlur={() => { if (payment.amount === "") updatePayment(index, "amount", "0.00"); }} onChange={(e) => updatePayment(index, "amount", e.target.value)} /></label>
                     {payment.paymentMethod === "CASH" ? <label>Cash received<input type="number" min="0" step="0.01" value={payment.tenderedAmount} disabled={retryPending} onFocus={(e) => { if (Number(e.target.value) === 0) updatePayment(index, "tenderedAmount", ""); }} onBlur={() => { if (payment.tenderedAmount === "") updatePayment(index, "tenderedAmount", "0.00"); }} onChange={(e) => updatePayment(index, "tenderedAmount", e.target.value)} /></label>
-                      : <label>UPI / card transaction reference<input value={payment.transactionReference} disabled={retryPending} required onChange={(e) => updatePayment(index, "transactionReference", e.target.value)} placeholder="Enter UTR or card terminal reference" maxLength={150} /></label>}
+                      : <label>UPI / card transaction reference (optional)<input value={payment.transactionReference} disabled={retryPending} onChange={(e) => updatePayment(index, "transactionReference", e.target.value)} placeholder="Enter UTR or card terminal reference if available" maxLength={150} /></label>}
                   </div>
                 </div>)}
                 {(payments.some((payment) => payment.paymentMethod === "UPI" || payment.paymentMethod === "CARD")) && (
-                  <p className="pos-retry-note">For UPI or card, collect payment using the shop's QR code or card terminal, verify it succeeded, and enter its UTR / terminal reference. This POS records the tender; it does not initiate or independently verify provider settlement.</p>
+                  <p className="pos-retry-note">For UPI or card, collect payment using the shop's QR code or card terminal and verify it succeeded. The transaction reference is optional; this POS records the tender but does not initiate or independently verify provider settlement.</p>
                 )}
                 {payments.length < 3 && <button type="button" className="pos-add-split" onClick={addSplitPayment} disabled={retryPending}><Plus size={15} /> Add split payment</button>}
                 <div className="pos-payment-match"><span>Collected now</span><strong>{money(paymentTotal)}</strong></div>
@@ -6405,9 +6393,9 @@ export default function PosTerminal() {
               {exchangeCollectionMethod === "CASH" ? <label>Cash received
                 <input type="number" min={amount(exchangeCollectionDue)} step="0.01" value={exchangeCollectionTendered}
                   onChange={(event) => setExchangeCollectionTendered(event.target.value)} disabled={exchangeSaving || exchangeRetryPending} />
-              </label> : <label>Payment reference
+              </label> : <label>Payment reference (optional)
                 <input value={exchangeCollectionReference} onChange={(event) => setExchangeCollectionReference(event.target.value)}
-                  maxLength={150} placeholder="UPI/card transaction reference" required disabled={exchangeSaving || exchangeRetryPending} />
+                  maxLength={150} placeholder="UPI/card transaction reference if available" disabled={exchangeSaving || exchangeRetryPending} />
               </label>}
               {exchangeCollectionMethod !== "CASH" && <p className="pos-return-warning">Complete and verify the UPI/card collection externally first. This POS records the reference; it does not verify provider settlement.</p>}
             </div>}
@@ -6452,7 +6440,7 @@ export default function PosTerminal() {
           {voidRefunds.map((payment, index) => <div className="pos-void-refund-row" key={index}>
             <span><strong>{payment.paymentMethod}</strong><small>{money(payment.amount)}</small></span>
             {payment.paymentMethod === "CASH" ? <span className="pos-void-cash-note">Cash refund recorded in your open shift</span>
-              : <label>Refund transaction reference<input value={payment.transactionReference} onChange={(event) => setVoidRefunds((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, transactionReference: event.target.value } : row))} maxLength={150} disabled={voidSaving || voidRetry} required /></label>}
+              : <label>Refund transaction reference (optional)<input value={payment.transactionReference} onChange={(event) => setVoidRefunds((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, transactionReference: event.target.value } : row))} maxLength={150} disabled={voidSaving || voidRetry} placeholder="Enter refund reference if available" /></label>}
           </div>)}
           {voidRefunds.length === 0 && <p className="pos-retry-note">This sale has no collected payment amount. The full sale will be voided without a cash refund.</p>}
           <p className="pos-retry-note">Refunds to UPI/card must be completed through the payment provider or bank first. Enter the actual refund reference; this POS records the refund but does not send it to the provider.</p>
