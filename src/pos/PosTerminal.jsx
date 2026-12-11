@@ -746,6 +746,10 @@ async function captureReceiptAsPng(element) {
         clonedReceipt.style.maxHeight = "none";
         clonedReceipt.style.overflow = "visible";
         clonedReceipt.style.boxSizing = "border-box";
+        // Force the captured invoice sheet itself to white, independently of
+        // modal/theme styles that may otherwise leak into the canvas.
+        clonedReceipt.style.setProperty("background", "#ffffff", "important");
+        clonedReceipt.style.setProperty("background-color", "#ffffff", "important");
       }
       const clonedLogo = clonedReceipt?.querySelector(".pos-receipt-logo-image");
       if (clonedLogo) {
@@ -785,6 +789,9 @@ async function captureReceiptAsPng(element) {
   const outputCanvas = document.createElement("canvas");
   outputCanvas.width = 1000;
   outputCanvas.height = 1600;
+  if (outputCanvas.width !== 1000 || outputCanvas.height !== 1600) {
+    throw new Error("Invoice export must be exactly 1000×1600 pixels.");
+  }
   const context = outputCanvas.getContext("2d");
   if (!context) throw new Error("Browser could not prepare the WhatsApp invoice canvas.");
   context.fillStyle = "#ffffff";
