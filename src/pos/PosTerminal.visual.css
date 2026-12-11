@@ -8234,3 +8234,230 @@
     padding: 6px 8px;
   }
 }
+
+
+/* Exact visual alignment with Elavarasany/test/code.html reference receipt.
+   Keep the invoice sheet pure white; use the reference's blue tonal strip
+   only for customer metadata and payment details. */
+.pos-receipt-print {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 30px 32px !important;
+  border: 1px solid #CBD6E2 !important;
+  border-radius: 2px !important;
+  color: #1B1C19 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+  font-family: "Source Sans 3", Arial, sans-serif !important;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.pos-receipt-masthead {
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #CBD6E2 !important;
+  gap: 18px;
+}
+.pos-receipt-logo-image {
+  width: auto !important;
+  height: 56px !important;
+  max-width: 110px !important;
+  min-width: 0 !important;
+  max-height: 56px !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+  object-fit: contain !important;
+  aspect-ratio: auto !important;
+}
+.pos-receipt-store-identity { gap: 16px; }
+.pos-receipt-store-copy > strong {
+  color: #00342F !important;
+  font-family: "Libre Franklin", Arial, sans-serif !important;
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  letter-spacing: .055em !important;
+}
+.pos-receipt-store-copy > span {
+  color: #404947 !important;
+  font-size: 11px !important;
+  text-transform: uppercase;
+  letter-spacing: .14em !important;
+}
+.pos-receipt-store-copy > small {
+  color: #3A6085 !important;
+  font-size: 10px !important;
+  letter-spacing: .16em !important;
+}
+.pos-receipt-reference > div:first-child > span {
+  color: #3A6085 !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.pos-receipt-reference strong {
+  color: #00342F !important;
+  font-family: "IBM Plex Mono", "Courier New", monospace !important;
+  font-size: 14px !important;
+  font-weight: 600;
+}
+.pos-receipt-reference > div:last-child > span,
+.pos-receipt-reference > div:last-child > strong {
+  color: #404947 !important;
+  font-size: 11px !important;
+}
+.pos-receipt-meta {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px 18px !important;
+  padding: 14px 16px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #EBF2F9 !important;
+}
+.pos-receipt-meta > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pos-receipt-meta > div > span {
+  color: #404947 !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+.pos-receipt-meta > div > strong {
+  color: #1B1C19 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  overflow-wrap: anywhere;
+}
+.pos-receipt-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  background: #FFFFFF !important;
+}
+.pos-receipt-table thead tr { border-bottom: 1px solid #CBD6E2 !important; }
+.pos-receipt-table th {
+  padding: 10px 12px !important;
+  color: #404947 !important;
+  background: #FFFFFF !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+}
+.pos-receipt-table td {
+  padding: 14px 12px !important;
+  border-bottom: 1px solid #CBD6E2 !important;
+  color: #1B1C19 !important;
+  background: #FFFFFF !important;
+  font-size: 13px !important;
+  vertical-align: top;
+}
+.pos-receipt-table td:first-child { padding-left: 0 !important; }
+.pos-receipt-table td:last-child,
+.pos-receipt-table th:last-child { padding-right: 0 !important; }
+.pos-receipt-table td strong { color: #1B1C19 !important; font-size: 13px !important; font-weight: 600 !important; }
+.pos-receipt-table td small { display: block; margin-top: 3px; color: #404947 !important; font-size: 11px !important; }
+.pos-receipt-power-row > td { padding: 8px 0 12px !important; }
+.pos-receipt-power-details,
+.pos-receipt-coatings { background: #FFFFFF !important; }
+.pos-receipt-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #CBD6E2;
+}
+.pos-receipt-payments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #EBF2F9 !important;
+}
+.pos-receipt-payments > strong {
+  margin-bottom: 2px;
+  color: #1B1C19 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+.pos-receipt-payments > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: #1B1C19 !important;
+  font-size: 12px !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.pos-receipt-payments > div > span:first-child { color: #404947 !important; }
+.pos-receipt-payments > div > span:last-child { color: #1B1C19 !important; font-variant-numeric: tabular-nums; }
+.pos-receipt-payments .pos-receipt-paid-row {
+  margin-top: 4px;
+  padding-top: 9px !important;
+  border-top: 1px solid #CBD6E2 !important;
+}
+.pos-receipt-payments .pos-receipt-paid-row strong { color: #00342F !important; font-variant-numeric: tabular-nums; }
+.pos-receipt-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: #FFFFFF !important;
+}
+.pos-receipt-totals > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  color: #404947 !important;
+  font-size: 13px !important;
+}
+.pos-receipt-totals > div > strong {
+  color: #1B1C19 !important;
+  font-family: "IBM Plex Mono", "Courier New", monospace !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+}
+.pos-receipt-totals > .grand {
+  padding-top: 12px !important;
+  border-top: 1px solid #00342F !important;
+  color: #1B1C19 !important;
+  font-weight: 700 !important;
+}
+.pos-receipt-totals > .grand > span { color: #1B1C19 !important; font-size: 15px !important; font-weight: 700; }
+.pos-receipt-totals > .grand > strong {
+  color: #00342F !important;
+  font-family: "Libre Franklin", Arial, sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 800 !important;
+}
+.pos-receipt-thanks {
+  margin: 0 !important;
+  padding-top: 18px !important;
+  border-top: 1px solid #CBD6E2 !important;
+  color: #1B1C19 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+.pos-receipt-footnote {
+  margin: -14px 0 0 !important;
+  color: #404947 !important;
+  font-size: 11px !important;
+}
+@media (max-width: 700px) {
+  .pos-receipt-print { padding: 20px 16px !important; gap: 16px; }
+  .pos-receipt-masthead { align-items: flex-start; flex-direction: column; }
+  .pos-receipt-reference { text-align: left; }
+  .pos-receipt-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .pos-receipt-summary { grid-template-columns: 1fr; gap: 18px; }
+  .pos-receipt-table th, .pos-receipt-table td { padding-left: 6px !important; padding-right: 6px !important; }
+}
+@media print {
+  .pos-receipt-print { box-shadow: none !important; border: 0 !important; }
+}
