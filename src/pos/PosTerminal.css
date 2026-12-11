@@ -2700,3 +2700,32 @@
   .pos-form-section-title { align-items: center; }
 }
 
+/* Keep the customer profile confirmation action readable against all modal styles. */
+.pos-customer-profile-form .pos-modal-actions > button[type="submit"].pos-button.primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 190px !important;
+  min-height: 42px !important;
+  padding: 0 18px !important;
+  border: 1px solid #14243d !important;
+  border-radius: 8px !important;
+  background: #14243d !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none !important;
+}
+.pos-customer-profile-form .pos-modal-actions > button[type="submit"].pos-button.primary:hover:not(:disabled) {
+  background: #203654 !important;
+  border-color: #203654 !important;
+}
+.pos-customer-profile-form .pos-modal-actions > button[type="submit"].pos-button.primary:disabled {
+  background: #526176 !important;
+  border-color: #526176 !important;
+  color: #ffffff !important;
+  opacity: .75 !important;
+}
