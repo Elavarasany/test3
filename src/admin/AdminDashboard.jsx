@@ -3451,17 +3451,15 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
 function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLoadMore, onNotice }) {
   const confirm = useConfirm();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
   const [range, setRange] = useState(EMPTY_RANGE);
   const [whatsappStatuses, setWhatsappStatuses] = useState({});
   const [outcomeDrafts, setOutcomeDrafts] = useState({});
   const [confirmingId, setConfirmingId] = useState(null);
+  const [activeSection, setActiveSection] = useState("UNCHECKED");
 
   useEffect(() => {
     let active = true;
-    const pending = appointments.filter((appointment) =>
-      ["PENDING", "CONFIRMED"].includes(appointment.status)
-    );
+    const pending = appointments.filter((appointment) => appointment.status === "PENDING");
     Promise.all(pending.map(async (appointment) => {
       try {
         const result = await api.getJson(`${ENDPOINTS.appointments}/${appointment.id}/whatsapp`);
@@ -3484,32 +3482,39 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
     onReload,
   });
 
-  const counts = useMemo(() => {
-    const result = { total: Number(pageInfo?.totalElements ?? appointments.length) };
-    APPOINTMENT_STATUSES.forEach((s) => {
-      result[s.value] = appointments.filter((a) => a.status === s.value).length;
+  const sections = useMemo(() => {
+    const result = { UNCHECKED: [], PENDING: [], FINISHED: [] };
+    appointments.forEach((appointment) => {
+      if (["COMPLETED", "NO_SHOW", "CANCELLED", "REJECTED"].includes(appointment.status)) {
+        result.FINISHED.push(appointment);
+      } else if (appointment.status === "PENDING") {
+        const notificationStatus = whatsappStatuses[appointment.id];
+        if (!notificationStatus || notificationStatus === "NOT_QUEUED") {
+          result.UNCHECKED.push(appointment);
+        } else {
+          result.PENDING.push(appointment);
+        }
+      }
     });
     return result;
-  }, [appointments, pageInfo?.totalElements]);
+  }, [appointments, whatsappStatuses]);
 
   const visibleAppointments = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return appointments.filter(
-      (a) =>
-        matchesTerm(term, a.customerName, a.phone, a.email) &&
-        (statusFilter === "ALL" || a.status === statusFilter) &&
-        inDateRange(a.appointmentDate, range.start, range.end)
+    return sections[activeSection].filter((appointment) =>
+      matchesTerm(term, appointment.customerName, appointment.phone, appointment.email) &&
+      inDateRange(appointment.appointmentDate, range.start, range.end)
     );
-  }, [appointments, search, statusFilter, range]);
+  }, [sections, activeSection, search, range]);
 
   const resetFilters = () => {
     setSearch("");
-    setStatusFilter("ALL");
     setRange(EMPTY_RANGE);
   };
 
   const handleRefresh = async () => {
     resetFilters();
+    setWhatsappStatuses({});
     await onReload();
   };
 
@@ -3523,7 +3528,8 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
         "Unable to queue appointment WhatsApp confirmation"
       );
       if (saved) {
-        onNotice(`Appointment #${appointment.id} confirmation queued. WhatsApp will send if the customer opted in.`);
+        setWhatsappStatuses((previous) => ({ ...previous, [appointment.id]: "PENDING" }));
+        onNotice(`Appointment #${appointment.id} confirmation queued. Its lifecycle remains PENDING until the visit outcome is saved.`);
         await onReload();
       }
     } catch (err) {
@@ -3544,20 +3550,41 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
     if (ok) update(appointment.id, "CANCELLED");
   };
 
+  const sectionTabs = [
+    { value: "UNCHECKED", label: "Unchecked" },
+    { value: "PENDING", label: "Pending" },
+    { value: "FINISHED", label: "Finished" },
+  ];
+
   return (
     <section className="admin-content">
       <PageHeading
         title="Eye Checkup Appointments"
-        description="Confirm bookings and send WhatsApp updates. After the visit, record the final outcome."
+        description="Review new bookings, track upcoming visits, and close each appointment with its final outcome."
         action={<RefreshButton onClick={handleRefresh} loading={loading} />}
       />
 
       <ErrorMessage>{statusError}</ErrorMessage>
 
       <div className="admin-stats-grid">
-        <StatCard label="Total Appointments" value={counts.total} />
-        {APPOINTMENT_STATUSES.map((s) => (
-          <StatCard key={s.value} label={`${s.label} (loaded)`} value={counts[s.value]} />
+        <StatCard label="Unchecked" value={sections.UNCHECKED.length} />
+        <StatCard label="Pending" value={sections.PENDING.length} />
+        <StatCard label="Finished" value={sections.FINISHED.length} />
+        <StatCard label="Total Appointments" value={Number(pageInfo?.totalElements ?? appointments.length)} />
+      </div>
+
+      <div className="marketing-tabs" role="tablist" aria-label="Appointment workflow sections">
+        {sectionTabs.map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === tab.value}
+            className={`marketing-tab ${activeSection === tab.value ? "active" : ""}`}
+            onClick={() => setActiveSection(tab.value)}
+          >
+            {tab.label} ({sections[tab.value].length})
+          </button>
         ))}
       </div>
 
@@ -3572,18 +3599,9 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
           value={search}
           onChange={setSearch}
         />
-        <select
-          className="admin-filter-select"
-          aria-label="Filter appointments by status"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All statuses</option>
-          {APPOINTMENT_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-        <span aria-live="polite">{visibleAppointments.length} shown · {appointments.length} loaded of {pageInfo?.totalElements ?? appointments.length}</span>
+        <span aria-live="polite">
+          {visibleAppointments.length} shown · {sections[activeSection].length} in {activeSection.toLowerCase()} · {appointments.length} loaded of {pageInfo?.totalElements ?? appointments.length}
+        </span>
       </div>
 
       {loading ? (
@@ -3591,15 +3609,21 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
       ) : visibleAppointments.length === 0 ? (
         <div className="admin-placeholder">
           <CalendarDays size={35} aria-hidden="true" />
-          <h3>No appointments found</h3>
-          <p>Customer bookings will appear here.</p>
+          <h3>No {activeSection.toLowerCase()} appointments</h3>
+          <p>
+            {activeSection === "UNCHECKED"
+              ? "New customer bookings awaiting confirmation or cancellation will appear here."
+              : activeSection === "PENDING"
+                ? "Confirmed bookings waiting for the customer's visit will appear here."
+                : "Appointments with a final outcome will appear here."}
+          </p>
         </div>
       ) : (
         <div className="admin-orders-list">
           {visibleAppointments.map((appointment) => {
             const busy = busyId === appointment.id || confirmingId === appointment.id;
             const terminal = ["COMPLETED", "NO_SHOW", "CANCELLED", "REJECTED"].includes(appointment.status);
-            const canConfirm = appointment.status === "PENDING";
+            const isUnchecked = activeSection === "UNCHECKED";
             const selectedOutcome = outcomeDrafts[appointment.id] || "";
 
             return (
@@ -3624,62 +3648,61 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
                     <h4>Appointment Details</h4>
                     <p><strong>Date:</strong> {appointment.appointmentDate}</p>
                     <p><strong>Time:</strong> {appointment.appointmentTime}</p>
-                    <p><strong>WhatsApp confirmation:</strong> {whatsappStatuses[appointment.id] || "Not queued"}</p>
+                    <p><strong>WhatsApp confirmation:</strong> {whatsappStatuses[appointment.id] || "Checking..."}</p>
                   </div>
                 </div>
 
                 <div className="admin-order-footer">
-                  {!terminal && (
-                    <>
-                      <div>
-                        <label htmlFor={`appointment-outcome-${appointment.id}`}>Final Visit Outcome</label>
-                        <select
-                          id={`appointment-outcome-${appointment.id}`}
-                          value={selectedOutcome}
-                          disabled={busy}
-                          onChange={(e) => setOutcomeDrafts((previous) => ({
-                            ...previous,
-                            [appointment.id]: e.target.value,
-                          }))}
-                        >
-                          <option value="">Select final outcome</option>
-                          <option value="COMPLETED">Completed</option>
-                          <option value="NO_SHOW">No-show</option>
-                          <option value="CANCELLED">Cancelled</option>
-                        </select>
-                        <button
-                          type="button"
-                          className="admin-secondary-button"
-                          disabled={busy || !selectedOutcome}
-                          onClick={() => update(appointment.id, selectedOutcome)}
-                        >
-                          {busyId === appointment.id ? "Saving..." : "Save & Finish Appointment"}
-                        </button>
-                      </div>
-
-                      <div className="admin-appointment-actions">
-                        {canConfirm && (
-                          <button
-                            type="button"
-                            className="admin-secondary-button"
-                            disabled={busy}
-                            onClick={() => confirmBooking(appointment)}
-                          >
-                            {confirmingId === appointment.id ? "Sending..." : "Confirm Appointment"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="admin-appointment-cancel"
-                          disabled={busy}
-                          onClick={() => cancelAppointment(appointment)}
-                        >
-                          <X size={16} aria-hidden="true" />
-                          Cancel Appointment
-                        </button>
-                      </div>
-                    </>
+                  {!terminal && isUnchecked && (
+                    <div className="admin-appointment-actions">
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        disabled={busy}
+                        onClick={() => confirmBooking(appointment)}
+                      >
+                        {confirmingId === appointment.id ? "Sending..." : "Confirm Appointment"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-appointment-cancel"
+                        disabled={busy}
+                        onClick={() => cancelAppointment(appointment)}
+                      >
+                        <X size={16} aria-hidden="true" />
+                        Cancel Appointment
+                      </button>
+                    </div>
                   )}
+
+                  {!terminal && !isUnchecked && (
+                    <div>
+                      <label htmlFor={`appointment-outcome-${appointment.id}`}>Final Visit Outcome</label>
+                      <select
+                        id={`appointment-outcome-${appointment.id}`}
+                        value={selectedOutcome}
+                        disabled={busy}
+                        onChange={(e) => setOutcomeDrafts((previous) => ({
+                          ...previous,
+                          [appointment.id]: e.target.value,
+                        }))}
+                      >
+                        <option value="">Select final outcome</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="NO_SHOW">No-show</option>
+                        <option value="CANCELLED">Cancelled</option>
+                      </select>
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        disabled={busy || !selectedOutcome}
+                        onClick={() => update(appointment.id, selectedOutcome)}
+                      >
+                        {busyId === appointment.id ? "Saving..." : "Save & Finish Appointment"}
+                      </button>
+                    </div>
+                  )}
+
                   {terminal && <strong>Final outcome: {appointment.status}</strong>}
                 </div>
               </article>
