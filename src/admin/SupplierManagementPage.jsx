@@ -34,8 +34,8 @@ const emptyLine = (variant, product) => ({
   expectedQuantity: "1",
   receivedQuantity: "1",
   acceptedQuantity: "1",
-  damagedQuantity: "0",
-  unitCost: "0",
+  damagedQuantity: "",
+  unitCost: "",
   batchNumber: "",
   serialNumber: ""
 });
@@ -53,7 +53,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
   const [reason, setReason] = useState(() => readPendingDraft()?.reason || "Supplier delivery");
   const [lines, setLines] = useState(() => readPendingDraft()?.lines || []);
-  const [adjustments, setAdjustments] = useState(() => readPendingDraft()?.adjustments || { cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0" });
+  const [adjustments, setAdjustments] = useState(() => readPendingDraft()?.adjustments ? Object.fromEntries(Object.entries(readPendingDraft().adjustments).map(([key, value]) => [key, Number(value) === 0 ? "" : String(value)])) : { cgst: "", sgst: "", igst: "", discount: "", charges: "" });
   const [savingDraft, setSavingDraft] = useState(false);
 
   const [receipts, setReceipts] = useState([]);
@@ -325,7 +325,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       sessionStorage.removeItem(PENDING_DRAFT_KEY);
       setPendingDraftPayload(null);
       setLines([]);
-      setAdjustments({ cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0" });
+      setAdjustments({ cgst: "", sgst: "", igst: "", discount: "", charges: "" });
       setReason("Supplier delivery");
       setSupplierId("");
       setActiveTab("drafts");
@@ -546,12 +546,12 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                   <div className="supplier-line-title"><div><strong>{line.productName}</strong><span>{line.variantName} · SKU {line.sku}</span></div><button type="button" aria-label={"Remove " + line.productName} onClick={() => setLines((current) => current.filter((row) => row.variantId !== line.variantId))}><X size={17} /></button></div>
                   <div className="supplier-line-fields">
                     <label>Expected<input type="number" min="1" step="1" value={line.expectedQuantity} onChange={(event) => updateLine(line.variantId, "expectedQuantity", event.target.value)} /></label>
-                    <label>Received<input type="number" min="0" step="1" value={line.receivedQuantity} onChange={(event) => updateLine(line.variantId, "receivedQuantity", event.target.value)} /></label>
-                    <label>Accepted<input type="number" min="0" step="1" value={line.acceptedQuantity} onChange={(event) => updateLine(line.variantId, "acceptedQuantity", event.target.value)} /></label>
-                    <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
+                    <label>Received<input type="number" min="0" step="1" value={line.receivedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "receivedQuantity", event.target.value)} /></label>
+                    <label>Accepted<input type="number" min="0" step="1" value={line.acceptedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "acceptedQuantity", event.target.value)} /></label>
+                    <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
                     <label>Missing (calculated)<input value={Math.max(0, Number(line.expectedQuantity || 0) - Number(line.receivedQuantity || 0))} readOnly /></label>
                     <label>Selling price (₹)<input value={Number(line.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
-                    <label>Purchase unit cost before GST (₹)<input type="number" min="0" max="9999999999.99" step="0.01" value={line.unitCost} onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
+                    <label>Purchase unit cost before GST (₹)<input type="number" min="0" max="9999999999.99" step="0.01" value={line.unitCost} placeholder="0.00" onChange={(event) => updateLine(line.variantId, "unitCost", event.target.value)} /></label>
                     <label>Accepted goods value (₹)<input value={(Math.max(0, Number(line.acceptedQuantity || 0)) * Math.max(0, Number(line.unitCost || 0))).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
                     <label>Batch number<input value={line.batchNumber} maxLength={100} onChange={(event) => updateLine(line.variantId, "batchNumber", event.target.value)} /></label>
                     <label>Serial number<input value={line.serialNumber} maxLength={150} onChange={(event) => updateLine(line.variantId, "serialNumber", event.target.value)} /></label>
@@ -565,11 +565,11 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
           <section className="supplier-bill-adjustments">
             <div><h3>Supplier invoice adjustments</h3><p>Enter pre-GST purchase unit costs. Enter invoice discount, GST and additional charges separately; these affect the payable, not the product selling price.</p></div>
             <div className="supplier-adjustment-grid">
-              <label>CGST (₹)<input type="number" min="0" step="0.01" value={adjustments.cgst} onChange={(event) => updateAdjustment("cgst", event.target.value)} /></label>
-              <label>SGST (₹)<input type="number" min="0" step="0.01" value={adjustments.sgst} onChange={(event) => updateAdjustment("sgst", event.target.value)} /></label>
-              <label>IGST (₹)<input type="number" min="0" step="0.01" value={adjustments.igst} onChange={(event) => updateAdjustment("igst", event.target.value)} /></label>
-              <label>Discount (₹)<input type="number" min="0" step="0.01" value={adjustments.discount} onChange={(event) => updateAdjustment("discount", event.target.value)} /></label>
-              <label>Additional charges (₹)<input type="number" min="0" step="0.01" value={adjustments.charges} onChange={(event) => updateAdjustment("charges", event.target.value)} /></label>
+              <label>CGST (₹)<input type="number" min="0" step="0.01" value={adjustments.cgst} placeholder="0.00" onChange={(event) => updateAdjustment("cgst", event.target.value)} /></label>
+              <label>SGST (₹)<input type="number" min="0" step="0.01" value={adjustments.sgst} placeholder="0.00" onChange={(event) => updateAdjustment("sgst", event.target.value)} /></label>
+              <label>IGST (₹)<input type="number" min="0" step="0.01" value={adjustments.igst} placeholder="0.00" onChange={(event) => updateAdjustment("igst", event.target.value)} /></label>
+              <label>Discount (₹)<input type="number" min="0" step="0.01" value={adjustments.discount} placeholder="0.00" onChange={(event) => updateAdjustment("discount", event.target.value)} /></label>
+              <label>Additional charges (₹)<input type="number" min="0" step="0.01" value={adjustments.charges} placeholder="0.00" onChange={(event) => updateAdjustment("charges", event.target.value)} /></label>
             </div>
             <div className="supplier-payable-preview">
               <span>Accepted goods subtotal <strong>₹{goodsSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></span>
