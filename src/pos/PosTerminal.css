@@ -2729,3 +2729,17 @@
   color: #ffffff !important;
   opacity: .75 !important;
 }
+
+.pos-customer-details-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pos-customer-details-title-row h2 { margin: 0; }
+.pos-customer-personal-details-top {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
