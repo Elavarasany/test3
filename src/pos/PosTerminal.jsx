@@ -4853,10 +4853,12 @@ export default function PosTerminal() {
       const paidB = Math.max(0, Number(b.grandTotal || 0) - Number(b.balanceDue || 0));
       const av = key === "paid" ? paidA : key === "pending" ? Number(a.balanceDue || 0)
         : key === "amount" ? Number(a.grandTotal || 0)
-        : key === "payment" ? (a.payments || []).map((payment) => payment.paymentMethod).join(" + ") : a[key];
+        : key === "payment" ? (a.payments || []).map((payment) => payment.paymentMethod).join(" + ")
+        : key === "category" ? [...new Set((a.items || []).map((item) => item.category).filter(Boolean))].join(", ") : a[key];
       const bv = key === "paid" ? paidB : key === "pending" ? Number(b.balanceDue || 0)
         : key === "amount" ? Number(b.grandTotal || 0)
-        : key === "payment" ? (b.payments || []).map((payment) => payment.paymentMethod).join(" + ") : b[key];
+        : key === "payment" ? (b.payments || []).map((payment) => payment.paymentMethod).join(" + ")
+        : key === "category" ? [...new Set((b.items || []).map((item) => item.category).filter(Boolean))].join(", ") : b[key];
       const numeric = ["amount", "paid", "pending", "id"].includes(key);
       const result = numeric ? Number(av || 0) - Number(bv || 0)
         : key === "createdAt" ? new Date(av || 0) - new Date(bv || 0)
