@@ -283,6 +283,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
   const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
+  const [customerProfilePhone, setCustomerProfilePhone] = useState("");
   const [history, setHistory] = useState({ online: [], offline: [] });
   const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -339,6 +340,16 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
         last: Boolean(result?.last ?? true),
       },
     }));
+  };
+
+  const openCustomerProfile = (customer) => {
+    const phone = String(customer?.phone || customer?.customerKey || "").trim();
+    if (!phone) {
+      setError("This customer record has no primary mobile number. Customer details cannot be loaded.");
+      return;
+    }
+    setCustomerProfilePhone(phone);
+    setCustomerProfileOpen(true);
   };
 
   const openCustomerDetails = async (customer) => {
@@ -669,11 +680,11 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
                 </section>
               )}
             </div>
-            <div className="pos-modal-actions pos-customer-details-footer"><button type="button" className="pos-button secondary" onClick={() => setCustomerProfileOpen(true)}>Personal Details</button><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
+            <div className="pos-modal-actions pos-customer-details-footer"><button type="button" className="pos-button secondary" onClick={() => openCustomerProfile(selectedCustomer)}>Personal Details</button><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
           </section>
         </div>
       ), document.body)}
-      {customerProfileOpen && selectedCustomer && <PosCustomerDetailsModal phone={selectedCustomer.phone || selectedCustomer.customerKey || ""} onClose={() => setCustomerProfileOpen(false)} onSaved={() => setCustomerProfileOpen(false)} />}
+      {customerProfileOpen && <PosCustomerDetailsModal phone={customerProfilePhone} onClose={() => setCustomerProfileOpen(false)} onSaved={() => setCustomerProfileOpen(false)} />}
     </section>
   );
 }
