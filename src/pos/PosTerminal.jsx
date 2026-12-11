@@ -5101,6 +5101,11 @@ export default function PosTerminal() {
         (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
       const hasLookupFailure = results.some((result) => result.status === "rejected");
       if (hasHistory) {
+        const latestName = results
+          .filter((result) => result.status === "fulfilled")
+          .flatMap((result) => result.value?.content || [])
+          .find((record) => String(record.customerName || "").trim())?.customerName;
+        if (latestName && !customerName.trim()) setCustomerName(latestName.trim());
         setCustomerHistoryAvailable(true);
         setCustomerHistoryLookupStatus("found");
       } else if (hasLookupFailure) {
