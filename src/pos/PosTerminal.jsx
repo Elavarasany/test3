@@ -5679,9 +5679,11 @@ export default function PosTerminal() {
     }
   };
 
-  const formatDate = (value) => value
-    ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
-    : "—";
+  function formatDate(value) {
+    return value
+      ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+      : "—";
+  }
 
   return (
     <main className="pos-app">
