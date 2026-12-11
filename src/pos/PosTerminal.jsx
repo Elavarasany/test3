@@ -742,9 +742,9 @@ async function captureReceiptAsPng(element) {
         node.style.setProperty("background-color", "#ffffff", "important");
         node.style.setProperty("background-image", "none", "important");
       });
-      const whiteSurfaceStyle = clonedDocument.createElement("style");
-      whiteSurfaceStyle.textContent = ".pos-receipt-print, .pos-receipt-print *, .pos-receipt-print *::before, .pos-receipt-print *::after { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; }";
-      clonedDocument.head.appendChild(whiteSurfaceStyle);
+      const invoiceSurfaceStyle = clonedDocument.createElement("style");
+      invoiceSurfaceStyle.textContent = ".pos-receipt-print { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; } .pos-receipt-print .pos-receipt-meta, .pos-receipt-print .pos-receipt-payments { background: #EBF2F9 !important; background-color: #EBF2F9 !important; background-image: none !important; } .pos-receipt-print .pos-receipt-table, .pos-receipt-print .pos-receipt-table th, .pos-receipt-print .pos-receipt-table td, .pos-receipt-print .pos-receipt-totals, .pos-receipt-print .pos-receipt-thanks, .pos-receipt-print .pos-receipt-footnote { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; }";
+      clonedDocument.head.appendChild(invoiceSurfaceStyle);
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
       if (clonedReceipt) {
         // Re-layout the invoice itself on a 1000px portrait page. Do not
@@ -763,43 +763,10 @@ async function captureReceiptAsPng(element) {
         clonedReceipt.style.setProperty("background", "#ffffff", "important");
         clonedReceipt.style.setProperty("background-color", "#ffffff", "important");
         clonedReceipt.style.setProperty("background-image", "none", "important");
-        // html2canvas can paint inherited theme backgrounds on individual
-        // receipt sections even when the outer sheet is white. Normalize every
-        // descendant so the exported invoice has one consistent white surface.
-        clonedReceipt.querySelectorAll("*").forEach((node) => {
-          node.style.setProperty("background", "#ffffff", "important");
-          node.style.setProperty("background-color", "#ffffff", "important");
-          node.style.setProperty("background-image", "none", "important");
-        });
-        // Stack the brand and reference blocks, and use a two-column customer
-        // details grid so the content naturally flows down the portrait page.
-        const masthead = clonedReceipt.querySelector(".pos-receipt-masthead");
-        if (masthead) {
-          masthead.style.display = "flex";
-          masthead.style.flexDirection = "column";
-          masthead.style.alignItems = "stretch";
-          masthead.style.gap = "22px";
-        }
-        const identity = clonedReceipt.querySelector(".pos-receipt-store-identity");
-        if (identity) {
-          identity.style.gap = "24px";
-          identity.style.alignItems = "center";
-        }
-        const reference = clonedReceipt.querySelector(".pos-receipt-reference");
-        if (reference) {
-          reference.style.display = "flex";
-          reference.style.flexDirection = "row";
-          reference.style.justifyContent = "space-between";
-          reference.style.textAlign = "left";
-          reference.style.flexWrap = "wrap";
-        }
-        const metadata = clonedReceipt.querySelector(".pos-receipt-meta");
-        if (metadata) {
-          metadata.style.display = "grid";
-          metadata.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-          metadata.style.gap = "22px 30px";
-          metadata.style.padding = "28px 0";
-        }
+        // Preserve the reference invoice's native masthead, four-column
+        // metadata strip, tonal payment panel and two-column summary. The
+        // portrait canvas uses a 1000px layout width, so these sections reflow
+        // at the correct design width instead of being forced into a new style.
         const table = clonedReceipt.querySelector(".pos-receipt-table");
         if (table) {
           table.style.width = "100%";
@@ -820,8 +787,8 @@ async function captureReceiptAsPng(element) {
         clonedLogo.style.setProperty("height", "auto", "important");
         clonedLogo.style.setProperty("min-width", "0", "important");
         clonedLogo.style.setProperty("min-height", "0", "important");
-        clonedLogo.style.setProperty("max-width", "76px", "important");
-        clonedLogo.style.setProperty("max-height", "76px", "important");
+        clonedLogo.style.setProperty("max-width", "110px", "important");
+        clonedLogo.style.setProperty("max-height", "56px", "important");
         clonedLogo.style.setProperty("flex", "0 0 auto", "important");
         clonedLogo.style.setProperty("object-fit", "contain", "important");
         clonedLogo.style.setProperty("object-position", "center", "important");
