@@ -2347,10 +2347,10 @@ const handleProductCsvImport = async (e) => {
                       <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
                     </FormGroup>
                     <FormGroup id="initial-variant-stock" label="Opening stock" required>
-                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
+                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
                     </FormGroup>
                     {Number(initialVariant.stockQuantity) > 0 && <FormGroup id="initial-variant-unit-cost" label="Purchase unit cost (₹)" required>
-                      <input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={saving} />
+                      <input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} placeholder="0.0000" onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={saving} />
                     </FormGroup>}
                     <FormGroup id="initial-variant-location" label="Inventory location" required>
                       <select value={inventoryLocationId} onChange={(event) => setInventoryLocationId(event.target.value)} required={Number(initialVariant.stockQuantity) > 0} disabled={saving || inventoryLocations.length === 0}><option value="">Select location</option>{inventoryLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
@@ -4111,7 +4111,7 @@ function BannerModal({ api, initial, onClose, onSaved }) {
 
         <div className="form-group">
           <label htmlFor="banner-order">Display Order</label>
-          <input id="banner-order" type="number" name="displayOrder" min="0" step="1" value={form.displayOrder} onChange={handleChange} />
+          <input id="banner-order" type="number" name="displayOrder" min="0" step="1" value={form.displayOrder} placeholder="0" onFocus={(event) => { if (Number(event.target.value) === 0) setForm((current) => ({ ...current, displayOrder: "" })); }} onChange={handleChange} />
         </div>
 
         <div className="form-group">
