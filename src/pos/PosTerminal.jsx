@@ -3716,7 +3716,7 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   };
 
   return createPortal(
-    <div className="pos-modal-backdrop" role="presentation" onMouseDown={event => {
+    <div className="pos-modal-backdrop pos-customer-profile-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
       <section className="pos-procurement-modal pos-customer-profile-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-profile-title">
@@ -5882,6 +5882,7 @@ export default function PosTerminal() {
                   <button type="button" className="pos-button secondary compact pos-customer-history-check" onClick={() => customerHistoryAvailable ? openCustomerHistory(customerPhone) : checkExistingCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
                     {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
                   </button>
+                  <button type="button" className="pos-button secondary compact pos-customer-profile-open" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Add Customer Details</button>
                   {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
