@@ -904,7 +904,7 @@ function ReceiptView({ sale, onClose }) {
         <div className="pos-receipt-print" ref={receiptElementRef}>
           <header className="pos-receipt-masthead">
             <div className="pos-receipt-store-identity">
-              <div className="pos-receipt-logo-mark" aria-label="NMK Opticals logo">NMK</div>
+              <img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals logo" />
               <div className="pos-receipt-store-copy">
                 <strong>NMK OPTICALS</strong>
                 <span>Karthikeyan Vision Center</span>
