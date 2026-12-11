@@ -3669,7 +3669,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </select></label>
               <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="e.g. Blue" disabled={variantSaving} required /></label>
               <label>Barcode (optional)<input value={variantForm.barcode} onChange={(event) => setVariantForm(current => ({ ...current, barcode: event.target.value }))} maxLength={100} placeholder="Scan or enter barcode" disabled={variantSaving} /></label>
-              <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} placeholder="0" onChange={(event) => setVariantForm(current => ({ ...current, stockQuantity: event.target.value }))} disabled={variantSaving} required /></label>
+              <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} placeholder="0" onChange={(event) => setVariantForm(current => ({ ...current, stockQuantity: event.target.value }))} disabled={variantSaving} /></label>
                 {Number(variantForm.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={variantForm.unitCost} placeholder="0.0000" onChange={(event) => setVariantForm(current => ({ ...current, unitCost: event.target.value }))} disabled={variantSaving} required /></label>}
             </div>
             {Number(variantForm.stockQuantity) > 0 && <label className="pos-return-field">Staff password to receive opening stock
@@ -6617,7 +6617,7 @@ export default function PosTerminal() {
                   <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                   <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked} /></label>
                 </>}
-                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
+                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} disabled={productSaving || locationStockCountLocked} /></label>
                 {Number(initialVariant.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} placeholder="0.0000" onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>}
               </div>
               <div className="pos-inventory-fields">
