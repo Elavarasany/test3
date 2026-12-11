@@ -718,10 +718,10 @@ async function captureReceiptAsPng(element) {
     // Final delivery is a fixed 1000×1600 PNG; capture at 1× to avoid
     // excessive intermediate canvas memory for invoices with many line items.
     scale: 1,
-    width,
-    height,
-    // Keep the same viewport breakpoints as the visible POS preview so
-    // responsive receipt styles (including padding and table layout) match.
+    // Let html2canvas measure the cloned 1000px portrait receipt after the
+    // onclone reflow. Passing the live landscape dimensions here would crop it.
+    // Keep the same viewport for unrelated application styles; the invoice
+    // clone has explicit portrait layout rules below.
     windowWidth: document.documentElement.clientWidth,
     windowHeight: document.documentElement.clientHeight,
     scrollX: 0,
