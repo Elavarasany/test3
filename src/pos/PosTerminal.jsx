@@ -842,6 +842,39 @@ async function captureReceiptAsPng(element) {
         clonedBackdrop.style.overflow = "visible";
         clonedBackdrop.style.padding = "0";
       }
+
+      // Final pass: some beige surfaces belong to modal ancestors or CSS
+      // pseudo-elements rather than the receipt's normal child nodes. Force
+      // the entire cloned capture tree to one pure-white surface.
+      for (let node = clonedReceipt; node; node = node.parentElement) {
+        node.style.setProperty("background", "#ffffff", "important");
+        node.style.setProperty("background-color", "#ffffff", "important");
+        node.style.setProperty("background-image", "none", "important");
+      }
+      clonedReceipt.querySelectorAll("*").forEach((node) => {
+        node.style.setProperty("background", "#ffffff", "important");
+        node.style.setProperty("background-color", "#ffffff", "important");
+        node.style.setProperty("background-image", "none", "important");
+      });
+      const finalWhiteStyle = clonedDocument.createElement("style");
+      finalWhiteStyle.textContent = `
+        .pos-receipt-print,
+        .pos-receipt-print *,
+        .pos-receipt-print::before,
+        .pos-receipt-print::after,
+        .pos-receipt-print *::before,
+        .pos-receipt-print *::after,
+        .pos-receipt-modal,
+        .pos-receipt-modal::before,
+        .pos-receipt-modal::after,
+        .pos-receipt-modal *::before,
+        .pos-receipt-modal *::after {
+          background: #ffffff !important;
+          background-color: #ffffff !important;
+          background-image: none !important;
+        }
+      `;
+      clonedDocument.head.appendChild(finalWhiteStyle);
     }
   });
   if (!canvas || !canvas.width || !canvas.height) {
