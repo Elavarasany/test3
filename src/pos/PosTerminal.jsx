@@ -750,8 +750,16 @@ async function captureReceiptAsPng(element) {
         clonedReceipt.style.padding = "42px 48px";
         clonedReceipt.style.display = "flex";
         clonedReceipt.style.flexDirection = "column";
-        clonedReceipt.style.background = "#ffffff";
-        clonedReceipt.style.backgroundColor = "#ffffff";
+        clonedReceipt.style.setProperty("background", "#ffffff", "important");
+        clonedReceipt.style.setProperty("background-color", "#ffffff", "important");
+        clonedReceipt.style.setProperty("background-image", "none", "important");
+        // html2canvas can paint inherited theme backgrounds on individual
+        // receipt sections even when the outer sheet is white. Normalize every
+        // descendant so the exported invoice has one consistent white surface.
+        clonedReceipt.querySelectorAll("*").forEach((node) => {
+          node.style.setProperty("background-color", "#ffffff", "important");
+          node.style.setProperty("background-image", "none", "important");
+        });
         // Stack the brand and reference blocks, and use a two-column customer
         // details grid so the content naturally flows down the portrait page.
         const masthead = clonedReceipt.querySelector(".pos-receipt-masthead");
