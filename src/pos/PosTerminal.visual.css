@@ -8046,3 +8046,40 @@
     width: 100% !important;
   }
 }
+
+/* Sales history: period totals and sortable financial columns. */
+.pos-history-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.pos-history-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+  background: #f7faf8;
+}
+.pos-history-totals span { color: #52645a; font-size: 12px; font-weight: 650; }
+.pos-history-totals strong { color: #173c2c; font-size: 20px; font-variant-numeric: tabular-nums; }
+.pos-history-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pos-history-sort span { color: #64748b; font-size: 12px; }
+@media (max-width: 700px) {
+  .pos-history-totals { grid-template-columns: 1fr; }
+}
