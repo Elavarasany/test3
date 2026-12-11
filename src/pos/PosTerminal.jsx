@@ -1057,16 +1057,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productSaving, setProductSaving] = useState(false);
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [variantModalProduct, setVariantModalProduct] = useState(null);
-  const [variantForm, setVariantForm] = useState({ size: "", color: "", barcode: "", stockQuantity: "0", unitCost: "" });
+  const [variantForm, setVariantForm] = useState({ size: "", color: "", barcode: "", stockQuantity: "", unitCost: "" });
   const [variantSaving, setVariantSaving] = useState(false);
   const [productForm, setProductForm] = useState({
     category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {}
   });
-  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "", unitCost: "" });
   const [variants, setVariants] = useState([]);
   const [variantsLoading, setVariantsLoading] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState("");
-  const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+  const [directGrnForm, setDirectGrnForm] = useState({ supplierId: "", variantId: "", receivedQuantity: "1", expectedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "", missingQuantity: "", unitCost: "", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
   const [directGrnExtraItems, setDirectGrnExtraItems] = useState([]);
   const [directGrnDraft, setDirectGrnDraft] = useState(null);
 
@@ -1125,7 +1125,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     Boolean(payload?.idempotencyKey && payload.locationId && payload.variantId && payload.quantity && payload.unitCost)));
   const [receiptRetry, setReceiptRetry] = useState(Boolean(receiptPayload.current));
   const [receiptPassword, setReceiptPassword] = useState("");
-  const [adjustmentDelta, setAdjustmentDelta] = useState("0");
+  const [adjustmentDelta, setAdjustmentDelta] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("Physical stock count correction");
   const [adjustmentSaving, setAdjustmentSaving] = useState(false);
   const adjustmentPayload = useRef(readPendingOperation("nmk.pos.pending-inventory-adjustment.v1", (payload) =>
@@ -1383,7 +1383,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillPayload(null);
       sessionStorage.removeItem("nmk.pos.pending-supplier-bill.v1");
       setSupplierBillPassword("");
-      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "0", sgst: "0", igst: "0", discount: "0", charges: "0", attachmentUrl: "" }));
+      setSupplierBillForm((current) => ({ ...current, invoiceNumber: "", amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "", directGoodsReceiptId: "", cgst: "", sgst: "", igst: "", discount: "", charges: "", attachmentUrl: "" }));
       await loadSupplierBills();
       setSupplierPayablesTab("bills");
       onNotice(`Supplier bill ${created.invoiceNumber} posted. Outstanding: ${money(created.outstandingAmount)}.`);
@@ -2521,7 +2521,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. If the variant exists, use the POS Stock Receipt section to add its stock. " + variantError.message);
       }
       setProductForm({ category: "", gender: "", description: "", price: "", imageUrl: "", active: true, specifications: {} });
-      setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+      setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" });
       setReceiptPassword("");
       await loadProducts();
       setSelectedProductId(String(created.id));
@@ -2551,7 +2551,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       const created = await apiRequest("/admin/products/" + selectedProductId + "/variants", { method: "POST", body: JSON.stringify(body) });
       if (created?.id) setSelectedVariantId(String(created.id));
       await loadVariants(selectedProductId);
-      setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "0", unitCost: "" });
+      setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "", unitCost: "" });
       if (Number(variantForm.stockQuantity) > 0) {
         try {
           const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", receiptPassword);
@@ -2679,13 +2679,13 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     const item = payload?.items?.[0];
     if (payload && item) setDirectGrnForm(v => ({ ...v, supplierId: String(payload.supplierId), variantId: String(item.variantId),
       expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
-      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
-      missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: (Number(item.damagedQuantity) === 0 ? "" : String(item.damagedQuantity)),
+      missingQuantity: (Number(item.missingQuantity) === 0 ? "" : String(item.missingQuantity)), unitCost: String(item.unitCost || ""),
       reason: payload.reason || "Supplier delivery", batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || "" }));
     setDirectGrnExtraItems((payload?.items || []).slice(1).map(item => ({
       variantId: String(item.variantId), expectedQuantity: String(item.expectedQuantity), receivedQuantity: String(item.receivedQuantity),
-      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: String(item.damagedQuantity),
-      missingQuantity: String(item.missingQuantity), unitCost: String(item.unitCost || 0),
+      acceptedQuantity: String(item.acceptedQuantity), damagedQuantity: (Number(item.damagedQuantity) === 0 ? "" : String(item.damagedQuantity)),
+      missingQuantity: (Number(item.missingQuantity) === 0 ? "" : String(item.missingQuantity)), unitCost: String(item.unitCost || ""),
       batchNumber: item.batchNumber || "", serialNumber: item.serialNumber || ""
     })));
   }, [directGrnPendingPayload]);
@@ -2781,7 +2781,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       });
       setDirectGrnDraft(null);
       setDirectGrnPassword("");
-      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: "", expectedQuantity: "1", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "0", missingQuantity: "0", unitCost: "0", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
+      setDirectGrnForm({ supplierId: directGrnForm.supplierId, variantId: "", expectedQuantity: "1", receivedQuantity: "1", acceptedQuantity: "1", damagedQuantity: "", missingQuantity: "", unitCost: "", reason: "Supplier delivery", batchNumber: "", serialNumber: "" });
       setDirectGrnExtraItems([]);
       await onRefreshCatalog();
       await loadDirectGoodsReceipts();
@@ -2823,7 +2823,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       sessionStorage.removeItem("nmk.pos.pending-inventory-adjustment.v1");
       setAdjustmentRetry(false);
       setAdjustmentPassword("");
-      setAdjustmentDelta("0");
+      setAdjustmentDelta("");
       await onRefreshCatalog();
       onNotice(`Stock adjusted. On hand: ${result.onHandQuantity}; available: ${result.availableQuantity}.`);
     } catch (err) {
@@ -3294,7 +3294,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <td><strong>{product.name}</strong><small>ID: {product.id}</small></td><td>{product.category || "—"}</td><td>{product.gender || product.specifications?.gender || "—"}</td><td>{money(product.price)}</td><td>{inventoryBalancesLoading ? "…" : (() => { const stock = getProductStockSummary(product.id); return <><span>Total across variants — On hand: {stock.onHand}</span><small style={{ display: "block" }}>Reserved: {stock.reserved} · Available: {stock.available}</small>{stock.variants.map((variant, index) => <small key={index} style={{ display: "block" }}>{variant.label}: OH {variant.onHand} · R {variant.reserved} · Avail {variant.available}</small>)}</>; })()}</td>
                 <td><div className="pos-procurement-form-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => togglePosProductStatus(product)} disabled={productStatusUpdatingId != null || stockCountActive}>{productStatusUpdatingId === product.id ? "Updating…" : product.active === false ? "Activate" : "Deactivate"}</button>
-                  <button type="button" className="pos-button secondary compact" onClick={() => { setSelectedProductId(String(product.id)); setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "0", unitCost: "" }); setReceiptPassword(""); setVariantModalProduct({ productId: product.id, name: product.name }); onError(""); }} disabled={product.active === false || stockCountActive}>Add Variant</button>
+                  <button type="button" className="pos-button secondary compact" onClick={() => { setSelectedProductId(String(product.id)); setVariantForm({ size: "", color: "", barcode: "", stockQuantity: "", unitCost: "" }); setReceiptPassword(""); setVariantModalProduct({ productId: product.id, name: product.name }); onError(""); }} disabled={product.active === false || stockCountActive}>Add Variant</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => openProductEditor(product)} disabled={stockCountActive}>Edit</button>
                   {product.archivedAt == null && <button type="button" className="pos-product-remove-button" onClick={() => openProductRemoval(product)} disabled={productStatusUpdatingId != null || removeProductSaving || stockCountActive}>Archive Product</button>}
                 </div></td>
@@ -3669,8 +3669,8 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               </select></label>
               <label>Colour<input value={variantForm.color} onChange={(event) => setVariantForm(current => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="e.g. Blue" disabled={variantSaving} required /></label>
               <label>Barcode (optional)<input value={variantForm.barcode} onChange={(event) => setVariantForm(current => ({ ...current, barcode: event.target.value }))} maxLength={100} placeholder="Scan or enter barcode" disabled={variantSaving} /></label>
-              <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} onChange={(event) => setVariantForm(current => ({ ...current, stockQuantity: event.target.value }))} disabled={variantSaving} required /></label>
-                {Number(variantForm.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={variantForm.unitCost} onChange={(event) => setVariantForm(current => ({ ...current, unitCost: event.target.value }))} disabled={variantSaving} required /></label>}
+              <label>Opening stock<input type="number" min="0" step="1" value={variantForm.stockQuantity} placeholder="0" onChange={(event) => setVariantForm(current => ({ ...current, stockQuantity: event.target.value }))} disabled={variantSaving} required /></label>
+                {Number(variantForm.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={variantForm.unitCost} placeholder="0.0000" onChange={(event) => setVariantForm(current => ({ ...current, unitCost: event.target.value }))} disabled={variantSaving} required /></label>}
             </div>
             {Number(variantForm.stockQuantity) > 0 && <label className="pos-return-field">Staff password to receive opening stock
               <input type="password" autoComplete="current-password" value={receiptPassword} onChange={(event) => setReceiptPassword(event.target.value)} disabled={variantSaving} required />
@@ -3849,7 +3849,7 @@ export default function PosTerminal() {
   const [productDetailsTarget, setProductDetailsTarget] = useState(null);
   const [productSaving, setProductSaving] = useState(false);
   const [productForm, setProductForm] = useState({ category: "", gender: "", description: "", price: "", active: true, specifications: {} });
-  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "", unitCost: "" });
   const [catalogReceiptPassword, setCatalogReceiptPassword] = useState("");
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("checkout");
@@ -4416,7 +4416,7 @@ export default function PosTerminal() {
         throw new Error("The product was created, but the first variant or its opening-stock receipt failed. Check the product and variant before trying again to avoid duplicates. " + variantError.message);
       }
       setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} });
-      setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+      setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" });
       setCatalogReceiptPassword("");
       await loadCatalog();
       window.dispatchEvent(new Event("nmk:pos-products-updated"));
@@ -6132,7 +6132,7 @@ export default function PosTerminal() {
             </aside>
           </div>
         ) : activeTab === "inventory" ? (
-          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" }); setProductModalOpen(true); }}  />
+          <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" }); setProductModalOpen(true); }}  />
         ) : activeTab === "supplier-management" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} view="suppliers" navHost={supplierNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries} onOpenProcurementReports={() => setActiveTab("reports")}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} />
         ) : activeTab === "shift-history" ? (
@@ -6617,8 +6617,8 @@ export default function PosTerminal() {
                   <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                   <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked} /></label>
                 </>}
-                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
-                {Number(initialVariant.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>}
+                <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
+                {Number(initialVariant.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} placeholder="0.0000" onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>}
               </div>
               <div className="pos-inventory-fields">
                 <label>Base selling price (₹)<input type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
