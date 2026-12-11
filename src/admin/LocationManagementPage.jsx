@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MapPin, Plus, RefreshCw } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
 import { ErrorMessage, PageHeading, RefreshButton, FormGroup } from "./components/AdminSharedUI";
+import "./LocationManagementPage.css";
 
 export default function LocationManagementPage({ api, onNotice }) {
   const [locations, setLocations] = useState([]);
@@ -63,7 +64,7 @@ export default function LocationManagementPage({ api, onNotice }) {
   };
 
   return (
-    <section className="admin-content">
+    <section className="admin-content admin-location-page">
       <PageHeading
         title="Location Management"
         description="Register the physical stores that use this NMK POS system. Each location has its own inventory and POS activity."
@@ -71,15 +72,17 @@ export default function LocationManagementPage({ api, onNotice }) {
       />
       <ErrorMessage>{error}</ErrorMessage>
 
-      <div className="admin-table-card" style={{ padding: 24, marginBottom: 24 }}>
-        <div className="admin-section-header">
+      <div className="admin-table-card admin-location-create-card">
+        <div className="admin-location-intro">
+          <div className="admin-location-intro-icon"><MapPin size={21} aria-hidden="true" /></div>
           <div>
+            <span className="admin-location-eyebrow">NEW BRANCH</span>
             <h2>Register a store location</h2>
             <p>Create a branch before opening its POS register or assigning staff.</p>
           </div>
-          <MapPin size={24} aria-hidden="true" />
         </div>
-        <form className="admin-form-grid" onSubmit={createLocation}>
+
+        <form className="admin-form-grid admin-location-form" onSubmit={createLocation}>
           <FormGroup id="location-code" label="Location code" required>
             <input
               id="location-code"
@@ -92,6 +95,7 @@ export default function LocationManagementPage({ api, onNotice }) {
               autoComplete="off"
               required
             />
+            <small>2–40 characters · letters, numbers, - or _</small>
           </FormGroup>
           <FormGroup id="location-name" label="Store name" required>
             <input
@@ -108,12 +112,12 @@ export default function LocationManagementPage({ api, onNotice }) {
               id="location-address"
               value={form.address}
               onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-              placeholder="Store address"
+              placeholder="Enter the branch street address, town and PIN code"
               maxLength={1000}
               rows={3}
             />
           </FormGroup>
-          <div className="admin-form-actions">
+          <div className="admin-form-actions admin-location-form-actions">
             <button type="submit" className="admin-primary-button" disabled={saving || loading}>
               <Plus size={16} aria-hidden="true" />
               {saving ? "Creating location…" : "Create location"}
@@ -122,9 +126,10 @@ export default function LocationManagementPage({ api, onNotice }) {
         </form>
       </div>
 
-      <div className="admin-table-card">
+      <div className="admin-table-card admin-location-directory">
         <div className="admin-table-heading">
           <div>
+            <span className="admin-location-eyebrow">BRANCH DIRECTORY</span>
             <h3>Registered locations</h3>
             <p>{locations.length} location{locations.length === 1 ? "" : "s"} registered</p>
           </div>
@@ -133,19 +138,19 @@ export default function LocationManagementPage({ api, onNotice }) {
           </button>
         </div>
         {loading ? (
-          <p className="admin-loading" style={{ padding: 22 }}>Loading locations…</p>
+          <p className="admin-loading admin-location-loading">Loading locations…</p>
         ) : (
           <div className="admin-table-scroll">
-            <table className="admin-table">
+            <table className="admin-table admin-location-table">
               <thead><tr><th>Code</th><th>Store name</th><th>Address</th><th>Status</th></tr></thead>
               <tbody>
                 {locations.length === 0 ? (
-                  <tr><td className="admin-empty" colSpan={4}>No locations registered. Create your first store above.</td></tr>
+                  <tr><td className="admin-empty" colSpan={4}>No locations registered yet. Create your first branch using the form above.</td></tr>
                 ) : locations.map((location) => (
                   <tr key={location.id}>
-                    <td><strong>{location.code}</strong></td>
-                    <td>{location.name}</td>
-                    <td>{location.address || "—"}</td>
+                    <td><span className="admin-location-code">{location.code}</span></td>
+                    <td><strong className="admin-location-name">{location.name}</strong></td>
+                    <td className="admin-location-address">{location.address || "—"}</td>
                     <td><span className={location.active ? "admin-status available" : "admin-status inactive"}>{location.active ? "Active" : "Inactive"}</span></td>
                   </tr>
                 ))}
