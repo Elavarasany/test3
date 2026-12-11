@@ -2654,3 +2654,39 @@
   .pos-webhook-retry-footer { align-items: flex-start; flex-direction: column; }
   .pos-webhook-review-actions { min-width: 130px; }
 }
+
+/* Optional customer profile editor */
+.pos-customer-profile-open { flex: 0 0 auto; }
+.pos-form-section-title { flex-wrap: wrap; }
+.pos-customer-profile-modal { width: min(760px, calc(100vw - 28px)); }
+.pos-customer-profile-form { display: grid; gap: 13px; padding-top: 12px; }
+.pos-customer-profile-form > label,
+.pos-customer-profile-grid > label {
+  display: grid; gap: 5px; color: #69778a; font-size: 10px; font-weight: 750;
+}
+.pos-customer-profile-form input,
+.pos-customer-profile-form select,
+.pos-customer-profile-form textarea {
+  width: 100%; min-width: 0; min-height: 36px; padding: 8px 10px;
+  border: 1px solid #dfe5ec; border-radius: 7px; outline: none;
+  background: #fff; color: var(--pos-ink); font: inherit; font-size: 11px;
+}
+.pos-customer-profile-form textarea { resize: vertical; line-height: 1.5; }
+.pos-customer-profile-form input:focus,
+.pos-customer-profile-form select:focus,
+.pos-customer-profile-form textarea:focus { border-color: var(--pos-gold); box-shadow: 0 0 0 2px rgba(199,166,106,.12); }
+.pos-customer-profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pos-customer-power-profile { display: grid; gap: 10px; padding: 12px; border: 1px solid #e8edf2; border-radius: 9px; background: #fbfcfd; }
+.pos-customer-power-profile > div:first-child { display: grid; gap: 3px; }
+.pos-customer-power-profile strong { color: var(--pos-navy); font-size: 12px; }
+.pos-customer-power-profile small { color: #8792a0; font-size: 10px; line-height: 1.5; }
+.pos-customer-eye-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pos-customer-eye-grid fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; padding: 10px; border: 1px solid #e4e9ef; border-radius: 8px; }
+.pos-customer-eye-grid legend { padding: 0 5px; color: #526176; font-size: 10px; font-weight: 800; }
+.pos-customer-eye-grid label { display: grid; gap: 4px; color: #69778a; font-size: 9px; font-weight: 750; }
+@media (max-width: 620px) {
+  .pos-customer-profile-grid { grid-template-columns: 1fr 1fr; }
+  .pos-customer-eye-grid { grid-template-columns: 1fr; }
+  .pos-form-section-title { align-items: center; }
+}
+
