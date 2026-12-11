@@ -745,6 +745,18 @@ async function captureReceiptAsPng(element) {
         clonedReceipt.style.overflow = "visible";
         clonedReceipt.style.boxSizing = "border-box";
       }
+      const clonedLogo = clonedReceipt?.querySelector(".pos-receipt-logo-image");
+      if (clonedLogo) {
+        clonedLogo.style.setProperty("width", "76px", "important");
+        clonedLogo.style.setProperty("height", "76px", "important");
+        clonedLogo.style.setProperty("min-width", "76px", "important");
+        clonedLogo.style.setProperty("min-height", "76px", "important");
+        clonedLogo.style.setProperty("max-width", "76px", "important");
+        clonedLogo.style.setProperty("max-height", "76px", "important");
+        clonedLogo.style.setProperty("flex", "0 0 76px", "important");
+        clonedLogo.style.setProperty("object-fit", "contain", "important");
+        clonedLogo.style.setProperty("object-position", "center", "important");
+      }
       const clonedModal = clonedReceipt?.closest(".pos-receipt-modal");
       if (clonedModal) {
         clonedModal.style.width = "max-content";
