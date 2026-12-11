@@ -653,7 +653,6 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
                 onClick={() => setHistoryTab("offline")}>In-store POS <span>{history.offline.length}</span></button>
             </div>
             <div className="pos-customer-history-content">
-              <div className="pos-history-totals" aria-live="polite"><div><span>Whole Amount</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.amount)}</strong></div><div><span>Whole Paid</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.paid)}</strong></div><div><span>Whole Pending</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.pending)}</strong></div></div>
             
             {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading purchase history…</span></div> : (
                 <section className="pos-customer-history-section" role="tabpanel">
