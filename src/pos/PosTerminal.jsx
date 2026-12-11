@@ -765,9 +765,25 @@ async function captureReceiptAsPng(element) {
   if (!canvas || !canvas.width || !canvas.height) {
     throw new Error("Browser could not render the invoice for image capture.");
   }
+  // Fixed 5:8 portrait PNG. Fit the complete receipt without distorting it.
+  const outputCanvas = document.createElement("canvas");
+  outputCanvas.width = 1000;
+  outputCanvas.height = 1600;
+  const context = outputCanvas.getContext("2d");
+  if (!context) throw new Error("Browser could not prepare the WhatsApp invoice canvas.");
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+  const fitScale = Math.min(outputCanvas.width / canvas.width, outputCanvas.height / canvas.height);
+  const drawWidth = Math.round(canvas.width * fitScale);
+  const drawHeight = Math.round(canvas.height * fitScale);
+  const offsetX = Math.round((outputCanvas.width - drawWidth) / 2);
+  const offsetY = Math.round((outputCanvas.height - drawHeight) / 2);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(canvas, offsetX, offsetY, drawWidth, drawHeight);
   const blob = await new Promise((resolve, reject) => {
     try {
-      canvas.toBlob((value) => {
+      outputCanvas.toBlob((value) => {
         if (value) resolve(value);
         else reject(new Error("Browser could not export the invoice image."));
       }, "image/png");
@@ -3979,6 +3995,7 @@ export default function PosTerminal() {
   }, [error]);
   const [receipt, setReceipt] = useState(null);
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
+  const [whatsAppResendLoading, setWhatsAppResendLoading] = useState(false);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
   const [selectedSaleExchanges, setSelectedSaleExchanges] = useState([]);
   const [saleReturnsLoading, setSaleReturnsLoading] = useState(false);
@@ -5680,6 +5697,41 @@ export default function PosTerminal() {
     }
   };
 
+  const resendHistoryInvoiceToWhatsApp = async () => {
+    if (!selectedHistorySale?.id || whatsAppResendLoading) return;
+    setWhatsAppResendLoading(true);
+    try {
+      const saleId = selectedHistorySale.id;
+      const current = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-status");
+      const status = String(current?.status || "NOT_QUEUED").toUpperCase();
+      if (["PENDING", "SENDING", "AWAITING_IMAGE"].includes(status)) {
+        if (status === "AWAITING_IMAGE" && current?.imageAttached !== true) {
+          setReceipt(selectedHistorySale);
+          setSelectedHistorySale(null);
+          return;
+        }
+        setNotice(status === "PENDING" || status === "SENDING"
+          ? "This invoice is already queued or being sent on WhatsApp."
+          : "The invoice image is still being prepared.");
+        return;
+      }
+      if (status === "NOT_QUEUED") {
+        throw new Error("No WhatsApp invoice record exists for this sale. An existing customer WhatsApp opt-in and invoice record are required.");
+      }
+      const result = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", { method: "POST" });
+      if (String(result?.status || "").toUpperCase() === "AWAITING_IMAGE") {
+        setReceipt(selectedHistorySale);
+        setSelectedHistorySale(null);
+        return;
+      }
+      setNotice("Invoice resend queued to the saved WhatsApp number.");
+    } catch (err) {
+      setError(err?.message || "Could not resend the invoice on WhatsApp.");
+    } finally {
+      setWhatsAppResendLoading(false);
+    }
+  };
+
   const openReceiptFromHistory = () => {
     if (selectedHistorySale) {
       setReceipt(selectedHistorySale);
@@ -6289,7 +6341,7 @@ export default function PosTerminal() {
             {canViewHistory && selectedSaleReturns?.length > 0 &&
               <p className="pos-return-note">Full void unavailable: this sale already has a return or void record.</p>}
             {canViewHistory && saleReturnsLoading && <span className="pos-retry-note">Checking return history…</span>}
-            <button type="button" className="pos-button primary" onClick={openReceiptFromHistory}><Printer size={17} /> Print invoice</button>
+            <button type="button" className="pos-button secondary" onClick={resendHistoryInvoiceToWhatsApp} disabled={whatsAppResendLoading || saleReturnsLoading}><RefreshCw size={17} className={whatsAppResendLoading ? "pos-spin" : ""} /> {whatsAppResendLoading ? "Queuing…" : "Resend invoice"}</button> <button type="button" className="pos-button primary" onClick={openReceiptFromHistory}><Printer size={17} /> Print invoice</button>
           </div>
         </section>
       </div>}
