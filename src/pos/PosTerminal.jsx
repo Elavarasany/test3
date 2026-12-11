@@ -654,6 +654,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
             </div>
             <div className="pos-customer-history-content">
               <div className="pos-history-totals" aria-live="polite"><div><span>Whole Amount</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.amount)}</strong></div><div><span>Whole Paid</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.paid)}</strong></div><div><span>Whole Pending</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.pending)}</strong></div></div>
+            <div className="pos-history-totals" aria-live="polite"><div><span>Whole Amount</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.amount)}</strong></div><div><span>Whole Paid</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.paid)}</strong></div><div><span>Whole Pending</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.pending)}</strong></div></div>
             {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading purchase history…</span></div> : (
                 <section className="pos-customer-history-section" role="tabpanel">
                   <div className="pos-customer-history-section-heading">
@@ -3910,6 +3911,7 @@ export default function PosTerminal() {
   const [historyFromDate, setHistoryFromDate] = useState("");
   const [historyToDate, setHistoryToDate] = useState("");
   const [historySearch, setHistorySearch] = useState("");
+  const [historyColumnSearch, setHistoryColumnSearch] = useState({ invoiceNumber: "", createdAt: "", customerName: "", payment: "", amount: "", paid: "", pending: "", status: "" });
   const [historySort, setHistorySort] = useState({ key: "createdAt", direction: "desc" });
   const [historyTotals, setHistoryTotals] = useState({ amount: 0, paid: 0, pending: 0 });
   const [historyTotalsLoading, setHistoryTotalsLoading] = useState(false);
@@ -4695,34 +4697,40 @@ export default function PosTerminal() {
   const filteredHistory = useMemo(() => {
     const query = historySearch.trim().toLowerCase();
     const rows = history.filter((sale) => {
-      const paid = Math.max(0, Number(sale.grandTotal || 0) - Number(sale.balanceDue || 0));
-      const values = [
-        sale.invoiceNumber, sale.id, sale.createdAt, formatDate(sale.createdAt),
-        sale.customerName, sale.customerId, sale.customerPhone, sale.cashierUsername,
-        sale.status, ...(sale.payments || []).map((payment) => payment.paymentMethod),
-        sale.grandTotal, paid, sale.balanceDue,
-      ];
-      return !query || values.some((value) => String(value ?? "").toLowerCase().includes(query));
+      const total = Number(sale.grandTotal || 0);
+      const due = Math.max(0, Number(sale.balanceDue || 0));
+      const paid = Math.max(0, total - due);
+      const values = {
+        invoiceNumber: [sale.invoiceNumber, sale.id].join(" "),
+        createdAt: [sale.createdAt, formatDate(sale.createdAt)].join(" "),
+        customerName: [sale.customerName, sale.customerId, sale.customerPhone, sale.cashierUsername].join(" "),
+        payment: (sale.payments || []).map((payment) => payment.paymentMethod).join(" + "),
+        amount: total, paid, pending: due, status: sale.status || "UNKNOWN",
+      };
+      const matchesGlobal = !query || Object.values(values).some((value) => String(value ?? "").toLowerCase().includes(query));
+      const matchesColumns = Object.entries(historyColumnSearch).every(([key, term]) => {
+        const normalized = String(term || "").trim().toLowerCase();
+        return !normalized || String(values[key] ?? "").toLowerCase().includes(normalized);
+      });
+      return matchesGlobal && matchesColumns;
     });
     const { key, direction } = historySort;
     return [...rows].sort((a, b) => {
-      const paidA = Number(a.grandTotal || 0) - Number(a.balanceDue || 0);
-      const paidB = Number(b.grandTotal || 0) - Number(b.balanceDue || 0);
+      const paidA = Math.max(0, Number(a.grandTotal || 0) - Number(a.balanceDue || 0));
+      const paidB = Math.max(0, Number(b.grandTotal || 0) - Number(b.balanceDue || 0));
       const av = key === "paid" ? paidA : key === "pending" ? Number(a.balanceDue || 0)
         : key === "amount" ? Number(a.grandTotal || 0)
-        : key === "payment" ? (a.payments || []).map((payment) => payment.paymentMethod).join(" + ")
-        : a[key];
+        : key === "payment" ? (a.payments || []).map((payment) => payment.paymentMethod).join(" + ") : a[key];
       const bv = key === "paid" ? paidB : key === "pending" ? Number(b.balanceDue || 0)
         : key === "amount" ? Number(b.grandTotal || 0)
-        : key === "payment" ? (b.payments || []).map((payment) => payment.paymentMethod).join(" + ")
-        : b[key];
+        : key === "payment" ? (b.payments || []).map((payment) => payment.paymentMethod).join(" + ") : b[key];
       const numeric = ["amount", "paid", "pending", "id"].includes(key);
       const result = numeric ? Number(av || 0) - Number(bv || 0)
         : key === "createdAt" ? new Date(av || 0) - new Date(bv || 0)
         : String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true, sensitivity: "base" });
       return direction === "asc" ? result : -result;
     });
-  }, [history, historySearch, historySort]);
+  }, [history, historySearch, historyColumnSearch, historySort]);
 
   const loadHistory = useCallback(async (page = 0) => {
     const requestId = ++salesHistoryRequestRef.current;
@@ -6246,9 +6254,9 @@ export default function PosTerminal() {
           </section>
         ) : activeTab === "history" ? (
           <section className="pos-history-panel">
-            <div className="pos-panel-heading pos-sales-history-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Search sales<input aria-label="Search sales history" type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Invoice, customer, phone, payment…" /></label><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><label className="pos-filter-label">From date<input aria-label="Sales history from date" type="date" value={historyFromDate} max={historyToDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryFromDate(event.target.value); }} /></label><label className="pos-filter-label">To date<input aria-label="Sales history to date" type="date" value={historyToDate} min={historyFromDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryToDate(event.target.value); }} /></label>{(historyFromDate || historyToDate) && <button type="button" className="pos-button secondary compact" onClick={() => { setHistoryPage(0); setHistoryFromDate(""); setHistoryToDate(""); }}>Clear dates</button>}<button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
+            <div className="pos-panel-heading pos-sales-history-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Search all columns<input aria-label="Search all sales history columns" type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Search all columns…" /></label><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><label className="pos-filter-label">From date<input aria-label="Sales history from date" type="date" value={historyFromDate} max={historyToDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryFromDate(event.target.value); }} /></label><label className="pos-filter-label">To date<input aria-label="Sales history to date" type="date" value={historyToDate} min={historyFromDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryToDate(event.target.value); }} /></label>{(historyFromDate || historyToDate) && <button type="button" className="pos-button secondary compact" onClick={() => { setHistoryPage(0); setHistoryFromDate(""); setHistoryToDate(""); }}>Clear dates</button>}<button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
             {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading sales…</span></div> : history.length === 0 ? <div className="pos-empty-state"><History /><strong>No POS sales found</strong><span>{historyLocationFilter === "ALL" ? "No POS sales were found in your accessible locations. Online Store orders are listed separately in Online Store Orders." : "No POS sales were found for this location. Try All accessible locations to check other stores."}</span></div> : filteredHistory.length === 0 ? <div className="pos-empty-state"><Search /><strong>No matching sales on this page</strong><span>Try another invoice number, customer name, phone number, payment method, or status. Use the page controls to search other pages.</span></div> :
-              <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>{["invoiceNumber","createdAt","customerName","payment","amount","paid","pending","status"].map((key) => <th key={key}><button type="button" className="pos-history-sort" onClick={() => setHistorySort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" }))}>{({invoiceNumber:"Invoice",createdAt:"Date",customerName:"Customer",payment:"Payment",amount:"Amount",paid:"Paid",pending:"Pending",status:"Status"})[key]} <span>{historySort.key === key ? (historySort.direction === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}<th></th></tr></thead><tbody>{filteredHistory.map((sale) => <tr key={sale.id}>
+              <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>{["invoiceNumber","createdAt","customerName","payment","amount","paid","pending","status"].map((key) => <th key={key}><button type="button" className="pos-history-sort" onClick={() => setHistorySort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" }))}>{({invoiceNumber:"Invoice",createdAt:"Date",customerName:"Customer",payment:"Payment",amount:"Amount",paid:"Paid",pending:"Pending",status:"Status"})[key]} <span>{historySort.key === key ? (historySort.direction === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}<th></th></tr><tr className="pos-history-column-search">{["invoiceNumber","createdAt","customerName","payment","amount","paid","pending","status"].map((key) => <th key={key}><input type="search" aria-label={`Search ${{invoiceNumber:"invoice",createdAt:"date",customerName:"customer",payment:"payment",amount:"amount",paid:"paid",pending:"pending",status:"status"}[key]}`} placeholder={`Search ${{invoiceNumber:"invoice",createdAt:"date",customerName:"customer",payment:"payment",amount:"amount",paid:"paid",pending:"pending",status:"status"}[key]}…`} value={historyColumnSearch[key]} onChange={(event) => setHistoryColumnSearch((current) => ({ ...current, [key]: event.target.value }))} /></th>)}<th></th></tr></thead><tbody>{filteredHistory.map((sale) => <tr key={sale.id}>
                 <td><strong>{sale.invoiceNumber}</strong><small>#{sale.id}</small></td><td>{formatDate(sale.createdAt)}</td><td>{sale.customerName || "Walk-in"}<small>{sale.customerId || "No customer ID"} · {sale.customerPhone || "No phone"}</small></td><td>{(sale.payments || []).map((p) => p.paymentMethod).join(" + ") || "—"}</td><td><strong>{money(sale.grandTotal)}</strong></td><td>{money(Math.max(0, Number(sale.grandTotal || 0) - Number(sale.balanceDue || 0)))}</td><td>{money(Math.max(0, Number(sale.balanceDue || 0)))}</td><td><span className={sale.status === "COMPLETED" ? "pos-sale-status completed" : "pos-sale-status"}>{sale.status || "UNKNOWN"}</span></td><td><button type="button" className="pos-view-button" onClick={() => openHistorySale(sale)}>View details</button></td>
               </tr>)}</tbody></table></div>}
             <div className="pos-pagination"><span>Page {historyPages ? historyPage + 1 : 0} of {historyPages}</span><div><button type="button" disabled={historyPage <= 0 || historyLoading} onClick={() => loadHistory(historyPage - 1)} aria-label="Previous page"><ChevronLeft size={18} /></button><button type="button" disabled={historyPage + 1 >= historyPages || historyLoading} onClick={() => loadHistory(historyPage + 1)} aria-label="Next page"><ChevronRight size={18} /></button></div></div>
