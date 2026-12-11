@@ -3744,7 +3744,6 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
             <button type="submit" className="pos-button primary" disabled={saving}>{saving ? "Saving…" : "Save Customer Details"}</button>
           </div>
         </form>}
-        {!loading && error && <p className="pos-return-error" role="alert">{error}</p>}
       </section>
     </div>,
     document.body
