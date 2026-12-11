@@ -282,6 +282,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
   const [error, setError] = useState("");
   const [pageInfo, setPageInfo] = useState({ number: 0, last: true, totalElements: 0 });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
   const [history, setHistory] = useState({ online: [], offline: [] });
   const [historyTab, setHistoryTab] = useState("offline");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -343,6 +344,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
   const openCustomerDetails = async (customer) => {
     const requestId = ++historyRequestRef.current;
     setSelectedCustomer(customer);
+    setCustomerProfileOpen(false);
     setHistory({ online: [], offline: [] });
     setHistoryPageLoading("");
     setHistoryPages({
@@ -667,10 +669,11 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
                 </section>
               )}
             </div>
-            <div className="pos-modal-actions pos-customer-details-footer"><span>Customer records are read-only in this view.</span><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
+            <div className="pos-modal-actions pos-customer-details-footer"><button type="button" className="pos-button secondary" onClick={() => setCustomerProfileOpen(true)}>Personal Details</button><button type="button" className="pos-button primary" onClick={closeCustomerDetails}>Done</button></div>
           </section>
         </div>
       ), document.body)}
+      {customerProfileOpen && selectedCustomer && <PosCustomerDetailsModal phone={selectedCustomer.phone || selectedCustomer.customerKey || ""} onClose={() => setCustomerProfileOpen(false)} onSaved={() => setCustomerProfileOpen(false)} />}
     </section>
   );
 }
@@ -5879,7 +5882,6 @@ export default function PosTerminal() {
                   <button type="button" className="pos-button secondary compact pos-customer-history-check" onClick={() => customerHistoryAvailable ? openCustomerHistory(customerPhone) : checkExistingCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
                     {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
                   </button>
-                  <button type="button" className="pos-button secondary compact pos-customer-profile-open" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Add Customer Details</button>
                   {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
