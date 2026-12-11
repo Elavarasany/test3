@@ -1078,26 +1078,28 @@ function ReceiptView({ sale, onClose }) {
               );
             })}</tbody>
           </table>
-          <div className="pos-receipt-totals">
-            <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
-            <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
-            {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
-            {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
-            <div className="grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
-            <div><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
-            {Number(sale.balanceDue || 0) > 0 && <div className="grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
-          </div>
-          <div className="pos-receipt-payments">
-            <strong>Payment details</strong>
-            {(sale.payments || []).map((payment, index) => (
-              <div key={index}><span>{payment.paymentMethod}</span><span>{money(payment.amount)}</span></div>
-            ))}
-            {Number(sale.exchangeCreditApplied || 0) > 0 && <div><span>Exchange credit applied</span><span>{money(sale.exchangeCreditApplied)}</span></div>}
-            {Number(sale.exchangeActualRefund || 0) > 0 && <div><span>Refund issued on original sale</span><span>{money(sale.exchangeActualRefund)}</span></div>}
-            {sale.exchangeReference && <div><span>Exchange reference</span><span>EX-{sale.exchangeReference}</span></div>}
-            {(sale.payments || []).filter((p) => p.paymentMethod === "CASH" && Number(p.changeAmount) > 0)
-              .map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
-          </div>
+          <section className="pos-receipt-summary" aria-label="Payment and totals">
+            <div className="pos-receipt-payments">
+              <strong>Payment details</strong>
+              {(sale.payments || []).map((payment, index) => (
+                <div key={index}><span>{payment.paymentMethod}</span><span>{money(payment.amount)}</span></div>
+              ))}
+              {Number(sale.exchangeCreditApplied || 0) > 0 && <div><span>Exchange credit applied</span><span>{money(sale.exchangeCreditApplied)}</span></div>}
+              {Number(sale.exchangeActualRefund || 0) > 0 && <div><span>Refund issued on original sale</span><span>{money(sale.exchangeActualRefund)}</span></div>}
+              {sale.exchangeReference && <div><span>Exchange reference</span><span>EX-{sale.exchangeReference}</span></div>}
+              {(sale.payments || []).filter((p) => p.paymentMethod === "CASH" && Number(p.changeAmount) > 0)
+                .map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
+              <div className="pos-receipt-paid-row"><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
+            </div>
+            <div className="pos-receipt-totals">
+              <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
+              <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
+              {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
+              {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
+              <div className="grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
+              {Number(sale.balanceDue || 0) > 0 && <div className="grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
+            </div>
+          </section>
           <p className="pos-receipt-thanks">Thank you for shopping with NMK Opticals.</p>
           <p className="pos-receipt-footnote">POS-generated receipt · No GST charged</p>
         </div>
