@@ -978,21 +978,6 @@ function ReceiptView({ sale, onClose }) {
         ) : mode === "none" && powerType !== "Frame Only" ? (
           <p className="pos-receipt-power-empty">Prescription details not recorded</p>
         ) : null}
-        {coatings.length > 0 && (
-          <div className="pos-receipt-coatings">
-            <strong>Lens coatings</strong>
-            <table className="pos-receipt-detail-table">
-              <thead><tr><th>Coating</th><th>Lens brand</th><th>Price</th></tr></thead>
-              <tbody>{coatings.map((coating, index) => (
-                <tr key={index}>
-                  <td>{coating.type || "—"}</td>
-                  <td>{coating.brand || "—"}</td>
-                  <td>{money(coating.price)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        )}
       </div>
     );
   };
@@ -1033,7 +1018,21 @@ function ReceiptView({ sale, onClose }) {
               return (
                 <Fragment key={`${item.variantId}-${index}`}>
                   <tr>
-                    <td><strong>{item.productName}</strong><small>{item.variantName || item.sku}</small></td>
+                    <td>
+                      <strong>{item.productName}</strong>
+                      <small>{item.sku || "—"}</small>
+                      {Array.isArray(item.prescription?.coatings) && item.prescription.coatings.length > 0 && (
+                        <div className="pos-receipt-coating-inline">
+                          {item.prescription.coatings.map((coating, coatingIndex) => (
+                            <span key={coatingIndex}>
+                              Coating: <strong>{coating.type || "—"}</strong>
+                              {" · "}Lens Brand: <strong>{coating.brand || "—"}</strong>
+                              {" · "}<strong>{money(coating.price)}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
                     <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
                   </tr>
                   {powerDetails && (
