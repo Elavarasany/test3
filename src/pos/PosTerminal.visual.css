@@ -8114,3 +8114,123 @@
 @media (max-width: 700px) {
   .pos-history-totals { grid-template-columns: 1fr; }
 }
+
+
+/* Sales History: align sort labels and search toggles consistently in every column. */
+.pos-app .pos-page .pos-history-table thead tr:first-child th {
+  height: 46px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  vertical-align: middle;
+}
+.pos-app .pos-page .pos-history-table .pos-history-column-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-width: 0;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.pos-app .pos-page .pos-history-table .pos-history-sort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #405269;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pos-app .pos-page .pos-history-table .pos-history-sort:hover {
+  color: #174f3b;
+}
+.pos-app .pos-page .pos-history-table .pos-history-sort span {
+  display: inline-flex;
+  align-items: center;
+  color: #8390a0;
+  font-size: 11px;
+  line-height: 1;
+}
+.pos-app .pos-page .pos-history-table .pos-history-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  min-width: 27px;
+  padding: 0;
+  border: 1px solid #d8e1e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #65758a;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.pos-app .pos-page .pos-history-table .pos-history-search-toggle:hover,
+.pos-app .pos-page .pos-history-table .pos-history-search-toggle.active {
+  border-color: #317052;
+  background: #edf5f0;
+  color: #205b40;
+}
+.pos-app .pos-page .pos-history-table .pos-history-search-toggle:focus-visible,
+.pos-app .pos-page .pos-history-table .pos-history-sort:focus-visible {
+  outline: 2px solid rgba(49, 112, 82, .45);
+  outline-offset: 2px;
+}
+.pos-app .pos-page .pos-history-table .pos-history-column-search th {
+  top: 46px;
+  height: 48px;
+  padding: 7px 10px;
+  vertical-align: middle;
+  background: #fbfcfd;
+}
+.pos-app .pos-page .pos-history-table .pos-history-column-search input {
+  display: block;
+  width: 100%;
+  min-width: 92px;
+  height: 33px;
+  box-sizing: border-box;
+  padding: 6px 9px;
+  border: 1px solid #d5dee7;
+  border-radius: 7px;
+  background: #fff;
+  color: #26364b;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+  box-shadow: 0 1px 2px rgba(25, 40, 60, .04);
+}
+.pos-app .pos-page .pos-history-table .pos-history-column-search input:focus {
+  outline: none;
+  border-color: #317052;
+  box-shadow: 0 0 0 3px rgba(49, 112, 82, .13);
+}
+@media (max-width: 700px) {
+  .pos-app .pos-page .pos-history-table thead tr:first-child th {
+    height: 44px;
+    padding: 6px 8px;
+  }
+  .pos-app .pos-page .pos-history-table .pos-history-column-heading {
+    gap: 5px;
+  }
+  .pos-app .pos-page .pos-history-table .pos-history-search-toggle {
+    flex-basis: 25px;
+    width: 25px;
+    height: 25px;
+    min-width: 25px;
+  }
+  .pos-app .pos-page .pos-history-table .pos-history-column-search th {
+    top: 44px;
+    padding: 6px 8px;
+  }
+}
