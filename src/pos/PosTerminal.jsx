@@ -3634,6 +3634,123 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   );
 }
 
+function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
+  const emptyEye = { sph: "", cyl: "", axis: "", add: "" };
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [profile, setProfile] = useState({
+    age: "", gender: "", profession: "", address: "", additionalDescription: "",
+    eyePower: { right: { ...emptyEye }, left: { ...emptyEye } },
+  });
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone));
+        let eyePower = { right: { ...emptyEye }, left: { ...emptyEye } };
+        if (data.eyePowerProfile) {
+          try {
+            const saved = JSON.parse(data.eyePowerProfile);
+            eyePower = {
+              right: { ...emptyEye, ...(saved?.right || {}) },
+              left: { ...emptyEye, ...(saved?.left || {}) },
+            };
+          } catch { /* Ignore legacy or malformed optional profile data. */ }
+        }
+        if (active) setProfile({
+          age: data.age == null ? "" : String(data.age),
+          gender: data.gender || "",
+          profession: data.profession || "",
+          address: data.address || "",
+          additionalDescription: data.additionalDescription || "",
+          eyePower,
+        });
+      } catch (e) {
+        if (active) setError(e.message || "Unable to load customer details.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, [phone]);
+
+  const update = (field, value) => setProfile(current => ({ ...current, [field]: value }));
+  const updateEye = (eye, field, value) => setProfile(current => ({
+    ...current, eyePower: { ...current.eyePower, [eye]: { ...current.eyePower[eye], [field]: value } },
+  }));
+  const save = async (event) => {
+    event.preventDefault();
+    if (profile.age && (!/^\\d{1,3}$/.test(profile.age) || Number(profile.age) < 1 || Number(profile.age) > 120)) {
+      setError("Age must be a whole number between 1 and 120.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const hasPower = ["right", "left"].some(eye => Object.values(profile.eyePower[eye]).some(value => String(value || "").trim()));
+      await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone), {
+        method: "PUT",
+        body: JSON.stringify({
+          age: profile.age === "" ? null : Number(profile.age),
+          gender: profile.gender,
+          profession: profile.profession,
+          address: profile.address,
+          eyePowerProfile: hasPower ? JSON.stringify(profile.eyePower) : null,
+          additionalDescription: profile.additionalDescription,
+        }),
+      });
+      onSaved();
+    } catch (e) {
+      setError(e.message || "Unable to save customer details.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return createPortal(
+    <div className="pos-modal-backdrop" role="presentation" onMouseDown={event => {
+      if (event.target === event.currentTarget && !saving) onClose();
+    }}>
+      <section className="pos-procurement-modal pos-customer-profile-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-profile-title">
+        <div className="pos-modal-toolbar">
+          <div><span className="pos-eyebrow">CUSTOMER PROFILE</span><h2 id="pos-customer-profile-title">Add / Update Customer Details</h2><p>Primary mobile: {phone}</p></div>
+          <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close customer details"><X /></button>
+        </div>
+        {loading ? <p className="pos-report-note">Loading saved customer details…</p> : <form className="pos-customer-profile-form" onSubmit={save}>
+          <div className="pos-customer-profile-grid">
+            <label>Age<input type="number" min="1" max="120" step="1" value={profile.age} onChange={event => update("age", event.target.value)} placeholder="Enter age" /></label>
+            <label>Gender<select value={profile.gender} onChange={event => update("gender", event.target.value)}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
+            <label>Profession / Field<input list="pos-customer-professions" value={profile.profession} onChange={event => update("profession", event.target.value)} maxLength={100} placeholder="Medical, IT, Education…" /><datalist id="pos-customer-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
+          </div>
+          <label>Address<textarea rows="2" maxLength={1000} value={profile.address} onChange={event => update("address", event.target.value)} placeholder="Customer address (optional)" /></label>
+          <section className="pos-customer-power-profile">
+            <div><strong>Saved eye-power profile</strong><small>Reusable customer reference only. The current sale prescription remains separate.</small></div>
+            <div className="pos-customer-profile-grid pos-customer-eye-grid">
+              {["right", "left"].map(eye => <fieldset key={eye}>
+                <legend>{eye === "right" ? "Right eye" : "Left eye"}</legend>
+                {["sph", "cyl", "axis", "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder={field.toUpperCase()} /></label>)}
+              </fieldset>)}
+            </div>
+          </section>
+          <label>Additional Description<textarea rows="3" maxLength={2000} value={profile.additionalDescription} onChange={event => update("additionalDescription", event.target.value)} placeholder="Any additional customer notes…" /></label>
+          {error && <p className="pos-return-error" role="alert">{error}</p>}
+          <div className="pos-modal-actions">
+            <button type="button" className="pos-button secondary" onClick={onClose} disabled={saving}>Cancel</button>
+            <button type="submit" className="pos-button primary" disabled={saving}>{saving ? "Saving…" : "Save Customer Details"}</button>
+          </div>
+        </form>}
+        {!loading && error && <p className="pos-return-error" role="alert">{error}</p>}
+      </section>
+    </div>,
+    document.body
+  );
+}
+
 export default function PosTerminal() {
   const navigate = useNavigate();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -3731,6 +3848,7 @@ export default function PosTerminal() {
   const [whatsAppInvoiceOptIn, setWhatsAppInvoiceOptIn] = useState(false);
   const [powerItem, setPowerItem] = useState(null);
   const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
+  const [customerDetailsOpen, setCustomerDetailsOpen] = useState(false);
   const [customerHistoryData, setCustomerHistoryData] = useState(null);
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
   const [customerHistoryError, setCustomerHistoryError] = useState("");
@@ -5762,6 +5880,7 @@ export default function PosTerminal() {
                   <button type="button" className="pos-button secondary compact pos-customer-history-check" onClick={() => customerHistoryAvailable ? openCustomerHistory(customerPhone) : checkExistingCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
                     {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
                   </button>
+                  <button type="button" className="pos-button secondary compact pos-customer-profile-open" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Add Customer Details</button>
                   {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
@@ -6324,6 +6443,7 @@ export default function PosTerminal() {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
+      {customerDetailsOpen && <PosCustomerDetailsModal phone={customerPhone} onClose={() => setCustomerDetailsOpen(false)} onSaved={() => { setCustomerDetailsOpen(false); setNotice("Customer details saved against this mobile number."); }} />}
       {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
         onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
