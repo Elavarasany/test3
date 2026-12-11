@@ -2469,7 +2469,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     onError("");
     if (stockCountActive) { onError("Cancel or post the active stock count before changing the catalogue."); return; }
     if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
-    if (!initialVariant.size || !initialVariant.color.trim()) { onError("Choose the first variant size and enter its colour."); return; }
+    const isContactLens = productForm.category === "Contact Lenses";
+    const isAccessory = productForm.category === "Accessories";
+    const needsSizeAndColor = !isContactLens && !isAccessory;
+    const power = String(productForm.specifications?.power || "").trim();
+    if (isContactLens && !power) { onError("Enter the contact lens power."); return; }
+    if (needsSizeAndColor && (!initialVariant.size || !initialVariant.color.trim())) { onError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { onError("Opening stock must be a whole number of 0 or more."); return; }
     if (Number(initialVariant.stockQuantity) > 0 && (!locationId || !receiptPassword.trim() || !initialVariant.unitCost || Number(initialVariant.unitCost) <= 0 || !/^[0-9]{1,10}(?:\.[0-9]{1,4})?$/.test(initialVariant.unitCost))) { onError("Choose a POS location, enter a positive unit cost (up to four decimals), and authorize the opening-stock receipt."); return; }
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
@@ -2480,11 +2485,16 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
       if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
-      const variantName = initialVariant.size + " / " + initialVariant.color.trim();
-      const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-      const sku = ("NMK-" + created.id + "-" + slug(initialVariant.size) + "-" + slug(initialVariant.color) + "-" + Date.now()).slice(0, 100);
+      const slug = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "STANDARD";
+      const attributes = isContactLens ? { power } : {
+        ...(initialVariant.size ? { size: initialVariant.size } : {}),
+        ...(initialVariant.color.trim() ? { color: initialVariant.color.trim() } : {}),
+      };
+      const variantName = isContactLens ? "Power " + power
+        : [initialVariant.size, initialVariant.color.trim()].filter(Boolean).join(" / ") || "Standard";
+      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
       try {
-        const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }) });
+        const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes }) });
         if (Number(initialVariant.stockQuantity) > 0) {
           const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", receiptPassword);
           await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), unitCost: Number(initialVariant.unitCost).toFixed(4), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during product creation" }) });
@@ -4336,7 +4346,12 @@ export default function PosTerminal() {
     setError("");
     if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
     if (!productForm.category || !productForm.gender) { setError("Choose a category and gender."); return; }
-    if (!initialVariant.size || !initialVariant.color.trim()) { setError("Choose the first variant size and enter its colour."); return; }
+    const isContactLens = productForm.category === "Contact Lenses";
+    const isAccessory = productForm.category === "Accessories";
+    const needsSizeAndColor = !isContactLens && !isAccessory;
+    const power = String(productForm.specifications?.power || "").trim();
+    if (isContactLens && !power) { setError("Enter the contact lens power."); return; }
+    if (needsSizeAndColor && (!initialVariant.size || !initialVariant.color.trim())) { setError("Choose the first variant size and enter its colour."); return; }
     if (!Number.isInteger(Number(initialVariant.stockQuantity)) || Number(initialVariant.stockQuantity) < 0) { setError("Opening stock must be a whole number of 0 or more."); return; }
     const openingQuantity = Number(initialVariant.stockQuantity);
     if (openingQuantity > 0) {
@@ -4363,11 +4378,16 @@ export default function PosTerminal() {
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
       if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
-      const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-      const variantName = initialVariant.size + " / " + initialVariant.color.trim();
-      const sku = ("NMK-" + created.id + "-" + slug(initialVariant.size) + "-" + slug(initialVariant.color) + "-" + Date.now()).slice(0, 100);
+      const slug = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "STANDARD";
+      const attributes = isContactLens ? { power } : {
+        ...(initialVariant.size ? { size: initialVariant.size } : {}),
+        ...(initialVariant.color.trim() ? { color: initialVariant.color.trim() } : {}),
+      };
+      const variantName = isContactLens ? "Power " + power
+        : [initialVariant.size, initialVariant.color.trim()].filter(Boolean).join(" / ") || "Standard";
+      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
       try {
-        const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }) });
+        const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes }) });
         if (Number(initialVariant.stockQuantity) > 0) {
           const authorizationToken = await authorizePosAction("INVENTORY_RECEIPT", catalogReceiptPassword);
           await apiRequest("/admin/inventory/receive", { method: "POST", headers: { "X-Admin-Action-Authorization": authorizationToken }, body: JSON.stringify({ locationId: Number(locationId), variantId: Number(createdVariant.id), quantity: Number(initialVariant.stockQuantity), unitCost: Number(initialVariant.unitCost).toFixed(4), idempotencyKey: newIdempotencyKey(), reason: "Opening stock during product creation" }) });
@@ -6529,11 +6549,13 @@ export default function PosTerminal() {
                 <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               </div>
               <div className="pos-inventory-fields">
-                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateCatalogProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} placeholder={`Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+                {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateCatalogProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} required={productForm.category === "Contact Lenses" && field.key === "power"} placeholder={field.key === "power" ? "e.g. -2.50 or R -2.50 / L -3.00" : `Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
               </div>
               <div className="pos-inventory-fields">
-                <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-                <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={productSaving || locationStockCountLocked} /></label>
+                {productForm.category !== "Contact Lenses" && <>
+                  <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                  <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked} /></label>
+                </>}
                 <label>Opening stock<input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>
                 {Number(initialVariant.stockQuantity) > 0 && <label>Purchase unit cost (₹)<input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={productSaving || locationStockCountLocked} /></label>}
               </div>
@@ -6545,7 +6567,7 @@ export default function PosTerminal() {
               {Number(initialVariant.stockQuantity) > 0 && <label>Staff password to authorize opening stock<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} required /></label>}
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || locationsLoading || !productForm.category || !productForm.gender || !initialVariant.size || !initialVariant.color.trim() || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
+                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || locationsLoading || !productForm.category || !productForm.gender || (productForm.category === "Contact Lenses" ? !String(productForm.specifications.power || "").trim() : productForm.category !== "Accessories" && (!initialVariant.size || !initialVariant.color.trim())) || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
               </div>
             </form>
           </section>
