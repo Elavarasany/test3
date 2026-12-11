@@ -1,0 +1,291 @@
+/* Store location registration — scoped to this page only. */
+.admin-location-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.admin-location-page > .admin-page-heading {
+  margin-bottom: 0;
+}
+
+.admin-location-create-card {
+  padding: clamp(20px, 3vw, 30px);
+  overflow: visible;
+  border-color: #e4eaf1;
+  border-radius: 15px;
+  box-shadow: 0 8px 26px rgba(18, 38, 63, .045);
+}
+
+.admin-location-intro {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 26px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.admin-location-intro-icon {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid #dce8f4;
+  border-radius: 13px;
+  background: #edf4fb;
+  color: #315b83;
+}
+
+.admin-location-eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: #64809c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.35px;
+}
+
+.admin-location-intro h2 {
+  margin: 0 0 5px;
+  color: #142d48;
+  font-size: 19px;
+  font-weight: 760;
+  letter-spacing: -.25px;
+}
+
+.admin-location-intro p {
+  margin: 0;
+  color: #77869a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.admin-location-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px 22px;
+}
+
+.admin-location-form .admin-form-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-location-form .admin-form-group label {
+  margin: 0;
+  color: #26384d;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-location-form .admin-form-group input,
+.admin-location-form .admin-form-group textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  padding: 12px 14px;
+  border: 1px solid #d9e1eb;
+  border-radius: 9px;
+  outline: none;
+  background: #fbfcfe;
+  color: #1c2e43;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .025);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.admin-location-form .admin-form-group textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.admin-location-form .admin-form-group input::placeholder,
+.admin-location-form .admin-form-group textarea::placeholder {
+  color: #9aa7b7;
+  opacity: 1;
+}
+
+.admin-location-form .admin-form-group input:hover,
+.admin-location-form .admin-form-group textarea:hover {
+  border-color: #b9c9da;
+  background: #fff;
+}
+
+.admin-location-form .admin-form-group input:focus,
+.admin-location-form .admin-form-group textarea:focus {
+  border-color: #52789e;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(63, 105, 148, .12);
+}
+
+.admin-location-form .admin-form-group small {
+  color: #8b98a8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.admin-location-form .admin-form-group:has(#location-address) {
+  grid-column: 1 / -1;
+}
+
+.admin-location-form-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  grid-column: 1 / -1;
+  margin-top: 1px;
+  padding-top: 17px;
+  border-top: 1px solid #edf1f5;
+}
+
+.admin-location-form-actions .admin-primary-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9px;
+  background: #173a5c;
+  box-shadow: 0 3px 8px rgba(23, 58, 92, .16);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-location-form-actions .admin-primary-button:hover:not(:disabled) {
+  background: #234e76;
+  box-shadow: 0 5px 12px rgba(23, 58, 92, .2);
+}
+
+.admin-location-directory {
+  overflow: hidden;
+  border-color: #e4eaf1;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(18, 38, 63, .035);
+}
+
+.admin-location-directory .admin-table-heading {
+  min-height: 83px;
+  padding: 19px 23px;
+}
+
+.admin-location-directory .admin-table-heading h3 {
+  margin: 0;
+  color: #172f49;
+  font-size: 16px;
+  font-weight: 760;
+}
+
+.admin-location-directory .admin-table-heading p {
+  margin-top: 5px;
+  color: #8390a0;
+  font-size: 11px;
+}
+
+.admin-location-directory .admin-secondary-button {
+  min-height: 36px;
+  padding: 0 13px;
+  border-color: #dce4ed;
+  border-radius: 8px;
+  color: #38536f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-location-table {
+  min-width: 620px;
+}
+
+.admin-location-table thead th {
+  padding: 13px 20px;
+  border-top: 1px solid #edf1f5;
+  border-bottom: 1px solid #e9eef4;
+  background: #f6f9fc;
+  color: #62758a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+}
+
+.admin-location-table tbody td {
+  padding: 16px 20px;
+  border-top: 1px solid #eff2f6;
+  color: #596b7e;
+  font-size: 12px;
+}
+
+.admin-location-table tbody tr:hover {
+  background: #f9fbfd;
+}
+
+.admin-location-table td:last-child {
+  text-align: left;
+}
+
+.admin-location-code {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  padding: 0 9px;
+  border: 1px solid #dce7f2;
+  border-radius: 6px;
+  background: #f1f6fb;
+  color: #315a80;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .35px;
+}
+
+.admin-location-name {
+  color: #253b52;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-location-address {
+  max-width: 360px;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.admin-location-table .admin-status {
+  min-width: 65px;
+  padding: 5px 9px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.admin-location-loading {
+  margin: 0;
+  padding: 25px 22px;
+}
+
+@media (max-width: 760px) {
+  .admin-location-page { gap: 17px; }
+  .admin-location-create-card { padding: 20px; }
+  .admin-location-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .admin-location-form .admin-form-group:has(#location-address) { grid-column: auto; }
+  .admin-location-form-actions { grid-column: auto; }
+  .admin-location-form-actions .admin-primary-button { width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .admin-location-intro { align-items: flex-start; gap: 12px; }
+  .admin-location-intro-icon { flex-basis: 42px; width: 42px; height: 42px; }
+  .admin-location-intro h2 { font-size: 17px; }
+  .admin-location-intro p { font-size: 11px; }
+  .admin-location-directory .admin-table-heading { align-items: flex-start; padding: 17px; }
+  .admin-location-directory .admin-table-heading .admin-secondary-button { min-height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-location-form .admin-form-group input,
+  .admin-location-form .admin-form-group textarea,
+  .admin-location-form-actions .admin-primary-button { transition: none; }
+}
