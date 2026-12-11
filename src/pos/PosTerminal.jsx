@@ -900,7 +900,7 @@ function ReceiptView({ sale, onClose }) {
               <img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals logo" />
               <div className="pos-receipt-store-copy">
                 <strong>NMK OPTICALS</strong>
-                <span>Karthikeyan Vision Center</span>
+                <span>Avalurpet, Tiruvannamalai</span>
                 <small>POS SALES RECEIPT</small>
               </div>
             </div>
@@ -916,7 +916,7 @@ function ReceiptView({ sale, onClose }) {
             <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
           </section>
           <table className="pos-receipt-table">
-            <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+            <thead><tr><th>Item</th><th>Category</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
             <tbody>{(sale.items || []).map((item, index) => {
               const powerDetails = renderInvoicePower(item);
               return (
@@ -937,11 +937,11 @@ function ReceiptView({ sale, onClose }) {
                         </div>
                       )}
                     </td>
-                    <td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
+                    <td>{item.category || "—"}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td>{money(item.lineTotal)}</td>
                   </tr>
                   {powerDetails && (
                     <tr className="pos-receipt-power-row">
-                      <td colSpan={4}>{powerDetails}</td>
+                      <td colSpan={5}>{powerDetails}</td>
                     </tr>
                   )}
                 </Fragment>
