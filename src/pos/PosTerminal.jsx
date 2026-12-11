@@ -735,6 +735,17 @@ async function captureReceiptAsPng(element) {
     // cloned ancestors so html2canvas captures the entire invoice, not just the
     // portion visible inside the modal's scroll viewport.
     onclone: (clonedDocument) => {
+      // Normalize the cloned document canvas and pseudo-elements as well as
+      // the receipt node; theme surfaces must never tint the exported page.
+      [clonedDocument.documentElement, clonedDocument.body].forEach((node) => {
+        if (!node) return;
+        node.style.setProperty("background", "#ffffff", "important");
+        node.style.setProperty("background-color", "#ffffff", "important");
+        node.style.setProperty("background-image", "none", "important");
+      });
+      const whiteSurfaceStyle = clonedDocument.createElement("style");
+      whiteSurfaceStyle.textContent = ".pos-receipt-print, .pos-receipt-print *, .pos-receipt-print *::before, .pos-receipt-print *::after { background: #ffffff !important; background-color: #ffffff !important; background-image: none !important; }";
+      clonedDocument.head.appendChild(whiteSurfaceStyle);
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
       if (clonedReceipt) {
         // Re-layout the invoice itself on a 1000px portrait page. Do not
@@ -757,6 +768,7 @@ async function captureReceiptAsPng(element) {
         // receipt sections even when the outer sheet is white. Normalize every
         // descendant so the exported invoice has one consistent white surface.
         clonedReceipt.querySelectorAll("*").forEach((node) => {
+          node.style.setProperty("background", "#ffffff", "important");
           node.style.setProperty("background-color", "#ffffff", "important");
           node.style.setProperty("background-image", "none", "important");
         });
