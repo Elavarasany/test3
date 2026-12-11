@@ -737,19 +737,61 @@ async function captureReceiptAsPng(element) {
     onclone: (clonedDocument) => {
       const clonedReceipt = clonedDocument.querySelector(".pos-receipt-print");
       if (clonedReceipt) {
-        // Lock the clone to the exact on-screen POS receipt width. Let its
-        // height grow naturally so html2canvas cannot crop the bottom rows.
-        clonedReceipt.style.width = width + "px";
-        clonedReceipt.style.minWidth = width + "px";
-        clonedReceipt.style.maxWidth = width + "px";
+        // Re-layout the invoice itself on a 1000px portrait page. Do not
+        // capture a landscape receipt and shrink it into a portrait canvas.
+        clonedReceipt.style.width = "1000px";
+        clonedReceipt.style.minWidth = "1000px";
+        clonedReceipt.style.maxWidth = "1000px";
+        clonedReceipt.style.minHeight = "1600px";
         clonedReceipt.style.height = "auto";
         clonedReceipt.style.maxHeight = "none";
         clonedReceipt.style.overflow = "visible";
         clonedReceipt.style.boxSizing = "border-box";
-        // Force the captured invoice sheet itself to white, independently of
-        // modal/theme styles that may otherwise leak into the canvas.
-        clonedReceipt.style.setProperty("background", "#ffffff", "important");
-        clonedReceipt.style.setProperty("background-color", "#ffffff", "important");
+        clonedReceipt.style.padding = "42px 48px";
+        clonedReceipt.style.display = "flex";
+        clonedReceipt.style.flexDirection = "column";
+        clonedReceipt.style.background = "#ffffff";
+        clonedReceipt.style.backgroundColor = "#ffffff";
+        // Stack the brand and reference blocks, and use a two-column customer
+        // details grid so the content naturally flows down the portrait page.
+        const masthead = clonedReceipt.querySelector(".pos-receipt-masthead");
+        if (masthead) {
+          masthead.style.display = "flex";
+          masthead.style.flexDirection = "column";
+          masthead.style.alignItems = "stretch";
+          masthead.style.gap = "22px";
+        }
+        const identity = clonedReceipt.querySelector(".pos-receipt-store-identity");
+        if (identity) {
+          identity.style.gap = "24px";
+          identity.style.alignItems = "center";
+        }
+        const reference = clonedReceipt.querySelector(".pos-receipt-reference");
+        if (reference) {
+          reference.style.display = "flex";
+          reference.style.flexDirection = "row";
+          reference.style.justifyContent = "space-between";
+          reference.style.textAlign = "left";
+          reference.style.flexWrap = "wrap";
+        }
+        const metadata = clonedReceipt.querySelector(".pos-receipt-meta");
+        if (metadata) {
+          metadata.style.display = "grid";
+          metadata.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+          metadata.style.gap = "22px 30px";
+          metadata.style.padding = "28px 0";
+        }
+        const table = clonedReceipt.querySelector(".pos-receipt-table");
+        if (table) {
+          table.style.width = "100%";
+          table.style.tableLayout = "fixed";
+        }
+        // Anchor the closing message toward the bottom of the page on short
+        // invoices. Longer invoices naturally push it down without cropping.
+        const thanks = clonedReceipt.querySelector(".pos-receipt-thanks");
+        if (thanks) thanks.style.marginTop = "auto";
+        // Avoid the source viewport's mobile/desktop breakpoints controlling
+        // the exported page: this clone has its own explicit portrait layout.
       }
       const clonedLogo = clonedReceipt?.querySelector(".pos-receipt-logo-image");
       if (clonedLogo) {
@@ -796,14 +838,16 @@ async function captureReceiptAsPng(element) {
   if (!context) throw new Error("Browser could not prepare the WhatsApp invoice canvas.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
-  const fitScale = Math.min(outputCanvas.width / canvas.width, outputCanvas.height / canvas.height);
-  const drawWidth = Math.round(canvas.width * fitScale);
-  const drawHeight = Math.round(canvas.height * fitScale);
+  // The clone is already laid out at the target portrait width. Preserve
+  // that layout at 1:1; only shrink vertically when a very long bill exceeds
+  // the page height. Never letterbox a landscape receipt inside the page.
+  const portraitScale = Math.min(1, outputCanvas.height / canvas.height);
+  const drawWidth = Math.round(canvas.width * portraitScale);
+  const drawHeight = Math.round(canvas.height * portraitScale);
   const offsetX = Math.round((outputCanvas.width - drawWidth) / 2);
-  const offsetY = Math.round((outputCanvas.height - drawHeight) / 2);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
-  context.drawImage(canvas, offsetX, offsetY, drawWidth, drawHeight);
+  context.drawImage(canvas, offsetX, 0, drawWidth, drawHeight);
   const blob = await new Promise((resolve, reject) => {
     try {
       outputCanvas.toBlob((value) => {
