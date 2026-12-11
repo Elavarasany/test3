@@ -12,50 +12,17 @@ function removePendingCheckout() {
 }
 
 export function expirePendingCheckoutIfNeeded() {
-  try {
-    const raw = sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
-    if (!raw) return false;
-
-    const record = JSON.parse(raw);
-    const expiresAt = Number(record?.expiresAt);
-    if (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now()) {
-      removePendingCheckout();
-      return true;
-    }
-
-    if (Number.isFinite(expiresAt) && expiresAt > 0) {
-      schedulePendingCheckoutCleanup();
-    }
-    return false;
-  } catch {
-    removePendingCheckout();
-    return true;
-  }
+  // A browser-side timeout cannot prove that the server did not commit a sale.
+  // Keep the exact idempotent request until the cashier reconciles it.
+  return false;
 }
 
 export function schedulePendingCheckoutCleanup() {
-  if (typeof window === "undefined") return;
-  if (pendingCheckoutCleanupTimer !== null) {
+  // Pending POS checkouts are cleared only after server confirmation or when
+  // a different cashier signs in; never discard an uncertain checkout by time.
+  if (pendingCheckoutCleanupTimer !== null && typeof window !== "undefined") {
     window.clearTimeout(pendingCheckoutCleanupTimer);
     pendingCheckoutCleanupTimer = null;
-  }
-
-  try {
-    const raw = sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
-    if (!raw) return;
-    const record = JSON.parse(raw);
-    const expiresAt = Number(record?.expiresAt);
-    if (!Number.isFinite(expiresAt) || expiresAt <= 0) return;
-
-    const remaining = expiresAt - Date.now();
-    if (remaining <= 0) {
-      removePendingCheckout();
-      return;
-    }
-
-    pendingCheckoutCleanupTimer = window.setTimeout(removePendingCheckout, remaining);
-  } catch {
-    removePendingCheckout();
   }
 }
 
@@ -86,14 +53,15 @@ export function prepareAdminLogin(username) {
 }
 
 export function clearAdminSession() {
+  // Keep the pending checkout tied to its original username. A same-user login
+  // can reconcile it; prepareAdminLogin removes it for a different cashier.
   try {
     const raw = sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
     if (raw) {
       const record = JSON.parse(raw);
       if (record?.payload?.idempotencyKey && record?.username) {
-        record.expiresAt = Date.now() + PENDING_CHECKOUT_LOGOUT_TTL_MS;
+        delete record.expiresAt;
         sessionStorage.setItem(PENDING_CHECKOUT_STORAGE_KEY, JSON.stringify(record));
-        schedulePendingCheckoutCleanup();
       } else {
         removePendingCheckout();
       }
