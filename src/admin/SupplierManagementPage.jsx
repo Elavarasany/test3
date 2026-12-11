@@ -52,7 +52,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [pendingDraftPayload, setPendingDraftPayload] = useState(readPendingDraft);
   const [supplierId, setSupplierId] = useState(() => readPendingDraft()?.supplierId || "");
   const [reason, setReason] = useState(() => readPendingDraft()?.reason || "Supplier delivery");
-  const [lines, setLines] = useState(() => readPendingDraft()?.lines || []);
+  const [lines, setLines] = useState(() => (readPendingDraft()?.lines || []).map((line) => ({ ...line, damagedQuantity: Number(line.damagedQuantity) === 0 ? "" : String(line.damagedQuantity), unitCost: Number(line.unitCost) === 0 ? "" : String(line.unitCost) })));
   const [adjustments, setAdjustments] = useState(() => readPendingDraft()?.adjustments ? Object.fromEntries(Object.entries(readPendingDraft().adjustments).map(([key, value]) => [key, Number(value) === 0 ? "" : String(value)])) : { cgst: "", sgst: "", igst: "", discount: "", charges: "" });
   const [savingDraft, setSavingDraft] = useState(false);
 
