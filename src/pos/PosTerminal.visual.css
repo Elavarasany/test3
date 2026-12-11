@@ -8466,13 +8466,20 @@
    accent chips inside the Item cell, never a separate coating table. */
 .pos-receipt-coating-inline {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   margin-top: 8px;
+  white-space: nowrap;
+  width: max-content;
+  max-width: none;
 }
 .pos-receipt-coating-inline > span {
-  display: inline-block;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
   padding: 5px 8px;
   border-radius: 2px;
   background: #EBF2F9;
