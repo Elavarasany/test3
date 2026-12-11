@@ -8487,8 +8487,7 @@
 
 
 /* Receipt styling ported from Elavarasany/test/react/sample.jsx + sample.css.
-   Keep the POS capture's 5:8 portrait canvas and live sale data; this is a
-   presentation-only translation of the reference React receipt. */
+   The browser preview and WhatsApp PNG share this exact receipt DOM and CSS. */
 .pos-receipt-print {
   color: #1B1C19 !important;
   background: #FFFFFF !important;
