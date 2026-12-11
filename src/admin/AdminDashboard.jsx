@@ -154,7 +154,7 @@ const PRODUCT_CATEGORIES = [
 ];
 const PRODUCT_GENDERS = ["Men", "Women", "Unisex", "Kids"];
 const VARIANT_SIZE_OPTIONS = ["Extra Small", "Small", "Medium", "Large"];
-const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "", stockQuantity: "0" };
+const EMPTY_VARIANT_FORM = { productId: "", size: "", color: "", stockQuantity: "" };
 
 const PRODUCT_SPECIFICATIONS = {
   Eyeglasses: [
@@ -1647,7 +1647,7 @@ const [importingCsv, setImportingCsv] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT_FORM);
   const [variantTarget, setVariantTarget] = useState(null);
-  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+  const [initialVariant, setInitialVariant] = useState({ size: "", color: "", stockQuantity: "", unitCost: "" });
   const [inventoryLocations, setInventoryLocations] = useState([]);
   const [inventoryLocationId, setInventoryLocationId] = useState("");
   const [inventoryBalances, setInventoryBalances] = useState([]);
@@ -1770,14 +1770,14 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
 
   const openAdd = () => {
     setForm(EMPTY_PRODUCT);
-    setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+    setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" });
     setImageSuggestions([]);
     setFormError("");
     setModal({ mode: "add" });
   };
 
   const openEdit = async (product) => {
-    setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+    setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" });
     setForm({
       version: product.version,
       name: product.name ?? "",
@@ -1926,7 +1926,7 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         }
       }
       closeModal();
-      setInitialVariant({ size: "", color: "", stockQuantity: "0", unitCost: "" });
+      setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" });
       setInventoryPassword("");
       onNotice(isEdit ? "Product details saved." : Number(initialVariant.stockQuantity) > 0 ? "Product, first variant and opening stock created for the selected inventory location." : "Product and first variant created. Opening stock is zero.");
       await onReload();
@@ -2347,7 +2347,7 @@ const handleProductCsvImport = async (e) => {
                       <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
                     </FormGroup>
                     <FormGroup id="initial-variant-stock" label="Opening stock" required>
-                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
+                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
                     </FormGroup>
                     {Number(initialVariant.stockQuantity) > 0 && <FormGroup id="initial-variant-unit-cost" label="Purchase unit cost (₹)" required>
                       <input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={saving} />
