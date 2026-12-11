@@ -129,8 +129,6 @@ const ORDER_STATUSES = [
 
 const APPOINTMENT_STATUSES = [
   { value: "PENDING", label: "Pending" },
-  { value: "CONFIRMED", label: "Accepted" },
-  { value: "REJECTED", label: "Rejected" },
   { value: "COMPLETED", label: "Completed" },
   { value: "NO_SHOW", label: "No-show" },
   { value: "CANCELLED", label: "Cancelled" },
@@ -3602,7 +3600,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
             const busy = busyId === appointment.id || confirmingId === appointment.id;
             const terminal = ["COMPLETED", "NO_SHOW", "CANCELLED", "REJECTED"].includes(appointment.status);
             const canConfirm = appointment.status === "PENDING";
-            const selectedOutcome = outcomeDrafts[appointment.id] || "COMPLETED";
+            const selectedOutcome = outcomeDrafts[appointment.id] || "";
 
             return (
               <article className="admin-order-card" key={appointment.id}>
@@ -3644,6 +3642,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
                             [appointment.id]: e.target.value,
                           }))}
                         >
+                          <option value="">Select final outcome</option>
                           <option value="COMPLETED">Completed</option>
                           <option value="NO_SHOW">No-show</option>
                           <option value="CANCELLED">Cancelled</option>
@@ -3651,10 +3650,10 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
                         <button
                           type="button"
                           className="admin-secondary-button"
-                          disabled={busy}
+                          disabled={busy || !selectedOutcome}
                           onClick={() => update(appointment.id, selectedOutcome)}
                         >
-                          {busyId === appointment.id ? "Saving..." : "Save Final Outcome"}
+                          {busyId === appointment.id ? "Saving..." : "Save & Finish Appointment"}
                         </button>
                       </div>
 
@@ -3666,7 +3665,7 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
                             disabled={busy}
                             onClick={() => confirmBooking(appointment)}
                           >
-                            {confirmingId === appointment.id ? "Queueing..." : "Confirm & Send WhatsApp"}
+                            {confirmingId === appointment.id ? "Sending..." : "Confirm Appointment"}
                           </button>
                         )}
                         <button
