@@ -166,6 +166,11 @@ export const POS_PRODUCT_SPECIFICATIONS = {
 
   "Contact Lenses": [
     {
+      key: "power",
+      label: "Power",
+      type: "text",
+    },
+    {
       key: "brand",
       label: "Brand",
       type: "select-custom",
