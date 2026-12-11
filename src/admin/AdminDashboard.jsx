@@ -2347,7 +2347,7 @@ const handleProductCsvImport = async (e) => {
                       <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
                     </FormGroup>
                     <FormGroup id="initial-variant-stock" label="Opening stock" required>
-                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} required disabled={saving} />
+                      <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} disabled={saving} />
                     </FormGroup>
                     {Number(initialVariant.stockQuantity) > 0 && <FormGroup id="initial-variant-unit-cost" label="Purchase unit cost (₹)" required>
                       <input type="number" min="0.0001" step="0.0001" value={initialVariant.unitCost} placeholder="0.0000" onChange={(event) => setInitialVariant((current) => ({ ...current, unitCost: event.target.value }))} required disabled={saving} />
