@@ -8484,3 +8484,106 @@
   color: #1B1C19;
   font-weight: 600;
 }
+
+
+/* Receipt styling ported from Elavarasany/test/react/sample.jsx + sample.css.
+   Keep the POS capture's 5:8 portrait canvas and live sale data; this is a
+   presentation-only translation of the reference React receipt. */
+.pos-receipt-print {
+  color: #1B1C19 !important;
+  background: #FFFFFF !important;
+  border-color: #CBD6E2 !important;
+  font-family: "Source Sans 3", Arial, sans-serif !important;
+}
+.pos-receipt-masthead { border-bottom-color: #CBD6E2 !important; }
+.pos-receipt-store-identity { gap: 16px !important; }
+.pos-receipt-logo-image {
+  width: auto !important;
+  height: 56px !important;
+  max-width: 110px !important;
+  max-height: 56px !important;
+  object-fit: contain !important;
+  flex: 0 0 auto !important;
+}
+.pos-receipt-store-copy > strong {
+  color: #00342F !important;
+  font-family: "Libre Franklin", Arial, sans-serif !important;
+  letter-spacing: .045em !important;
+}
+.pos-receipt-store-copy > span { color: #404947 !important; }
+.pos-receipt-store-copy > small {
+  color: #3A6085 !important;
+  letter-spacing: .16em !important;
+}
+.pos-receipt-reference span,
+.pos-receipt-meta span { color: #404947 !important; }
+.pos-receipt-reference strong { color: #00342F !important; }
+.pos-receipt-meta {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px 18px !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #EBF2F9 !important;
+}
+.pos-receipt-meta strong { color: #1B1C19 !important; }
+.pos-receipt-table th {
+  color: #404947 !important;
+  border-bottom-color: #CBD6E2 !important;
+}
+.pos-receipt-table td {
+  color: #1B1C19 !important;
+  border-bottom-color: #CBD6E2 !important;
+  background: #FFFFFF !important;
+}
+.pos-receipt-table td strong { color: #1B1C19 !important; }
+.pos-receipt-table td small { color: #404947 !important; }
+.pos-receipt-power-row > td,
+.pos-receipt-power-details,
+.pos-receipt-detail-table,
+.pos-receipt-detail-table th,
+.pos-receipt-detail-table td { background: #FFFFFF !important; }
+.pos-receipt-power-details { border-color: #CBD6E2 !important; }
+.pos-receipt-power-heading { color: #00342F !important; }
+.pos-receipt-power-heading > span {
+  color: #00342F !important;
+  background: #EBF2F9 !important;
+}
+.pos-receipt-detail-table th,
+.pos-receipt-detail-table td { border-bottom-color: #CBD6E2 !important; }
+.pos-receipt-detail-table thead th { color: #404947 !important; }
+.pos-receipt-detail-table tbody th { color: #00342F !important; }
+.pos-receipt-summary { border-top-color: #CBD6E2 !important; }
+.pos-receipt-payments {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #EBF2F9 !important;
+}
+.pos-receipt-payments > strong { color: #1B1C19 !important; }
+.pos-receipt-payments > div { color: #404947 !important; }
+.pos-receipt-payments > div > span:last-child { color: #1B1C19 !important; }
+.pos-receipt-payments .pos-receipt-paid-row {
+  border-top-color: #CBD6E2 !important;
+}
+.pos-receipt-totals {
+  border: 0 !important;
+  background: #FFFFFF !important;
+}
+.pos-receipt-totals > div { color: #404947 !important; }
+.pos-receipt-totals > div > strong { color: #1B1C19 !important; }
+.pos-receipt-totals > .grand { border-top-color: #00342F !important; }
+.pos-receipt-totals > .grand > strong { color: #00342F !important; }
+.pos-receipt-thanks {
+  border-top-color: #CBD6E2 !important;
+  color: #00342F !important;
+}
+.pos-receipt-footnote { color: #404947 !important; }
+.pos-receipt-coating-inline > span {
+  background: #EBF2F9 !important;
+  color: #404947 !important;
+}
+@media (max-width: 700px) {
+  .pos-receipt-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .pos-receipt-summary { grid-template-columns: 1fr !important; }
+}
