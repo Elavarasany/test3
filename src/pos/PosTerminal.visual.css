@@ -8461,3 +8461,26 @@
 @media print {
   .pos-receipt-print { box-shadow: none !important; border: 0 !important; }
 }
+
+/* Invoice line-item coating details follow the reference: compact inline
+   accent chips inside the Item cell, never a separate coating table. */
+.pos-receipt-coating-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pos-receipt-coating-inline > span {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: #EBF2F9;
+  color: #404947;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.pos-receipt-coating-inline > span strong {
+  color: #1B1C19;
+  font-weight: 600;
+}
