@@ -902,18 +902,26 @@ function ReceiptView({ sale, onClose }) {
           <button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button>
         </div>
         <div className="pos-receipt-print" ref={receiptElementRef}>
-          <div className="pos-receipt-brand">
-            <strong>NMK OPTICALS</strong>
-            <span>POS SALES RECEIPT</span>
-          </div>
-          <div className="pos-receipt-meta">
-            <div><span>POS receipt reference</span><strong>{sale.invoiceNumber}</strong></div>
-            <div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
-            <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
+          <header className="pos-receipt-masthead">
+            <div className="pos-receipt-store-identity">
+              <div className="pos-receipt-logo-mark" aria-label="NMK Opticals logo">NMK</div>
+              <div className="pos-receipt-store-copy">
+                <strong>NMK OPTICALS</strong>
+                <span>Karthikeyan Vision Center</span>
+                <small>POS SALES RECEIPT</small>
+              </div>
+            </div>
+            <div className="pos-receipt-reference">
+              <div><span>POS receipt reference</span><strong>{sale.invoiceNumber || "—"}</strong></div>
+              <div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
+            </div>
+          </header>
+          <section className="pos-receipt-meta" aria-label="Receipt metadata">
             <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div>
-            {sale.customerId && <div><span>Customer ID</span><strong>{sale.customerId}</strong></div>}
-            {sale.customerPhone && <div><span>Phone</span><strong>{sale.customerPhone}</strong></div>}
-          </div>
+            <div><span>Customer ID</span><strong>{sale.customerId || "—"}</strong></div>
+            <div><span>Phone</span><strong>{sale.customerPhone || "—"}</strong></div>
+            <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
+          </section>
           <table className="pos-receipt-table">
             <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
             <tbody>{(sale.items || []).map((item, index) => {
