@@ -7967,11 +7967,18 @@
 
 .pos-receipt-logo-image {
   display: block;
+  box-sizing: border-box;
   width: 76px;
+  min-width: 76px;
+  max-width: 76px;
   height: 76px;
+  min-height: 76px;
+  max-height: 76px;
   flex: 0 0 76px;
+  aspect-ratio: 1 / 1;
   border-radius: 3px;
   object-fit: contain;
+  object-position: center;
 }
 
 
