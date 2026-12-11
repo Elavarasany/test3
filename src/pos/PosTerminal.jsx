@@ -3747,6 +3747,7 @@ export default function PosTerminal() {
   const [useWalletBalance, setUseWalletBalance] = useState(false);
   const [payments, setPayments] = useState([{ paymentMethod: "CASH", amount: "0.00", tenderedAmount: "0.00", transactionReference: "" }]);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutReconcileLoading, setCheckoutReconcileLoading] = useState(false);
   const [pendingPayload, setPendingPayload] = useState(() => readPendingCheckout());
   const [retryPending, setRetryPending] = useState(() => Boolean(readPendingCheckout()));
   const [history, setHistory] = useState([]);
@@ -5041,6 +5042,43 @@ export default function PosTerminal() {
     } finally { setCheckoutLoading(false); }
   };
 
+  const reconcilePendingCheckout = async () => {
+    const key = pendingPayload?.idempotencyKey;
+    if (!key || checkoutReconcileLoading) return;
+    setCheckoutReconcileLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest(
+        "/admin/pos/checkout/reconcile?idempotencyKey=" + encodeURIComponent(key)
+      );
+      const sale = result?.sale;
+      if (!sale?.id) throw new Error("The server response did not contain a completed sale.");
+      pendingKey.current = null;
+      sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
+      setPendingPayload(null);
+      setRetryPending(false);
+      setLastCompletedSale(sale);
+      setReceipt(sale);
+      setBillExpanded(true);
+      resetSale();
+      setNotice("The server confirmed this checkout was already completed. No second sale was created.");
+      try {
+        await Promise.all([loadCatalog(), loadCurrentShift()]);
+      } catch {
+        setError("The sale is confirmed. Refresh the terminal before starting another sale.");
+      }
+    } catch (err) {
+      if (err.status === 404) {
+        setNotice("No sale is recorded for this checkout key yet. Retry the exact same checkout; do not create a new sale.");
+      } else {
+        setError(err.message || "Checkout status could not be confirmed. Keep the saved checkout and retry reconciliation.");
+      }
+    } finally {
+      setCheckoutReconcileLoading(false);
+    }
+  };
+
   const checkExistingCustomerHistory = async (phoneValue = customerPhone) => {
     const digits = String(phoneValue || "").replace(/[^0-9]/g, "");
     const requestId = ++customerHistoryLookupRef.current;
@@ -5804,6 +5842,12 @@ export default function PosTerminal() {
                 <p className="pos-retry-note" role="status">
                   A previous checkout response is uncertain. The saved request contains {pendingPayload.items.length} item line(s) and {money(pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0))} in recorded payments. Retry this exact request; do not create a new sale.
                 </p>
+              )}
+              {retryPending && pendingPayload && (
+                <button type="button" className="pos-button secondary compact" onClick={reconcilePendingCheckout}
+                  disabled={checkoutLoading || checkoutReconcileLoading}>
+                  {checkoutReconcileLoading ? "Checking saved checkout…" : "Check whether sale was completed"}
+                </button>
               )}
               <button type="button" className="pos-complete-button" onClick={completeSale} disabled={
                 checkoutLoading ||
