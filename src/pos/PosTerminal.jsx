@@ -706,8 +706,8 @@ async function captureReceiptAsPng(element) {
   const height = Math.ceil(element.scrollHeight
     + (parseFloat(receiptStyle.borderTopWidth) || 0)
     + (parseFloat(receiptStyle.borderBottomWidth) || 0));
-  if (!width || !height || height > 12000) {
-    throw new Error("Invoice dimensions are invalid or too large to capture.");
+  if (!width || !height || height > 24000) {
+    throw new Error("Invoice dimensions are invalid or exceed the supported full-invoice capture height.");
   }
 
   // Render the live receipt DOM directly. Unlike the previous SVG foreignObject
@@ -715,7 +715,9 @@ async function captureReceiptAsPng(element) {
   // cross-origin images when they cannot be safely loaded.
   const canvas = await html2canvas(element, {
     backgroundColor: "#ffffff",
-    scale: 2,
+    // Final delivery is a fixed 1000×1600 PNG; capture at 1× to avoid
+    // excessive intermediate canvas memory for invoices with many line items.
+    scale: 1,
     width,
     height,
     // Keep the same viewport breakpoints as the visible POS preview so
@@ -747,13 +749,15 @@ async function captureReceiptAsPng(element) {
       }
       const clonedLogo = clonedReceipt?.querySelector(".pos-receipt-logo-image");
       if (clonedLogo) {
-        clonedLogo.style.setProperty("width", "76px", "important");
-        clonedLogo.style.setProperty("height", "76px", "important");
-        clonedLogo.style.setProperty("min-width", "76px", "important");
-        clonedLogo.style.setProperty("min-height", "76px", "important");
+        // Let the image's intrinsic dimensions determine its ratio. The 76px
+        // bounds constrain its box without forcing a square image into one.
+        clonedLogo.style.setProperty("width", "auto", "important");
+        clonedLogo.style.setProperty("height", "auto", "important");
+        clonedLogo.style.setProperty("min-width", "0", "important");
+        clonedLogo.style.setProperty("min-height", "0", "important");
         clonedLogo.style.setProperty("max-width", "76px", "important");
         clonedLogo.style.setProperty("max-height", "76px", "important");
-        clonedLogo.style.setProperty("flex", "0 0 76px", "important");
+        clonedLogo.style.setProperty("flex", "0 0 auto", "important");
         clonedLogo.style.setProperty("object-fit", "contain", "important");
         clonedLogo.style.setProperty("object-position", "center", "important");
       }
