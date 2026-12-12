@@ -8843,11 +8843,21 @@
   font-size: 11px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-bill-status > span strong {
-  padding: 3px 7px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 21px !important;
+  padding: 3px 9px !important;
+  border: 1px solid #17634e !important;
   border-radius: 20px !important;
-  background: #fff !important;
-  color: #17634e !important;
+  background: #17634e !important;
+  color: #ffffff !important;
   font-size: 10px !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-bill-status > small {
   color: #73827b !important;
