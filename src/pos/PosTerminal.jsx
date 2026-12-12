@@ -833,19 +833,19 @@ function ReceiptView({ sale, onClose }) {
     }
   };
   const [receiptCustomerProfile, setReceiptCustomerProfile] = useState(null);
-  const [receiptProfileLoaded, setReceiptProfileLoaded] = useState(false);
+  const [receiptProfileLoadedForSale, setReceiptProfileLoadedForSale] = useState(null);
   useEffect(() => {
     let active = true;
     setReceiptCustomerProfile(null);
-    setReceiptProfileLoaded(false);
+    setReceiptProfileLoadedForSale(null);
     if (!sale?.customerPhone) {
-      setReceiptProfileLoaded(true);
+      setReceiptProfileLoadedForSale(sale.id);
       return () => { active = false; };
     }
     apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(sale.customerPhone))
       .then((profile) => { if (active) setReceiptCustomerProfile(profile || null); })
       .catch(() => { if (active) setReceiptCustomerProfile(null); })
-      .finally(() => { if (active) setReceiptProfileLoaded(true); });
+      .finally(() => { if (active) setReceiptProfileLoadedForSale(sale.id); });
     return () => { active = false; };
   }, [sale?.id, sale?.customerPhone]);
 
@@ -854,11 +854,11 @@ function ReceiptView({ sale, onClose }) {
       uploadStartedForSaleRef.current = null;
       return;
     }
-    if (!receiptProfileLoaded || uploadStartedForSaleRef.current === sale.id) return;
+    if (receiptProfileLoadedForSale !== sale.id || uploadStartedForSaleRef.current === sale.id) return;
     // Wait for customer address/remarks so the WhatsApp image matches the printed invoice.
     uploadStartedForSaleRef.current = sale.id;
     uploadExactReceiptImage();
-  }, [sale?.id, receiptProfileLoaded]);
+  }, [sale?.id, receiptProfileLoadedForSale]);
   if (!sale) return null;
   const print = () => window.print();
   const closeReceipt = () => { if (!["CHECKING", "CAPTURING"].includes(whatsAppImageState)) onClose(); };
