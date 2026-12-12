@@ -3226,7 +3226,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
   );
 }
 
-function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onFilterChange, onNotice }) {
+function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onFilterChange, onNotice, pendingOrderCount, onNotificationRefresh }) {
   const [search, setSearch] = useState("");
   const [range, setRange] = useState(EMPTY_RANGE);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -3284,6 +3284,12 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
   // Refresh keeps the search and filters the admin has set
   const handleRefresh = async () => {
     await onReload();
+    await onNotificationRefresh?.();
+  };
+
+  const reloadOrdersAndNotifications = async () => {
+    await onReload();
+    await onNotificationRefresh?.();
   };
 
   return (
@@ -3291,7 +3297,14 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
       <PageHeading
         title="Orders Management"
         description="Review orders and manage deliveries. Select View details to see the full order."
-        action={<RefreshButton onClick={handleRefresh} loading={loading} />}
+        action={(
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span className="admin-nav-count-badge" aria-label={`${pendingOrderCount} pending orders`} title="Orders awaiting confirmation">
+              {pendingOrderCount > 99 ? "99+" : pendingOrderCount}
+            </span>
+            <RefreshButton onClick={handleRefresh} loading={loading} />
+          </div>
+        )}
       />
 
       <div className="admin-dashboard-actions">
@@ -3447,7 +3460,7 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
           order={selectedOrder}
           onClose={() => setSelectedId(null)}
           onNotice={onNotice}
-          onReload={onReload}
+          onReload={reloadOrdersAndNotifications}
         />
       )}
 
@@ -6091,6 +6104,8 @@ export default function AdminDashboard() {
             onLoadMore={() => loadOrders(orderFiltersRef.current, ordersPageInfo.number + 1, true)}
             onFilterChange={loadOrders}
             onNotice={setNotice}
+            pendingOrderCount={notificationCounts.orders}
+            onNotificationRefresh={refreshNotificationCounts}
           />
         );
       case "Appointments":
