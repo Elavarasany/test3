@@ -8742,8 +8742,7 @@
 }
 
 
-/* Current Bill — fresh fullscreen layout.
-   Two clear work areas: item review on the left, customer + payment on the right. */
+/* Current Bill — items + customer on the left; payment and split payment on the right. */
 .pos-app .pos-cart-panel.is-expanded {
   position: fixed !important;
   inset: 10px !important;
@@ -8753,7 +8752,7 @@
   grid-template-rows: 42px minmax(0, 1fr) auto auto auto auto !important;
   grid-template-areas:
     "heading heading"
-    "items customer"
+    "left right"
     "retry retry"
     "reconcile reconcile"
     "complete complete"
@@ -8809,14 +8808,17 @@
   gap: 8px !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
-  grid-area: items !important;
+  grid-area: left !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 8px !important;
   min-width: 0 !important;
   min-height: 0 !important;
   padding: 0 12px 0 0 !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-gutter: stable !important;
   border: 0 !important;
   border-right: 1px solid #e4eae6 !important;
 }
@@ -8852,9 +8854,9 @@
   font-size: 10px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-items {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  max-height: none !important;
+  flex: 0 1 42% !important;
+  min-height: 110px !important;
+  max-height: 42% !important;
   padding: 5px 9px !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
@@ -8883,7 +8885,7 @@
   margin-top: 5px !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
-  grid-area: customer !important;
+  grid-area: right !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 9px !important;
@@ -9131,11 +9133,11 @@
   .pos-app .pos-cart-panel.is-expanded {
     inset: 5px !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 40px minmax(220px, 1fr) minmax(300px, 1.2fr) auto auto auto auto auto !important;
+    grid-template-rows: 40px minmax(360px, auto) minmax(300px, auto) auto auto auto auto auto !important;
     grid-template-areas:
       "heading"
-      "items"
-      "customer"
+      "left"
+      "right"
       "retry"
       "reconcile"
       "complete"
@@ -9149,6 +9151,11 @@
   .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
     padding: 0 !important;
     border-right: 0 !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
+    min-height: 360px !important;
+    overflow: visible !important;
+    border-bottom: 1px solid #e4eae6 !important;
   }
   .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
     min-height: 300px !important;
