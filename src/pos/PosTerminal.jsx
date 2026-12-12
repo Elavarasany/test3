@@ -133,10 +133,10 @@ const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
 const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
-const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens");};
+const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens")||c.includes("power sunglasses");};
 
 function PosPowerDetailsModal({item,onClose,onSave}) {
- const contact=String(item.category||"").toLowerCase().includes("contact lens"),old=item.prescription||{};
+ const category=String(item.category||"").toLowerCase(),contact=category.includes("contact lens"),powerSunglasses=category.includes("power sunglasses"),old=item.prescription||{};
  const [powerType,setPowerType]=useState(item.prescriptionType||(contact?"Contact Lens":"Single Vision"));
  const [step,setStep]=useState(1);
  const [coatings,setCoatings]=useState(Array.isArray(item.coatings)?item.coatings:[]);
@@ -168,7 +168,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    if(!res.ok||!data?.publicId||!data?.signature)throw new Error(data?.message||"Prescription upload failed.");
    setAsset(data);setFileName(data.imageName||file.name);
   }catch(e){setError(e.message||"Unable to upload prescription.");}finally{setUploading(false);}};
- const saveFrameOnly=()=>{setError("");if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
+ const saveFrameOnly=()=>{setError("");if(powerSunglasses){setError("Power details are required for Power Sunglasses.");return;}if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
  const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
   for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(contactCylinder&&(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
@@ -191,7 +191,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER PRESCRIPTION</span><h2 id="pos-power-title">Power details</h2><p>{item.productName} · {item.variantName||item.sku}</p></div><button type="button" className="pos-icon-button" onClick={onClose} disabled={uploading} aria-label="Close power details"><X/></button></div>
    {!contact && <div className="pos-power-steps"><span className={step===1?"active":""}>1. Power type</span><span className={step===2?"active":""}>2. Coatings</span><span className={step===3?"active":""}>3. Prescription & confirm</span></div>}
    {!contact && step===1 && <div className="pos-power-step-panel">
-    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}><option>Frame Only</option><option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
+    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}>{!powerSunglasses&&<option>Frame Only</option>}<option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
     <p className="pos-power-help">Choose the lens / power category for this frame.</p>
    </div>}
    {!contact && step===2 && <div className="pos-power-step-panel">
@@ -5190,7 +5190,7 @@ export default function PosTerminal() {
       const missingPower = cart.find((item) => {
         const category = String(item.category || "").toLowerCase();
         if (category.includes("contact lens")) return item.prescription?.mode !== "contact";
-        if (category.includes("eyeglass")) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
+        if (category.includes("eyeglass") || category.includes("power sunglasses")) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
         return false;
       });
       if (missingPower) { setPowerItem(missingPower); setError("Add the required power details before completing checkout."); return; }
