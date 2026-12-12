@@ -4047,6 +4047,7 @@ export default function PosTerminal() {
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   });
   const [salesReport, setSalesReport] = useState(null);
+  const [activeReportTable, setActiveReportTable] = useState("salesPayments");
   const [costingReport, setCostingReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const salesReportRequestRef = useRef(0);
@@ -6391,28 +6392,51 @@ export default function PosTerminal() {
                     <article><span>Known inventory value</span><strong>{money(costingReport.knownInventoryValue)}</strong></article>
                     <article><span>Costed variants</span><strong>{costingReport.costedVariants}</strong></article>
                   </div>}
-                  <div className="pos-report-grid">
-                    <section><h3>Sales by payment method</h3>
-                      {Object.keys(salesReport.salesByPaymentMethod || {}).length ? Object.entries(salesReport.salesByPaymentMethod).map(([method, total]) => <div className="pos-report-row" key={method}><span>{method}</span><strong>{money(total)}</strong></div>) : <p>No sales tenders.</p>}
-                    </section>
-                    <section><h3>Refunds by payment method</h3>
-                      {Object.keys(salesReport.refundsByPaymentMethod || {}).length ? Object.entries(salesReport.refundsByPaymentMethod).map(([method, total]) => <div className="pos-report-row" key={method}><span>{method}</span><strong>{money(total)}</strong></div>) : <p>No refunds in this period.</p>}
-                    </section>
+                  <div className="pos-report-table-nav" role="tablist" aria-label="Report tables">
+                    {[
+                      ["salesPayments", "Sales by payment method"],
+                      ["refundPayments", "Refunds by payment method"],
+                      ["cashiers", "Cashier totals"],
+                      ["daily", "Daily totals"],
+                      ["products", "Top products"],
+                    ].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={activeReportTable === key} className={activeReportTable === key ? "active" : ""} onClick={() => setActiveReportTable(key)}>{label}</button>)}
                   </div>
-                  <section className="pos-report-table-section"><h3>Cashier totals</h3>
-                    <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Cashier</th><th>Transactions</th><th>Subtotal</th><th>Discounts</th><th>Net sales</th></tr></thead><tbody>
-                      {(salesReport.cashiers || []).map((row) => <tr key={row.cashierUsername}><td>{row.cashierUsername}</td><td>{row.transactionCount}</td><td>{money(row.subtotal)}</td><td>{money(row.discounts)}</td><td><strong>{money(row.netSales)}</strong></td></tr>)}
-                    </tbody></table></div>
-                  </section>
-                  <section className="pos-report-table-section"><h3>Daily totals</h3>
-                    <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Transactions</th><th>Sales</th><th>Returns</th><th>Refunds</th><th>Net after refunds</th></tr></thead><tbody>
-                      {(salesReport.daily || []).map((row) => <tr key={row.date}><td>{row.date}</td><td>{row.transactionCount}</td><td>{money(row.netSales)}</td><td>{row.returnCount}</td><td>{money(row.refunds)}</td><td><strong>{money(row.netAfterRefunds)}</strong></td></tr>)}
-                    </tbody></table></div>
-                  </section>
-                  <section className="pos-report-table-section"><h3>Top products</h3>
-                    <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Gross qty sold</th><th>Gross line total</th></tr></thead><tbody>
-                      {(salesReport.topProducts || []).map((row) => <tr key={row.productId}><td>{row.productName}</td><td>{row.quantitySold}</td><td><strong>{money(row.grossLineTotal)}</strong></td></tr>)}
-                    </tbody></table></div>
+                  <section className="pos-report-table-section pos-report-table-view" role="tabpanel">
+                    {activeReportTable === "salesPayments" && <>
+                      <h3>Sales by payment method</h3>
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Payment method</th><th>Total sales</th></tr></thead><tbody>
+                        {Object.entries(salesReport.salesByPaymentMethod || {}).map(([method, total]) => <tr key={method}><td>{method}</td><td><strong>{money(total)}</strong></td></tr>)}
+                        {!Object.keys(salesReport.salesByPaymentMethod || {}).length && <tr><td colSpan="2">No sales tenders.</td></tr>}
+                      </tbody></table></div>
+                    </>}
+                    {activeReportTable === "refundPayments" && <>
+                      <h3>Refunds by payment method</h3>
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Payment method</th><th>Total refunds</th></tr></thead><tbody>
+                        {Object.entries(salesReport.refundsByPaymentMethod || {}).map(([method, total]) => <tr key={method}><td>{method}</td><td><strong>{money(total)}</strong></td></tr>)}
+                        {!Object.keys(salesReport.refundsByPaymentMethod || {}).length && <tr><td colSpan="2">No refunds in this period.</td></tr>}
+                      </tbody></table></div>
+                    </>}
+                    {activeReportTable === "cashiers" && <>
+                      <h3>Cashier totals</h3>
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Cashier</th><th>Transactions</th><th>Subtotal</th><th>Discounts</th><th>Net sales</th></tr></thead><tbody>
+                        {(salesReport.cashiers || []).map((row) => <tr key={row.cashierUsername}><td>{row.cashierUsername}</td><td>{row.transactionCount}</td><td>{money(row.subtotal)}</td><td>{money(row.discounts)}</td><td><strong>{money(row.netSales)}</strong></td></tr>)}
+                        {!(salesReport.cashiers || []).length && <tr><td colSpan="5">No cashier totals for this period.</td></tr>}
+                      </tbody></table></div>
+                    </>}
+                    {activeReportTable === "daily" && <>
+                      <h3>Daily totals</h3>
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Transactions</th><th>Sales</th><th>Returns</th><th>Refunds</th><th>Net after refunds</th></tr></thead><tbody>
+                        {(salesReport.daily || []).map((row) => <tr key={row.date}><td>{row.date}</td><td>{row.transactionCount}</td><td>{money(row.netSales)}</td><td>{row.returnCount}</td><td>{money(row.refunds)}</td><td><strong>{money(row.netAfterRefunds)}</strong></td></tr>)}
+                        {!(salesReport.daily || []).length && <tr><td colSpan="6">No daily totals for this period.</td></tr>}
+                      </tbody></table></div>
+                    </>}
+                    {activeReportTable === "products" && <>
+                      <h3>Top products</h3>
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Gross qty sold</th><th>Gross line total</th></tr></thead><tbody>
+                        {(salesReport.topProducts || []).map((row) => <tr key={row.productId}><td>{row.productName}</td><td>{row.quantitySold}</td><td><strong>{money(row.grossLineTotal)}</strong></td></tr>)}
+                        {!(salesReport.topProducts || []).length && <tr><td colSpan="3">No products sold in this period.</td></tr>}
+                      </tbody></table></div>
+                    </>}
                   </section>
                 </>}
             
