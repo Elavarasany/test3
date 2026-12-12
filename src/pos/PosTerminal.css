@@ -2865,3 +2865,78 @@
     grid-template-columns: repeat(5, minmax(120px, 1fr)) 38px !important;
   }
 }
+
+
+
+/* Restore the centered, blurred Power Details modal instead of the full-screen white sheet. */
+.pos-power-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding: 24px !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+  background: rgba(3, 6, 19, .58) !important;
+  -webkit-backdrop-filter: blur(9px) !important;
+  backdrop-filter: blur(9px) !important;
+}
+.pos-power-modal-backdrop > .pos-power-modal {
+  display: block !important;
+  width: min(1800px, 96vw) !important;
+  min-width: 0 !important;
+  max-width: 1800px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 48px) !important;
+  margin: auto !important;
+  padding: 28px 34px !important;
+  border: 1px solid #e7ebf0 !important;
+  border-radius: 18px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  background: #fff !important;
+  box-shadow: 0 28px 90px rgba(3, 6, 19, .38) !important;
+}
+.pos-power-modal-backdrop > .pos-power-modal > .pos-modal-toolbar {
+  position: static !important;
+  padding: 0 0 16px !important;
+  margin: 0 0 12px !important;
+  border-bottom: 1px solid #e6eaf0 !important;
+  background: #fff !important;
+}
+.pos-power-modal-backdrop .pos-power-steps {
+  padding: 12px 0 !important;
+}
+.pos-power-modal-backdrop .pos-power-step-panel {
+  padding: 22px 0 !important;
+}
+.pos-power-modal-backdrop .pos-modal-actions {
+  padding: 16px 0 0 !important;
+  margin: 0 !important;
+  border-top: 1px solid #e6eaf0 !important;
+  background: #fff !important;
+}
+@media (max-width: 640px) {
+  .pos-power-modal-backdrop {
+    padding: 10px !important;
+  }
+  .pos-power-modal-backdrop > .pos-power-modal {
+    width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    padding: 18px !important;
+    border-radius: 14px !important;
+  }
+  .pos-power-modal-backdrop > .pos-power-modal > .pos-modal-toolbar {
+    padding-bottom: 12px !important;
+  }
+  .pos-power-modal-backdrop .pos-power-step-panel {
+    padding: 16px 0 !important;
+  }
+}
