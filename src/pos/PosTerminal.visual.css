@@ -9316,3 +9316,16 @@
   color: #697386 !important;
   font-size: 12px !important;
 }
+
+
+/* Sale invoice must sit above the fullscreen Current Bill overlay. */
+.pos-app .pos-modal-backdrop:has(> .pos-receipt-dialog) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 3200 !important;
+  isolation: isolate !important;
+}
+.pos-app .pos-modal-backdrop:has(> .pos-receipt-dialog) > .pos-receipt-dialog {
+  position: relative !important;
+  z-index: 1 !important;
+}
