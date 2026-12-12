@@ -3379,6 +3379,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 method: "PUT",
                 body: JSON.stringify({
                   ...productEditForm,
+                  gender: String(productEditForm.category || "").toLowerCase().includes("lens") ? null : productEditForm.gender,
                   name: String(productEditTarget.specifications?.brand || productEditTarget.specifications?.productType || productEditForm.category).trim(),
                   version: productEditTarget.version,
                   price: Number(productEditForm.price),
