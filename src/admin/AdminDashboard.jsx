@@ -5893,14 +5893,14 @@ export default function AdminDashboard() {
   }, [api, getJson]);
 
   useEffect(() => {
-    if (!token || isAdministrationWorkspace) return undefined;
+    if (!token) return undefined;
     refreshNotificationCounts();
     const interval = window.setInterval(refreshNotificationCounts, 15000);
     return () => window.clearInterval(interval);
   }, [token, isAdministrationWorkspace, refreshNotificationCounts]);
 
   useEffect(() => {
-    if (!token || isAdministrationWorkspace || pushPermission !== "granted"
+    if (!token || pushPermission !== "granted"
         || !("serviceWorker" in navigator) || !("PushManager" in window)) return undefined;
     let active = true;
     (async () => {
@@ -5926,7 +5926,7 @@ export default function AdminDashboard() {
   }, [token, isAdministrationWorkspace, pushPermission, api, getJson]);
 
   useEffect(() => {
-    if (!token || isAdministrationWorkspace) return;
+    if (!token) return;
     const type = activePage === "Orders" ? "ORDER"
       : activePage === "Appointments" ? "APPOINTMENT" : null;
     if (!type) return;
