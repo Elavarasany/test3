@@ -5734,6 +5734,71 @@ export default function AdminDashboard() {
 
   const api = useAdminApi(token, endSession);
   const { getJson } = api;
+  const [notificationCounts, setNotificationCounts] = useState({ orders: 0, appointments: 0 });
+
+  // Count orders awaiting action and appointments still in the Unchecked section.
+  // Appointment confirmation is represented by its WhatsApp outbox entry; the
+  // appointment lifecycle itself intentionally remains PENDING until the visit ends.
+  const refreshNotificationCounts = useCallback(async () => {
+    try {
+      const result = await getJson(
+        `${ENDPOINTS.orders}?page=0&size=1&status=PENDING`,
+        "Unable to refresh pending order count"
+      );
+      if (result && Number.isFinite(Number(result.totalElements))) {
+        setNotificationCounts((previous) => ({
+          ...previous,
+          orders: Math.max(0, Number(result.totalElements)),
+        }));
+      }
+    } catch {
+      // Keep the last known count when the network is temporarily unavailable.
+    }
+
+    try {
+      const allPendingAppointments = [];
+      let page = 0;
+      let last = false;
+      while (!last) {
+        const result = await getJson(
+          `${ENDPOINTS.appointments}?page=${page}&size=100`,
+          "Unable to refresh pending appointment count"
+        );
+        if (!Array.isArray(result?.content)) throw new Error("Unexpected appointments response");
+        allPendingAppointments.push(...result.content.filter((item) => item.status === "PENDING"));
+        last = Boolean(result.last);
+        page += 1;
+      }
+
+      const uncheckedResults = await Promise.all(
+        allPendingAppointments.map(async (appointment) => {
+          try {
+            const status = await getJson(
+              `${ENDPOINTS.appointments}/${appointment.id}/whatsapp`,
+              "Unable to check appointment confirmation"
+            );
+            const latest = status.notifications?.at(-1);
+            return !latest || latest.status === "NOT_QUEUED";
+          } catch {
+            return false;
+          }
+        })
+      );
+      setNotificationCounts((previous) => ({
+        ...previous,
+        appointments: uncheckedResults.filter(Boolean).length,
+      }));
+    } catch {
+      // Keep the last known count rather than showing a misleading zero.
+    }
+  }, [getJson]);
+
+  useEffect(() => {
+    if (!token || isAdministrationWorkspace) return undefined;
+    refreshNotificationCounts();
+    const interval = window.setInterval(refreshNotificationCounts, 60000);
+    return () => window.clearInterval(interval);
+  }, [token, isAdministrationWorkspace, refreshNotificationCounts]);
 
   const loadDashboardSummary = useCallback(async (range = EMPTY_RANGE, lowStockThreshold = DEFAULT_PREFS.lowStockThreshold) => {
     const requestId = ++dashboardSummaryRequestRef.current;
@@ -6100,7 +6165,17 @@ export default function AdminDashboard() {
                           onClick={() => navigateTo(item.name)}
                         >
                           <Icon size={19} aria-hidden="true" />
-                          <span>{item.label || item.name}</span>
+                          <span className="admin-nav-item-label">{item.label || item.name}</span>
+                          {item.name === "Orders" && notificationCounts.orders > 0 && (
+                            <span className="admin-nav-count-badge" aria-label={`${notificationCounts.orders} pending orders`}>
+                              {notificationCounts.orders > 99 ? "99+" : notificationCounts.orders}
+                            </span>
+                          )}
+                          {item.name === "Appointments" && notificationCounts.appointments > 0 && (
+                            <span className="admin-nav-count-badge" aria-label={`${notificationCounts.appointments} unchecked appointments`}>
+                              {notificationCounts.appointments > 99 ? "99+" : notificationCounts.appointments}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
