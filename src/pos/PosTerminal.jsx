@@ -832,18 +832,33 @@ function ReceiptView({ sale, onClose }) {
       setWhatsAppImageState("FAILED");
     }
   };
+  const [receiptCustomerProfile, setReceiptCustomerProfile] = useState(null);
+  const [receiptProfileLoaded, setReceiptProfileLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setReceiptCustomerProfile(null);
+    setReceiptProfileLoaded(false);
+    if (!sale?.customerPhone) {
+      setReceiptProfileLoaded(true);
+      return () => { active = false; };
+    }
+    apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(sale.customerPhone))
+      .then((profile) => { if (active) setReceiptCustomerProfile(profile || null); })
+      .catch(() => { if (active) setReceiptCustomerProfile(null); })
+      .finally(() => { if (active) setReceiptProfileLoaded(true); });
+    return () => { active = false; };
+  }, [sale?.id, sale?.customerPhone]);
+
   useEffect(() => {
     if (!sale?.id) {
-      // Reset after the receipt is closed so reopening the same sale (for
-      // example, after the customer opts in) captures and attaches it again.
       uploadStartedForSaleRef.current = null;
       return;
     }
-    if (uploadStartedForSaleRef.current === sale.id) return;
-    // React StrictMode replays effects in development. Submit one image per sale.
+    if (!receiptProfileLoaded || uploadStartedForSaleRef.current === sale.id) return;
+    // Wait for customer address/remarks so the WhatsApp image matches the printed invoice.
     uploadStartedForSaleRef.current = sale.id;
     uploadExactReceiptImage();
-  }, [sale?.id]);
+  }, [sale?.id, receiptProfileLoaded]);
   if (!sale) return null;
   const print = () => window.print();
   const closeReceipt = () => { if (!["CHECKING", "CAPTURING"].includes(whatsAppImageState)) onClose(); };
@@ -898,59 +913,122 @@ function ReceiptView({ sale, onClose }) {
     );
   };
   const receiptItems = sale.items || [];
-  const powerSections = receiptItems.map((item) => ({ item, content: renderInvoicePower(item) })).filter((entry) => entry.content);
+  const customerAddress = String(sale.customerAddress || receiptCustomerProfile?.address || "").trim();
+  const nextTestDue = sale.nextTestDue || receiptCustomerProfile?.nextTestDue || "Not recorded";
+  const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || "").trim();
   const dispensedDetails = receiptItems.flatMap((item) => {
     const details = item.lensDetails || {};
     const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
     const values = [];
-    if (details.type || details.lensType) values.push(["Lens Type", details.type || details.lensType]);
+    const lensType = details.type || details.lensType || item.lensType || item.prescriptionType;
+    if (lensType && lensType !== "Frame Only") values.push(["Lens Type", lensType]);
     if (details.material) values.push(["Lens Material", details.material]);
+    if (details.brand) values.push(["Lens Brand", details.brand]);
+    if (details.index) values.push(["Refractive Index", details.index]);
     if (coatings.length) values.push(["Coating", coatings.map((coating) => [coating.type, coating.brand, coating.material, coating.index].filter(Boolean).join(" · ")).join(", ")]);
     return values;
   });
+  const paidNow = (sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   return (
     <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeReceipt(); }}>
       <section className="pos-receipt-modal pos-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
         <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div><button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button></div>
         <div className="pos-receipt-print pos-receipt-document" ref={receiptElementRef}>
-          <header className="pos-invoice-masthead">
-            <div className="pos-invoice-brand"><img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals logo" /><div><strong>NMK OPTICALS</strong><span>Avalurpet, Tiruvannamalai</span><small>POS SALES RECEIPT</small></div></div>
-            <div className="pos-invoice-reference"><div><span>POS RECEIPT REFERENCE</span><strong>{sale.invoiceNumber || "—"}</strong></div><div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div></div>
-          </header>
-          <section className="pos-invoice-customer" aria-label="Customer details">
-            <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div><div><span>Customer ID</span><strong>{sale.customerId || "—"}</strong></div><div><span>Phone</span><strong>{sale.customerPhone || "—"}</strong></div><div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
-          </section>
-          {powerSections.length > 0 && <section className="pos-invoice-power-section" aria-label="Power details">{powerSections.map(({ item, content }, index) => <div className="pos-invoice-power-block" key={item.variantId || index}>{content}</div>)}</section>}
-          <section className="pos-invoice-items" aria-label="Itemized sales"><table className="pos-receipt-table">
-            <thead><tr><th>Item</th><th>Category</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
-            <tbody>{receiptItems.map((item, index) => {
-              const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
-              const coatingTotal = coatings.reduce((sum, coating) => sum + (Number(coating.price) || 0), 0);
-              const frameUnitPrice = Math.max(0, Number(item.unitPrice || 0) - coatingTotal);
-              const quantity = Number(item.quantity || 0);
-              return <Fragment key={`${item.variantId}-${index}`}>
-                <tr><td><strong>{item.productName}</strong><small>{item.sku || "—"}</small>{item.saleType === "LENS_ONLY" && <small className="pos-receipt-price-kind">LENS ONLY</small>}</td><td>{item.category || "—"}</td><td>{quantity}</td><td>{money(frameUnitPrice)}</td><td>{money(frameUnitPrice * quantity)}</td></tr>
-                {coatings.map((coating, coatingIndex) => <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}><td><strong>{coating.type || "Coating"}</strong><small>{[coating.brand && `Lens brand: ${coating.brand}`, coating.material && `Material: ${coating.material}`, coating.index && `Index: ${coating.index}`].filter(Boolean).join(" · ") || "—"}</small></td><td>Coating</td><td>{quantity}</td><td>{money(coating.price)}</td><td>{money(Number(coating.price || 0) * quantity)}</td></tr>)}
-              </Fragment>;
-            })}</tbody>
-          </table></section>
-          <section className="pos-invoice-payment-total" aria-label="Payment and totals">
-            <article className="pos-invoice-payment-card"><h3>Payment details</h3>
-              {(sale.payments || []).map((payment, index) => <div key={index}><span>{payment.paymentMethod}</span><span>{money(payment.amount)}</span></div>)}
-              {Number(sale.exchangeCreditApplied || 0) > 0 && <div><span>Exchange credit applied</span><span>{money(sale.exchangeCreditApplied)}</span></div>}
-              {Number(sale.exchangeActualRefund || 0) > 0 && <div><span>Refund issued on original sale</span><span>{money(sale.exchangeActualRefund)}</span></div>}
-              {sale.exchangeReference && <div><span>Exchange reference</span><span>EX-{sale.exchangeReference}</span></div>}
-              {(sale.payments || []).filter((p) => p.paymentMethod === "CASH" && Number(p.changeAmount) > 0).map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
-              <div className="pos-invoice-paid"><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
-            </article>
-            <div className="pos-invoice-totals"><div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div><div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
-              {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
-              {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
-              <div className="pos-invoice-grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>{Number(sale.balanceDue || 0) > 0 && <div className="pos-invoice-grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
-            </div>
-          </section>
-          {dispensedDetails.length > 0 && <section className="pos-invoice-bottom-details"><div><h3>DISPENSED DETAILS</h3><dl>{dispensedDetails.map(([label, value], index) => <div key={index}><dt>{label}:</dt><dd>{value}</dd></div>)}</dl></div><div><h3>CLINICAL ASSESSMENT</h3><dl><div><dt>Prescription:</dt><dd>Details recorded above</dd></div></dl></div></section>}
-          <footer className="pos-invoice-footer"><div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated receipt · No GST charged</span></div><ul><li>* This is a system-generated POS receipt.</li><li>* For clinical queries or adjustments, please visit our Avalurpet clinic.</li></ul></footer>
+          <div className="pos-invoice-main">
+            <header className="pos-invoice-masthead">
+              <img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals — Karthikeyan Vision Center" />
+              <div className="pos-invoice-store">
+                <h1>NMK OPTICALS</h1>
+                <p className="pos-invoice-store-name">Karthikeyan Vision Center</p>
+                <p>Chetpet Rd, Opp to Govt Boys School, Avalurpet, Villupuram Dt 604201, Tamil Nadu, India</p>
+                <p>Email: nmkoptical@gmail.com · Phone: 7305108539</p>
+                <strong>POS SALES RECEIPT</strong>
+              </div>
+              <div className="pos-invoice-reference">
+                <div><span>POS RECEIPT REFERENCE</span><strong>{sale.invoiceNumber || "—"}</strong></div>
+                <div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
+              </div>
+            </header>
+
+            <section className="pos-invoice-customer" aria-label="Customer details">
+              <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div>
+              <div><span>Customer ID</span><strong>{sale.customerId || "—"}</strong></div>
+              <div><span>Phone</span><strong>{sale.customerPhone || "—"}</strong></div>
+              <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
+              <div className="pos-invoice-customer-address"><span>Address</span><strong>{customerAddress || "Not recorded"}</strong></div>
+            </section>
+
+            {powerSections.length > 0 && <section className="pos-invoice-power-section" aria-label="Power details">
+              <div className="pos-invoice-section-heading"><h2>Power details</h2></div>
+              {powerSections.map(({ item, content }, index) => <div className="pos-invoice-power-block" key={item.id || item.variantId || index}>{content}</div>)}
+            </section>}
+
+            <section className="pos-invoice-items" aria-label="Itemized sales">
+              <table className="pos-receipt-table">
+                <thead><tr><th>ITEM</th><th>CATEGORY</th><th>QTY</th><th>RATE</th><th>TOTAL</th></tr></thead>
+                <tbody>{receiptItems.map((item, index) => {
+                  const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
+                  const coatingTotal = coatings.reduce((sum, coating) => sum + (Number(coating.price) || 0), 0);
+                  const frameUnitPrice = Math.max(0, Number(item.unitPrice || 0) - coatingTotal);
+                  const quantity = Number(item.quantity || 0);
+                  return <Fragment key={item.id || `${item.variantId}-${index}`}>
+                    <tr>
+                      <td><div className="pos-invoice-item-name"><strong>{item.productName}</strong><span>{item.sku || "—"}</span><em>{item.saleType === "LENS_ONLY" ? "LENS ONLY" : item.saleType === "FRAME_ONLY" ? "FRAME" : item.saleType === "CONTACT_LENS" ? "CONTACT LENS" : item.saleType === "FRAME_AND_LENS" ? "FRAME + LENS" : "ITEM"}</em></div></td>
+                      <td>{item.category || "—"}</td><td>{quantity}</td><td>{money(frameUnitPrice)}</td><td>{money(frameUnitPrice * quantity)}</td>
+                    </tr>
+                    {coatings.map((coating, coatingIndex) => <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}>
+                      <td><div className="pos-invoice-item-name"><strong>{coating.type || "Coating"}</strong><span>{[coating.brand && `Lens brand: ${coating.brand}`, coating.material && `Material: ${coating.material}`, coating.index && `Index: ${coating.index}`].filter(Boolean).join(" · ")}</span></div></td>
+                      <td>Coating</td><td>{quantity}</td><td>{money(coating.price)}</td><td>{money(Number(coating.price || 0) * quantity)}</td>
+                    </tr>)}
+                  </Fragment>;
+                })}</tbody>
+              </table>
+            </section>
+          </div>
+
+          <div className="pos-invoice-lower">
+            <section className="pos-invoice-payment-total" aria-label="Payment and totals">
+              <article className="pos-invoice-payment-card">
+                <h2>Payment details</h2>
+                {(sale.payments || []).map((payment, index) => <div className="pos-invoice-payment-row" key={index}><span>{payment.paymentMethod}</span><strong>{money(payment.amount)}</strong></div>)}
+                {Number(sale.exchangeCreditApplied || 0) > 0 && <div className="pos-invoice-payment-row"><span>Exchange credit applied</span><strong>{money(sale.exchangeCreditApplied)}</strong></div>}
+                {Number(sale.exchangeActualRefund || 0) > 0 && <div className="pos-invoice-payment-row"><span>Refund issued on original sale</span><strong>{money(sale.exchangeActualRefund)}</strong></div>}
+                {sale.exchangeReference && <div className="pos-invoice-payment-row"><span>Exchange reference</span><strong>EX-{sale.exchangeReference}</strong></div>}
+                {(sale.payments || []).filter((payment) => payment.paymentMethod === "CASH" && Number(payment.changeAmount) > 0).map((payment, index) => <div className="pos-invoice-payment-row" key={`change-${index}`}><span>Change</span><strong>{money(payment.changeAmount)}</strong></div>)}
+                <div className="pos-invoice-paid"><span>Paid now</span><strong>{money(paidNow)}</strong></div>
+              </article>
+              <div className="pos-invoice-totals">
+                <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
+                <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
+                {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
+                {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
+                <div className="pos-invoice-grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
+                {Number(sale.balanceDue || 0) > 0 && <div className="pos-invoice-balance"><span>Balance due</span><strong>{money(sale.balanceDue)}</strong></div>}
+              </div>
+            </section>
+
+            <section className="pos-invoice-bottom-details" aria-label="Dispensed details and clinical assessment">
+              <article>
+                <h2>DISPENSED DETAILS</h2>
+                {dispensedDetails.length ? <dl>{dispensedDetails.map(([label, value], index) => <div key={index}><dt>{label}:</dt><dd>{value}</dd></div>)}</dl> : <p>No dispensing details recorded for this sale.</p>}
+              </article>
+              <article>
+                <h2>CLINICAL ASSESSMENT</h2>
+                <dl>
+                  <div><dt>Next Test Due:</dt><dd>{nextTestDue}</dd></div>
+                  <div className="pos-invoice-remarks"><dt>Remarks:</dt><dd>{clinicalRemarks || "No clinical remarks recorded."}</dd></div>
+                </dl>
+              </article>
+            </section>
+
+            <footer className="pos-invoice-footer">
+              <div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated receipt · No GST charged</span></div>
+              <ul>
+                <li>* This is a system-generated digital ophthalmic prescription from Karthikeyan Vision Center.</li>
+                <li>* Valid for 12 months from the date of examination. For any clinical queries or adjustments, please visit our Avalurpet clinic.</li>
+              </ul>
+            </footer>
+          </div>
         </div>
         <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
           {whatsAppImageState === "CHECKING" && "Checking WhatsApp settings and customer consent…"}{whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}{whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}{whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice image skipped: WhatsApp is disabled or customer opt-in is not recorded."}{whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
