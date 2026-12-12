@@ -3754,7 +3754,7 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   });
   const save = async (event) => {
     event.preventDefault();
-    if (profile.age && (!/^\\d{1,3}$/.test(profile.age) || Number(profile.age) < 1 || Number(profile.age) > 120)) {
+    if (profile.age && (!/^\d{1,3}$/.test(profile.age) || Number(profile.age) < 1 || Number(profile.age) > 120)) {
       setError("Age must be a whole number between 1 and 120.");
       return;
     }
