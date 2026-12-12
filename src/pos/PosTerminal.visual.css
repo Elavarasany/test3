@@ -8746,19 +8746,19 @@
    Keep this block last: it is the single visual authority for expanded mode. */
 .pos-app .pos-cart-panel.is-expanded {
   position: fixed !important;
-  inset: 18px !important;
+  inset: 8px !important;
   z-index: 1600 !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr) !important;
+  grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr) !important;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto !important;
-  gap: 0 24px !important;
+  gap: 0 10px !important;
   width: auto !important;
   max-width: none !important;
   min-width: 0 !important;
   min-height: 0 !important;
   max-height: none !important;
   box-sizing: border-box !important;
-  padding: 18px 22px 14px !important;
+  padding: 12px 16px 10px !important;
   overflow: hidden !important;
   border: 1px solid #e5e0d7 !important;
   border-radius: 16px !important;
@@ -8771,9 +8771,9 @@
   grid-column: 1 / -1 !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-panel-heading {
-  min-height: 48px !important;
+  min-height: 40px !important;
   margin: 0 !important;
-  padding: 0 0 12px !important;
+  padding: 0 0 8px !important;
   border-bottom: 1px solid #e8e4dc !important;
   align-items: center !important;
 }
@@ -8798,16 +8798,16 @@
 .pos-app .pos-cart-panel.is-expanded .pos-bill-heading-actions {
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 7px !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-status {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 14px !important;
-  min-height: 48px !important;
+  min-height: 38px !important;
   margin: 0 !important;
-  padding: 8px 0 12px !important;
+  padding: 6px 0 8px !important;
   border-bottom: 1px solid #e8e4dc !important;
 }
 .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section {
@@ -8815,18 +8815,18 @@
   grid-row: 3 !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 12px !important;
+  gap: 8px !important;
   min-width: 0 !important;
   min-height: 0 !important;
-  padding: 14px 18px 10px 0 !important;
+  padding: 10px 12px 8px 0 !important;
   overflow: hidden !important;
   border-right: 1px solid #e8e4dc !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-items {
-  flex: 0 1 42% !important;
+  flex: 0 1 38% !important;
   min-height: 120px !important;
-  max-height: 42% !important;
-  padding: 4px 14px !important;
+  max-height: 38% !important;
+  padding: 2px 10px !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
@@ -8836,23 +8836,23 @@
   background: #fff !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-item {
-  padding: 12px 2px !important;
+  padding: 8px 2px !important;
   border-bottom: 1px solid #f0ede7 !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-item-main strong {
   color: #26332f !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-item-main :is(span, small) {
   font-size: 11px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-item-bottom {
-  margin-top: 8px !important;
+  margin-top: 5px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-cart-form {
   flex: 1 1 0 !important;
   min-height: 0 !important;
-  padding: 12px 8px 8px 0 !important;
+  padding: 8px 6px 6px 0 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
@@ -8863,7 +8863,7 @@
   grid-row: 3 !important;
   min-width: 0 !important;
   min-height: 0 !important;
-  padding: 14px 2px 10px 0 !important;
+  padding: 10px 0 6px 0 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
@@ -8871,7 +8871,7 @@
 }
 .pos-app .pos-cart-panel.is-expanded .pos-totals {
   gap: 10px !important;
-  padding: 14px 16px !important;
+  padding: 10px 12px !important;
   border: 1px solid #e8e4dc !important;
   border-radius: 12px !important;
   background: #fff !important;
@@ -8881,21 +8881,21 @@
 }
 .pos-app .pos-cart-panel.is-expanded .pos-grand-total {
   margin-top: 4px !important;
-  padding-top: 12px !important;
+  padding-top: 8px !important;
   border-top: 1px solid #e8e4dc !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-grand-total strong {
   color: #174b40 !important;
-  font-size: 26px !important;
+  font-size: 23px !important;
   font-weight: 800 !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-payment-section {
-  margin-top: 14px !important;
-  padding: 14px 0 6px !important;
+  margin-top: 8px !important;
+  padding: 8px 0 4px !important;
 }
 .pos-app .pos-cart-panel.is-expanded .pos-payment-row {
-  margin: 10px 0 !important;
-  padding: 12px !important;
+  margin: 6px 0 !important;
+  padding: 8px !important;
   border: 1px solid #e8e4dc !important;
   border-radius: 12px !important;
   background: #fff !important;
@@ -8920,7 +8920,7 @@
 .pos-app .pos-cart-panel.is-expanded > .pos-complete-button {
   grid-row: 6 !important;
   width: 100% !important;
-  min-height: 52px !important;
+  min-height: 44px !important;
   margin: 8px 0 0 !important;
   border-radius: 12px !important;
   font-size: 15px !important;
@@ -8937,9 +8937,9 @@
 @media (max-width: 900px) {
   .pos-app .pos-cart-panel.is-expanded {
     inset: 10px !important;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, .9fr) !important;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr) !important;
     gap: 0 14px !important;
-    padding: 14px !important;
+    padding: 12px !important;
   }
 }
 @media (max-width: 680px) {
