@@ -2496,10 +2496,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     event.preventDefault();
     onError("");
     if (stockCountActive) { onError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!productForm.category || !productForm.gender) { onError("Choose a category and gender."); return; }
-    const isContactLens = productForm.category === "Contact Lenses";
+    if (!productForm.category || (!String(productForm.category).toLowerCase().includes("lens") && !productForm.gender)) { onError("Choose a category and gender."); return; }
+    const isContactLens = String(productForm.category || "").trim().toLowerCase().includes("contact lens");
+    const isLensProduct = String(productForm.category || "").trim().toLowerCase().includes("lens");
     const isAccessory = productForm.category === "Accessories";
-    const needsSizeAndColor = !isContactLens && !isAccessory;
+    const needsSizeAndColor = !isLensProduct && !isAccessory;
     const power = String(productForm.specifications?.power || "").trim();
     if (isContactLens && !power) { onError("Enter the contact lens power."); return; }
     if (needsSizeAndColor && (!initialVariant.size || !initialVariant.color.trim())) { onError("Choose the first variant size and enter its colour."); return; }
@@ -2508,19 +2509,20 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { onError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
-    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
+    const body = { name: productName, category: productForm.category, gender: isLensProduct ? null : productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), imageUrl: productForm.imageUrl.trim() || null, stockQuantity: 0, specifications, active: productForm.active !== false };
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
       if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
       const slug = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "STANDARD";
-      const attributes = isContactLens ? { power } : {
+      const attributes = isContactLens ? { power } : isLensProduct ? {} : {
         ...(initialVariant.size ? { size: initialVariant.size } : {}),
         ...(initialVariant.color.trim() ? { color: initialVariant.color.trim() } : {}),
       };
       const variantName = isContactLens ? "Power " + power
+        : isLensProduct ? "Standard"
         : [initialVariant.size, initialVariant.color.trim()].filter(Boolean).join(" / ") || "Standard";
-      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
+      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : isLensProduct ? "UNIT" : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
       try {
         const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes }) });
         if (Number(initialVariant.stockQuantity) > 0) {
@@ -4393,10 +4395,11 @@ export default function PosTerminal() {
     event.preventDefault();
     setError("");
     if (locationStockCountLocked) { setError("Cancel or post the active stock count before changing the catalogue."); return; }
-    if (!productForm.category || !productForm.gender) { setError("Choose a category and gender."); return; }
-    const isContactLens = productForm.category === "Contact Lenses";
+    const isLensProduct = String(productForm.category || "").trim().toLowerCase().includes("lens");
+    if (!productForm.category || (!isLensProduct && !productForm.gender)) { setError("Choose a category and gender."); return; }
+    const isContactLens = String(productForm.category || "").trim().toLowerCase().includes("contact lens");
     const isAccessory = productForm.category === "Accessories";
-    const needsSizeAndColor = !isContactLens && !isAccessory;
+    const needsSizeAndColor = !isLensProduct && !isAccessory;
     const power = String(productForm.specifications?.power || "").trim();
     if (isContactLens && !power) { setError("Enter the contact lens power."); return; }
     if (needsSizeAndColor && (!initialVariant.size || !initialVariant.color.trim())) { setError("Choose the first variant size and enter its colour."); return; }
@@ -4421,19 +4424,20 @@ export default function PosTerminal() {
     if (!Number.isFinite(Number(productForm.price)) || Number(productForm.price) < 0) { setError("Enter a valid selling price."); return; }
     const specifications = Object.fromEntries(Object.entries(productForm.specifications || {}).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && value.length === 0)));
     const productName = String(specifications.brand || specifications.productType || productForm.category).trim();
-    const body = { name: productName, category: productForm.category, gender: productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), stockQuantity: 0, specifications, active: productForm.active !== false };
+    const body = { name: productName, category: productForm.category, gender: isLensProduct ? null : productForm.gender, description: productForm.description.trim() || null, price: Number(productForm.price), stockQuantity: 0, specifications, active: productForm.active !== false };
     setProductSaving(true);
     try {
       const created = await apiRequest("/admin/products", { method: "POST", body: JSON.stringify(body) });
       if (!created?.id) throw new Error("Product was created, but the server did not return its ID. Check the product before retrying to avoid duplicates.");
       const slug = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "STANDARD";
-      const attributes = isContactLens ? { power } : {
+      const attributes = isContactLens ? { power } : isLensProduct ? {} : {
         ...(initialVariant.size ? { size: initialVariant.size } : {}),
         ...(initialVariant.color.trim() ? { color: initialVariant.color.trim() } : {}),
       };
       const variantName = isContactLens ? "Power " + power
+        : isLensProduct ? "Standard"
         : [initialVariant.size, initialVariant.color.trim()].filter(Boolean).join(" / ") || "Standard";
-      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
+      const sku = ("NMK-" + created.id + "-" + (isContactLens ? "POWER-" + slug(power) : isLensProduct ? "UNIT" : slug(initialVariant.size) + "-" + slug(initialVariant.color)) + "-" + Date.now()).slice(0, 100);
       try {
         const createdVariant = await apiRequest("/admin/products/" + created.id + "/variants", { method: "POST", body: JSON.stringify({ sku, variantName, attributes }) });
         if (Number(initialVariant.stockQuantity) > 0) {
@@ -6632,7 +6636,7 @@ export default function PosTerminal() {
           <section className="pos-procurement-modal pos-product-editor-modal" role="dialog" aria-modal="true" aria-labelledby="pos-add-product-title">
             <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-add-product-title">Add Product</h2></div>
               <button type="button" className="pos-icon-button" onClick={() => setProductModalOpen(false)} disabled={productSaving} aria-label="Close add product"><X /></button></div>
-            <p>Use the same product details and first size/colour variant model as the Admin product form.</p>
+            <p>Lens products are stocked without gender, size or colour variants. Other categories retain their normal variant requirements.</p>
             <form onSubmit={createCatalogProduct} className="pos-inventory-form">
               <p className="pos-report-note">{locationsLoading
                 ? "Loading your POS location…"
@@ -6640,14 +6644,14 @@ export default function PosTerminal() {
                   ? <>Opening stock will be recorded at <strong>{locations.find((location) => String(location.id) === String(locationId)).name}</strong>. This is your currently selected POS location.</>
                   : "No active POS location is available. You can create the product with zero opening stock, but stock cannot be received until a location is active.")}</p>
               <div className="pos-inventory-fields">
-                <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>
+                {!String(productForm.category || "").toLowerCase().includes("lens") && <label>Gender / audience<select value={productForm.gender} onChange={(event) => setProductForm((current) => ({ ...current, gender: event.target.value }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select gender</option>{POS_PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}</select></label>}
                 <label>Category<select value={productForm.category} onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value, specifications: {} }))} required disabled={productSaving || locationStockCountLocked}><option value="">Select category</option>{POS_PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               </div>
               <div className="pos-inventory-fields">
                 {(POS_PRODUCT_SPECIFICATIONS[productForm.category] || []).map((field) => <label key={field.key}>{field.label}<input list={`pos-spec-${field.key}`} value={productForm.specifications[field.key] || ""} onChange={(event) => updateCatalogProductSpec(field.key, event.target.value)} disabled={productSaving || locationStockCountLocked} required={productForm.category === "Contact Lenses" && field.key === "power"} placeholder={field.key === "power" ? "e.g. -2.50 or R -2.50 / L -3.00" : `Enter ${field.label.toLowerCase()}`} /><datalist id={`pos-spec-${field.key}`}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
               </div>
               <div className="pos-inventory-fields">
-                {productForm.category !== "Contact Lenses" && <>
+                {!String(productForm.category || "").toLowerCase().includes("lens") && <>
                   <label>First variant size<select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked}><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
                   <label>First variant colour<input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required={productForm.category !== "Accessories"} disabled={productSaving || locationStockCountLocked} /></label>
                 </>}
@@ -6662,7 +6666,7 @@ export default function PosTerminal() {
               {Number(initialVariant.stockQuantity) > 0 && <label>Staff password to authorize opening stock<input type="password" autoComplete="current-password" value={catalogReceiptPassword} onChange={(event) => setCatalogReceiptPassword(event.target.value)} disabled={productSaving || locationStockCountLocked} required /></label>}
               <div className="pos-modal-actions">
                 <button type="button" className="pos-button secondary" onClick={() => setProductModalOpen(false)} disabled={productSaving}>Cancel</button>
-                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || locationsLoading || !productForm.category || !productForm.gender || (productForm.category === "Contact Lenses" ? !String(productForm.specifications.power || "").trim() : productForm.category !== "Accessories" && (!initialVariant.size || !initialVariant.color.trim())) || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
+                <button type="submit" className="pos-button primary" disabled={productSaving || locationStockCountLocked || locationsLoading || !productForm.category || (!String(productForm.category).toLowerCase().includes("lens") && !productForm.gender) || (String(productForm.category).toLowerCase().includes("contact lens") && !String(productForm.specifications.power || "").trim()) || (!String(productForm.category).toLowerCase().includes("lens") && productForm.category !== "Accessories" && (!initialVariant.size || !initialVariant.color.trim())) || productForm.price === ""}>{productSaving ? "Creating product…" : <><Plus size={16} /> Create product</>}</button>
               </div>
             </form>
           </section>
