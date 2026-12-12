@@ -2748,36 +2748,34 @@
   border-top: 1px solid #e6eaf0;
   background: #fff;
 }
-/* Five coating fields stay on one grid row; narrow screens scroll horizontally. */
-.pos-power-modal-backdrop .pos-coating-row {
+/* Keep all five coating fields visible in one row without horizontal scrolling. */
+.pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) {
   display: grid !important;
-  grid-template-columns:
-    minmax(145px, 1fr)
-    minmax(145px, 1fr)
-    minmax(190px, 1.3fr)
-    minmax(145px, 1fr)
-    minmax(125px, .85fr)
-    38px !important;
-  grid-auto-flow: row;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 34px !important;
   align-items: end;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  padding: 14px;
+  overflow: visible;
+  padding: 12px;
 }
-.pos-power-modal-backdrop .pos-coating-row > label {
+.pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > label {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
 }
-.pos-power-modal-backdrop .pos-coating-row > label input {
+.pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > label input {
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
-.pos-power-modal-backdrop .pos-coating-row > button {
+.pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > button {
   align-self: end;
+  min-width: 0;
+  width: 34px;
 }
 .pos-power-modal-backdrop .pos-power-eye-card {
   padding: 22px;
@@ -2800,13 +2798,21 @@
     padding-bottom: 12px;
   }
   .pos-power-modal-backdrop .pos-power-step-panel { padding: 16px 0; }
-  .pos-power-modal-backdrop .pos-coating-row {
-    grid-template-columns:
-      minmax(145px, 1fr)
-      minmax(145px, 1fr)
-      minmax(190px, 1.3fr)
-      minmax(145px, 1fr)
-      minmax(125px, .85fr)
-      38px !important;
+  .pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 30px !important;
+    gap: 4px;
+    padding: 8px 4px;
+  }
+  .pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > label {
+    font-size: 9px;
+  }
+  .pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > label input {
+    height: 34px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+  .pos-power-modal-backdrop .pos-coating-row:not(.pos-lens-details-fields) > button {
+    width: 30px;
+    height: 34px;
   }
 }
