@@ -2358,8 +2358,8 @@
   background: rgba(3, 6, 19, .62) !important;
 }
 .pos-power-modal-backdrop > .pos-power-modal {
-  width: min(1120px, calc(100vw - 48px)) !important;
-  max-width: 1120px !important;
+  width: min(1800px, calc(96vw)) !important;
+  max-width: 1800px !important;
   height: auto !important;
   max-height: calc(100dvh - 48px) !important;
   min-height: 0 !important;
