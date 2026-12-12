@@ -9243,3 +9243,52 @@
   font-weight: 400 !important;
   line-height: 15px !important;
 }
+
+
+/* POS reports: show one report table at a time with horizontal tab navigation. */
+.pos-app .pos-page .pos-report-table-nav {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 18px 0 0 !important;
+  padding: 0 0 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  scrollbar-width: thin !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.pos-app .pos-page .pos-report-table-nav button {
+  flex: 0 0 auto !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border: 1px solid #e2e6eb !important;
+  border-radius: 6px !important;
+  background: #f8f9fb !important;
+  color: #596273 !important;
+  font: inherit !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background .15s ease, border-color .15s ease, color .15s ease !important;
+}
+.pos-app .pos-page .pos-report-table-nav button:hover {
+  border-color: #b8c5bd !important;
+  background: #f0f4f1 !important;
+  color: #29483a !important;
+}
+.pos-app .pos-page .pos-report-table-nav button.active,
+.pos-app .pos-page .pos-report-table-nav button[aria-selected="true"] {
+  border-color: #315f4b !important;
+  background: #315f4b !important;
+  color: #fff !important;
+}
+.pos-app .pos-page .pos-report-table-view {
+  min-height: 180px !important;
+  margin-top: 12px !important;
+}
+.pos-app .pos-page .pos-report-table-view h3 {
+  margin: 0 0 10px !important;
+}
