@@ -158,7 +158,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const addition=powerType==="Progressive"||powerType==="Bifocal";
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
- const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right")next.left={...row};return next;});
+ const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right"&&field!=="boxes")next.left={...next.left,[field]:value};return next;});
  const upload=async(event)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;
   if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Only JPG, PNG, WEBP or PDF files are allowed.");return;}
   if(file.size>5*1024*1024){setError("The prescription file must be smaller than 5 MB.");return;}
@@ -208,7 +208,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    </div>}
    {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
     <div className="pos-power-options">
-      <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label>
+      <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.left,sph:cur.right.sph,cyl:cur.right.cyl,axis:cur.right.axis}}));}}/> Same power for both eyes</label>
       <label><input type="checkbox" checked={contactCylinder} onChange={ev=>setContactCylinder(ev.target.checked)}/> Include CYL and Axis</label>
      </div>
     <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
