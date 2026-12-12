@@ -35,7 +35,7 @@ const decodeVapidPublicKey = (base64Url) => {
 // subscription active there and expose a combined unread indicator.
 function PosNotificationBridge() {
   const location = useLocation();
-  const isAdminWorkspace = ["/admin/pos", "/admin/select-store", "/admin/administration", "/admin/dashboard"].includes(location.pathname);
+  const isAdminWorkspace = location.pathname.startsWith("/admin/") && location.pathname !== "/admin";
   const navigate = (path) => window.dispatchEvent(new CustomEvent("nmk-notification-navigate", { detail: path }));
   const token = sessionStorage.getItem("adminToken");
   const role = sessionStorage.getItem("adminRole");
@@ -46,7 +46,6 @@ function PosNotificationBridge() {
   );
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
-  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     if (!isAdminWorkspace || !token || role !== "ADMIN") return undefined;
@@ -148,7 +147,7 @@ function PosNotificationBridge() {
   };
 
   const total = unread.orders + unread.appointments;
-  if (!isAdminWorkspace || !token || role !== "ADMIN" || !visible || total === 0) return null;
+  if (!isAdminWorkspace || !token || role !== "ADMIN") return null;
   const itemStyle = {
     display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between",
     gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #eee7dc",
@@ -198,23 +197,19 @@ function PosNotificationBridge() {
           </div>
         </section>
       )}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-        <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
-          aria-label={`Notifications, ${total} unread`}
-          style={{
-            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
-            minHeight: 48, padding: "0 17px 0 15px", border: "1px solid #e7ddcf",
-            borderRadius: 14, background: "#fbf8f1", color: "#19324f",
-            boxShadow: "0 8px 28px rgba(15,35,60,.15)", fontSize: 13,
-            fontWeight: 750, cursor: "pointer", transition: "box-shadow .18s ease, transform .18s ease"
-          }}>
-          <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 9, background: "#eee7da", fontSize: 15 }} aria-hidden="true">🔔</span>
-          <span>Notifications</span>
-          <span style={{ minWidth: 23, height: 23, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 8, background: total ? "#b42318" : "#e9eef4", color: total ? "#fff" : "#52647a", fontSize: 11, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>
-        </button>
-        <button type="button" onClick={() => { setVisible(false); setOpen(false); }} aria-label="Temporarily hide notification bar" title="Hide until refresh"
-          style={{ display: "grid", placeItems: "center", width: 30, height: 30, border: "1px solid #e7ddcf", borderRadius: 10, background: "#fbf8f1", color: "#64748b", boxShadow: "0 5px 16px rgba(15,35,60,.12)", fontSize: 17, lineHeight: 1, cursor: "pointer" }}>×</button>
-      </div>
+      <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
+        aria-label={`Open notifications, ${total} unread`} title="Notifications"
+        style={{
+          position: "relative", display: "grid", placeItems: "center",
+          width: 44, height: 44, border: "1px solid #e7ddcf",
+          borderRadius: 14, background: "#fbf8f1", color: "#19324f",
+          boxShadow: "0 6px 20px rgba(15,35,60,.14)", cursor: "pointer",
+          transition: "box-shadow .18s ease, transform .18s ease"
+        }}>
+        <span aria-hidden="true" style={{ fontSize: 19, lineHeight: 1 }}>♧</span>
+        <span aria-hidden="true" style={{ position: "absolute", top: 9, right: 10, width: 7, height: 7, borderRadius: "50%", background: "#b68a52", border: "1px solid #fbf8f1" }} />
+        {total > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 19, height: 19, display: "grid", placeItems: "center", padding: "0 5px", borderRadius: 10, background: "#b42318", color: "#fff", border: "2px solid #fffdf9", fontSize: 10, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>}
+      </button>
     </div>
   );
 }
