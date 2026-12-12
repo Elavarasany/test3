@@ -9329,3 +9329,15 @@
   position: relative !important;
   z-index: 1 !important;
 }
+
+/* Emphasize the outstanding balance in Sales History. */
+.pos-history-totals > .pos-history-pending {
+  border-color: #f2b8b5;
+  background: #fff1f0;
+}
+.pos-history-totals > .pos-history-pending span {
+  color: #9f2824;
+}
+.pos-history-totals > .pos-history-pending strong {
+  color: #c62828;
+}
