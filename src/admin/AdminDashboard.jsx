@@ -3238,7 +3238,9 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
   const [selectedId, setSelectedId] = useState(null);
 
   const bulk = useBulkClear({ api, onNotice, onReload });
-  const visibleOrders = orders;
+  const visibleOrders = statusFilter === "ALL"
+    ? orders
+    : orders.filter((order) => (order.orderStatus || "PENDING").toUpperCase() === statusFilter);
 
   useEffect(() => {
     const timer = setTimeout(() => {
