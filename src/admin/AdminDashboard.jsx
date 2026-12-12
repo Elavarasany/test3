@@ -369,7 +369,8 @@ const PRODUCT_SPECIFICATION_CSV_KEYS = [
 // Multiple values in one cell (lens features, for example) are separated by this
 const CSV_LIST_SEPARATOR = "; ";
 
-const PRODUCT_CSV_REQUIRED = ["category", "gender", "price"];
+const PRODUCT_CSV_REQUIRED = ["category", "price"];
+const isLensInventoryCategory = (category) => ["optical lenses", "contact lenses"].includes(String(category || "").trim().toLowerCase());
 
 const EMPTY_PRODUCT = {
   gender: "",
@@ -514,8 +515,11 @@ const getImageFileError = (file) => {
 };
 
 const validateProduct = (form) => {
-  if (!form.gender.trim() || !form.category.trim()) {
-    return "Gender and category are required.";
+  if (!form.category.trim()) {
+    return "Category is required.";
+  }
+  if (!isLensInventoryCategory(form.category) && !form.gender.trim()) {
+    return "Gender is required for this product category.";
   }
   if (form.price === "" || !Number.isFinite(Number(form.price)) || Number(form.price) < 0) {
     return "Enter a valid product price.";
@@ -565,7 +569,7 @@ const buildProductPayload = (data) => {
           !(Array.isArray(value) && value.length === 0)
       )
   );
-  const gender = data.gender || data.specifications?.gender || "";
+  const gender = isLensInventoryCategory(data.category) ? "" : (data.gender || data.specifications?.gender || "");
 
   return {
     // The API still stores a name, so it is filled from the brand (not typed by the admin)
@@ -1869,7 +1873,8 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
     }
 
     const isEdit = modal?.mode === "edit";
-    if (!isEdit && (!initialVariant.size || !initialVariant.color.trim())) {
+    const requiresVariantDimensions = !isLensInventoryCategory(form.category);
+    if (!isEdit && requiresVariantDimensions && (!initialVariant.size || !initialVariant.color.trim())) {
       setFormError("Enter the first variant size and colour before creating the product.");
       return;
     }
@@ -1894,11 +1899,13 @@ matchesTerm(productNameFilter.trim().toLowerCase(), getProductTitle(p)) &&
         const savedProduct = await api.postJson(ENDPOINTS.products, buildProductPayload(form), null, "Unable to create product");
         if (!savedProduct) return;
         if (!savedProduct.id) throw new Error("Product was created, but the server did not return its ID. Reopen the product and create its first variant.");
-        const variantName = `${initialVariant.size} / ${initialVariant.color.trim()}`;
+        const variantName = requiresVariantDimensions ? `${initialVariant.size} / ${initialVariant.color.trim()}` : "Standard";
         const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-        const sku = `NMK-${savedProduct.id}-${slug(initialVariant.size)}-${slug(initialVariant.color)}-${Date.now()}`.slice(0, 100);
+        const sku = requiresVariantDimensions
+          ? `NMK-${savedProduct.id}-${slug(initialVariant.size)}-${slug(initialVariant.color)}-${Date.now()}`.slice(0, 100)
+          : `NMK-${savedProduct.id}-UNIT-${Date.now()}`.slice(0, 100);
         try {
-          const createdVariant = await api.postJson(`${API_BASE_URL}/admin/products/${savedProduct.id}/variants`, { sku, variantName, attributes: { size: initialVariant.size, color: initialVariant.color.trim() } }, null, "Unable to create the first variant");
+          const createdVariant = await api.postJson(`${API_BASE_URL}/admin/products/${savedProduct.id}/variants`, { sku, variantName, attributes: requiresVariantDimensions ? { size: initialVariant.size, color: initialVariant.color.trim() } : {} }, null, "Unable to create the first variant");
           if (!createdVariant) return;
           if (Number(initialVariant.stockQuantity) > 0) {
             try {
@@ -2011,7 +2018,7 @@ const handleProductCsvImport = async (e) => {
         const product = {
           version: existingProduct?.version ?? null,
           name: pick("name", existingProduct?.name),
-          gender: pick("gender", existingProduct?.gender),
+          gender: isLensInventoryCategory(category) ? "" : pick("gender", existingProduct?.gender),
           category,
           description: pick("description", existingProduct?.description),
           price: pick("price", existingProduct?.price),
@@ -2315,12 +2322,12 @@ const handleProductCsvImport = async (e) => {
               </div>
             ) : (
               <div className="admin-form-grid">
-                <FormGroup id="product-gender" label="Gender" required>
+                {!isLensInventoryCategory(form.category) && <FormGroup id="product-gender" label="Gender" required>
                   <select id="product-gender" name="gender" value={form.gender} onChange={handleChange} required>
                     <option value="">Select gender</option>
                     {PRODUCT_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
                   </select>
-                </FormGroup>
+                </FormGroup>}
 
                 <FormGroup id="product-category" label="Category" required>
                   <select id="product-category" name="category" value={form.category} onChange={handleChange} required>
@@ -2335,15 +2342,17 @@ const handleProductCsvImport = async (e) => {
                 ))}
 
                 <section className="admin-form-group admin-form-full" aria-labelledby="initial-variant-title">
-                  <strong id="initial-variant-title">First variant (required)</strong>
-                  <small style={{ display: "block", color: "#64748b", margin: "4px 0 12px" }}>Every new product needs one size and colour variant before it can be stocked or sold.</small>
+                  <strong id="initial-variant-title">{isLensInventoryCategory(form.category) ? "Inventory unit" : "First variant (required)"}</strong>
+                  <small style={{ display: "block", color: "#64748b", margin: "4px 0 12px" }}>{isLensInventoryCategory(form.category) ? "Lenses are stocked as a single product unit; size and colour variants do not apply." : "Every new product needs one size and colour variant before it can be stocked or sold."}</small>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
-                    <FormGroup id="initial-variant-size" label="Size" required>
-                      <select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={saving}><option value="">Select size</option>{VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}</select>
-                    </FormGroup>
-                    <FormGroup id="initial-variant-color" label="Colour" required>
-                      <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
-                    </FormGroup>
+                    {!isLensInventoryCategory(form.category) && <>
+                      <FormGroup id="initial-variant-size" label="Size" required>
+                        <select value={initialVariant.size} onChange={(event) => setInitialVariant((current) => ({ ...current, size: event.target.value }))} required disabled={saving}><option value="">Select size</option>{VARIANT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}</select>
+                      </FormGroup>
+                      <FormGroup id="initial-variant-color" label="Colour" required>
+                        <input value={initialVariant.color} onChange={(event) => setInitialVariant((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required disabled={saving} />
+                      </FormGroup>
+                    </>}
                     <FormGroup id="initial-variant-stock" label="Opening stock" required>
                       <input type="number" min="0" step="1" value={initialVariant.stockQuantity} placeholder="0" onChange={(event) => setInitialVariant((current) => ({ ...current, stockQuantity: event.target.value }))} disabled={saving} />
                     </FormGroup>
