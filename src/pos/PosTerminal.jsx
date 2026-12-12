@@ -4048,6 +4048,7 @@ export default function PosTerminal() {
   });
   const [salesReport, setSalesReport] = useState(null);
   const [activeReportTable, setActiveReportTable] = useState("salesPayments");
+  const [topProductsSort, setTopProductsSort] = useState({ key: "quantitySold", direction: "desc" });
   const [costingReport, setCostingReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const salesReportRequestRef = useRef(0);
@@ -6432,8 +6433,25 @@ export default function PosTerminal() {
                     </>}
                     {activeReportTable === "products" && <>
                       <h3>Top products</h3>
-                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Gross qty sold</th><th>Gross line total</th></tr></thead><tbody>
-                        {(salesReport.topProducts || []).map((row) => <tr key={row.productId}><td>{row.productName}</td><td>{row.quantitySold}</td><td><strong>{money(row.grossLineTotal)}</strong></td></tr>)}
+                      <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>
+                        {[
+                          ["productName", "Product", "text"],
+                          ["quantitySold", "Gross qty sold", "number"],
+                          ["grossLineTotal", "Gross line total", "number"],
+                        ].map(([key, label, type]) => <th key={key} aria-sort={topProductsSort.key === key ? (topProductsSort.direction === "asc" ? "ascending" : "descending") : "none"}>
+                          <button type="button" className="pos-report-sort-button" onClick={() => setTopProductsSort((current) => ({ key, direction: current.key === key && current.direction === "desc" ? "asc" : "desc" }))}>
+                            {label}<span aria-hidden="true">{topProductsSort.key === key ? (topProductsSort.direction === "asc" ? " ↑" : " ↓") : " ↕"}</span>
+                          </button>
+                        </th>)}
+                      </tr></thead><tbody>
+                        {[...(salesReport.topProducts || [])].sort((a, b) => {
+                          const left = a[topProductsSort.key];
+                          const right = b[topProductsSort.key];
+                          const comparison = topProductsSort.key === "productName"
+                            ? String(left || "").localeCompare(String(right || ""), undefined, { sensitivity: "base" })
+                            : Number(left || 0) - Number(right || 0);
+                          return topProductsSort.direction === "asc" ? comparison : -comparison;
+                        }).map((row) => <tr key={row.productId}><td>{row.productName}</td><td>{row.quantitySold}</td><td><strong>{money(row.grossLineTotal)}</strong></td></tr>)}
                         {!(salesReport.topProducts || []).length && <tr><td colSpan="3">No products sold in this period.</td></tr>}
                       </tbody></table></div>
                     </>}
