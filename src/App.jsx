@@ -1,5 +1,6 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BrowserRouter,
   Routes,
@@ -46,6 +47,26 @@ function PosNotificationBridge() {
   );
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
+  const [headerTarget, setHeaderTarget] = useState(null);
+
+  useEffect(() => {
+    if (!isAdminWorkspace || !token || role !== "ADMIN") { setHeaderTarget(null); return undefined; }
+    let active = true;
+    const selectors = location.pathname === "/admin/pos"
+      ? [".pos-topbar-right"]
+      : location.pathname === "/admin/select-store"
+        ? [".admin-store-selection-user"]
+        : [".admin-topbar"];
+    const attach = () => {
+      if (!active) return;
+      const target = selectors.map((selector) => document.querySelector(selector)).find(Boolean) || null;
+      setHeaderTarget(target);
+    };
+    attach();
+    const observer = new MutationObserver(attach);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { active = false; observer.disconnect(); };
+  }, [isAdminWorkspace, location.pathname, token, role]);
 
   useEffect(() => {
     if (!isAdminWorkspace || !token || role !== "ADMIN") return undefined;
@@ -170,7 +191,9 @@ function PosNotificationBridge() {
     fontSize: 18, lineHeight: 1, cursor: "pointer"
   };
   return (
-    <div style={{ position: "fixed", right: 24, bottom: 24, zIndex: 10500, fontFamily: '"DM Sans", system-ui, sans-serif' }}>
+    <>
+      {headerTarget && createPortal(<button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Open notifications, ${total} unread`} title="Notifications" style={{ position: "relative", display: "grid", placeItems: "center", flex: "0 0 auto", width: 40, height: 40, marginLeft: 10, border: "1px solid #e7ddcf", borderRadius: 12, background: "#fbf8f1", color: "#19324f", cursor: "pointer", boxShadow: "0 3px 10px rgba(15,35,60,.08)" }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>🔔</span>{total > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 19, height: 19, display: "grid", placeItems: "center", padding: "0 5px", borderRadius: 10, background: "#b42318", color: "#fff", border: "2px solid #fffdf9", fontSize: 10, fontWeight: 800 }}>{total > 99 ? "99+" : total}</span>}</button>, headerTarget)}
+      {open && <div style={{ position: "fixed", top: 76, right: 22, zIndex: 10500, fontFamily: '"DM Sans", system-ui, sans-serif' }}>
       {open && (
         <section aria-label="Admin notifications" style={panelStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 17px", background: "linear-gradient(135deg, #10243d 0%, #1b3b5d 100%)", color: "#fff" }}>
@@ -197,20 +220,9 @@ function PosNotificationBridge() {
           </div>
         </section>
       )}
-      <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
-        aria-label={`Open notifications, ${total} unread`} title="Notifications"
-        style={{
-          position: "relative", display: "grid", placeItems: "center",
-          width: 44, height: 44, border: "1px solid #e7ddcf",
-          borderRadius: 14, background: "#fbf8f1", color: "#19324f",
-          boxShadow: "0 6px 20px rgba(15,35,60,.14)", cursor: "pointer",
-          transition: "box-shadow .18s ease, transform .18s ease"
-        }}>
-        <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>🔔</span>
-        <span aria-hidden="true" style={{ position: "absolute", top: 9, right: 10, width: 7, height: 7, borderRadius: "50%", background: "#b68a52", border: "1px solid #fbf8f1" }} />
-        {total > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 19, height: 19, display: "grid", placeItems: "center", padding: "0 5px", borderRadius: 10, background: "#b42318", color: "#fff", border: "2px solid #fffdf9", fontSize: 10, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>}
-      </button>
-    </div>
+
+      </div>}
+    </>
   );
 }
 
