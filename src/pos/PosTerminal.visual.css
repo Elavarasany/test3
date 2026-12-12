@@ -9330,13 +9330,13 @@
   z-index: 1 !important;
 }
 
-/* Emphasize the outstanding balance in Sales History. */
+/* Highlight only the outstanding balance figure; keep the card neutral. */
 .pos-history-totals > .pos-history-pending {
-  border-color: #f2b8b5;
-  background: #fff1f0;
+  border-color: #dce5df;
+  background: #f7faf8;
 }
 .pos-history-totals > .pos-history-pending span {
-  color: #9f2824;
+  color: #52645a;
 }
 .pos-history-totals > .pos-history-pending strong {
   color: #c62828;
