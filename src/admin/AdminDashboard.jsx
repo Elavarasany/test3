@@ -3340,9 +3340,6 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
         description="Review orders and manage deliveries. Select View details to see the full order."
         action={(
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span className="admin-nav-count-badge" aria-label={`${pendingOrderCount} pending orders`} title="Orders awaiting confirmation">
-              {pendingOrderCount > 99 ? "99+" : pendingOrderCount}
-            </span>
             <RefreshButton onClick={handleRefresh} loading={loading} />
           </div>
         )}
