@@ -5117,106 +5117,70 @@ function CategoryImagesEditor({ api, images, loading, onReload, onNotice }) {
    SETTINGS
 ========================= */
 
-function SettingsPage({ prefs, onSavePrefs, onNotice }) {
-  const confirm = useConfirm();
-  // Edits stay in a draft until "Save changes" is clicked
-  const [draft, setDraft] = useState(prefs);
-  const [formError, setFormError] = useState("");
-
-  useEffect(() => {
-    setDraft(prefs);
-  }, [prefs]);
-
-  const dirty = JSON.stringify(draft) !== JSON.stringify(prefs);
-  const updateDraft = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
-
-  const saveSettings = () => {
-    const problem = validatePrefs(draft);
-    if (problem) {
-      setFormError(problem);
-      return;
-    }
-
-    setFormError("");
-    onSavePrefs(sanitizePrefs(draft));
-    onNotice("Settings saved.");
-  };
-
-  const discardChanges = () => {
-    setDraft(prefs);
-    setFormError("");
-  };
+function SettingsPage({ onNavigate, isAdmin }) {
+  const sections = [
+    {
+      title: "Product catalogue",
+      description: "Manage products and their existing website visibility setting. Visibility is controlled per product.",
+      action: "Manage products",
+      page: "Products",
+    },
+    {
+      title: "Storefront marketing",
+      description: "Manage the existing website banners and offer bars. These already have their own database records.",
+      action: "Manage marketing",
+      page: "Marketing",
+    },
+    ...(isAdmin ? [{
+      title: "Inventory locations",
+      description: "View and register inventory locations using the existing location records. These are operational locations, not a separate customer-facing store profile.",
+      action: "Manage locations",
+      page: "Location Management",
+    }] : []),
+  ];
 
   return (
     <section className="admin-content">
       <PageHeading
         title="Settings"
-        description="Configure admin display preferences."
-        action={
-          <div className="admin-dashboard-actions">
-            <button type="button" className="admin-secondary-button" onClick={discardChanges} disabled={!dirty}>
-              Discard
-            </button>
-            <button type="button" className="admin-primary-button" onClick={saveSettings} disabled={!dirty}>
-              Save changes
-            </button>
-          </div>
-        }
+        description="Manage configuration through the existing database-backed sections. No duplicate settings or unsupported controls are added here."
       />
 
-      <ErrorMessage>{formError}</ErrorMessage>
-
-      <div className="admin-table-card settings-preference-card">
-        <div className="admin-table-heading">
-          <div>
-            <h3>Inventory</h3>
-            <p>Control how low stock and product lists behave.</p>
-          </div>
-        </div>
-
-        <div className="admin-form-grid settings-grid">
-          <FormGroup id="set-threshold" label="Low stock alert (units)">
-            <input
-              id="set-threshold"
-              type="number"
-              min="1"
-              max="500"
-              step="1"
-              value={draft.lowStockThreshold}
-              onChange={(e) => updateDraft("lowStockThreshold", e.target.value)}
-            />
-          </FormGroup>
-
-        </div>
+      <div className="admin-settings-grid">
+        {sections.map((section) => (
+          <article className="admin-table-card admin-settings-card" key={section.page}>
+            <div className="admin-table-heading">
+              <div>
+                <h3>{section.title}</h3>
+                <p>{section.description}</p>
+              </div>
+            </div>
+            <div className="admin-settings-card-action">
+              <button
+                type="button"
+                className="admin-secondary-button"
+                onClick={() => onNavigate(section.page)}
+              >
+                {section.action}
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
 
-      <div className="admin-table-card settings-preference-card settings-safety-card">
+      <div className="admin-table-card admin-settings-note">
         <div className="admin-table-heading">
           <div>
-            <h3>Dashboard and safety</h3>
-            <p>Choose how much information the dashboard displays.</p>
+            <h3>Not available as saved settings</h3>
+            <p>
+              Delivery charges, business hours, contact details, email preferences,
+              merchant notification toggles, and a global out-of-stock display switch
+              do not have confirmed matching settings fields in the current database.
+              They are intentionally not shown as editable controls.
+            </p>
           </div>
         </div>
-
-        <div className="admin-form-grid settings-grid">
-          <FormGroup id="set-rows" label="Rows in Product Overview">
-            <select
-              id="set-rows"
-              value={draft.dashboardRows}
-              onChange={(e) => updateDraft("dashboardRows", Number(e.target.value))}
-            >
-              {DASHBOARD_ROW_OPTIONS.map((n) => (
-                <option key={n} value={n}>
-                  {n} rows
-                </option>
-              ))}
-            </select>
-          </FormGroup>
-
-        </div>
       </div>
-
-
     </section>
   );
 }
@@ -6166,15 +6130,8 @@ export default function AdminDashboard() {
       case "Settings":
         return (
           <SettingsPage
-            prefs={prefs}
-            onSavePrefs={savePrefs}
-            onResetPrefs={resetPrefs}
-            products={products}
-            orders={orders}
-            appointments={appointments}
-            username={username}
-            onLogout={logout}
-            onNotice={setNotice}
+            onNavigate={navigateTo}
+            isAdmin={isAdmin}
           />
         );
       default:
