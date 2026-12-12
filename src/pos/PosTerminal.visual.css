@@ -8629,3 +8629,161 @@
   .pos-receipt-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .pos-receipt-summary { grid-template-columns: 1fr !important; }
 }
+
+
+/* Current Bill zoom: compact two-column workspace with independent item and
+   checkout scrolling. The bill shell stays fixed so long carts never overlap
+   customer/payment controls or extend beyond the viewport. */
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded {
+  position: fixed !important;
+  inset: 14px !important;
+  z-index: 1200 !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(330px, .85fr) !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto !important;
+  align-items: stretch !important;
+  gap: 0 22px !important;
+  padding: 14px 18px 16px !important;
+  border: 1px solid #dfe4ea !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, .22) !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-panel-heading,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-status {
+  grid-column: 1 / -1 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-panel-heading {
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 0 9px !important;
+  border-bottom: 1px solid #edf0f3 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-panel-heading h2 {
+  margin: 0 !important;
+  font-size: 16px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-bill-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-status {
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 7px 0 !important;
+  border-bottom: 1px solid #edf0f3 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-left-section {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 8px 14px 4px 0 !important;
+  border-right: 1px solid #edf0f3 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-items {
+  flex: 0 1 38% !important;
+  min-height: 112px !important;
+  max-height: 38% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid #edf0f3 !important;
+  border-radius: 7px !important;
+  padding: 0 10px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-item {
+  padding: 8px 0 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-item-main strong {
+  font-size: 11px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-item-main :is(span,small) {
+  font-size: 9px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-item-bottom {
+  margin-top: 5px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-cart-form {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 10px 5px 8px 0 !important;
+  scrollbar-gutter: stable;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-right-section {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 8px 2px 8px 0 !important;
+  scrollbar-gutter: stable;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-totals {
+  gap: 6px !important;
+  padding: 7px 0 10px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-grand-total strong {
+  font-size: 22px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-payment-section {
+  padding: 10px 0 5px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-payment-row {
+  padding: 8px !important;
+  margin-bottom: 7px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded .pos-complete-button {
+  min-height: 42px !important;
+  margin-top: 8px !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-retry-note,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-button,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-complete-button,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-shift-gate-note,
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-secure-note {
+  grid-column: 1 / -1 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-retry-note {
+  margin: 5px 0 !important;
+}
+.pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-complete-button {
+  width: 100% !important;
+}
+@media (max-width: 760px) {
+  .pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded {
+    inset: 6px !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr) auto auto auto !important;
+    gap: 0 !important;
+    padding: 10px !important;
+  }
+  .pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-left-section {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    padding: 6px 0 !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #edf0f3 !important;
+  }
+  .pos-app:has(.pos-shift-panel) .pos-cart-panel.is-expanded > .pos-bill-right-section {
+    grid-column: 1 !important;
+    grid-row: 4 !important;
+    padding: 6px 0 !important;
+  }
+}
