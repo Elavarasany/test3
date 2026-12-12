@@ -3292,6 +3292,30 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
     return () => clearTimeout(timer);
   }, [search, activeSection, statusFilter, range.start, range.end, onFilterChange]);
 
+  const [orderStats, setOrderStats] = useState({ unchecked: 0, pending: 0, finished: 0, total: 0 });
+  const [orderStatsLoading, setOrderStatsLoading] = useState(true);
+
+  const loadOrderStats = useCallback(async () => {
+    setOrderStatsLoading(true);
+    try {
+      const statuses = ["PENDING", "CONFIRMED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+      const results = await Promise.all(statuses.map((status) => api.getJson(
+        ENDPOINTS.orders + "?page=0&size=1&status=" + status,
+        "Unable to load order count"
+      )));
+      const counts = Object.fromEntries(statuses.map((status, index) => [status, Math.max(0, Number(results[index]?.totalElements || 0))]));
+      const unchecked = counts.PENDING;
+      const pending = counts.CONFIRMED + counts.SHIPPED + counts.OUT_FOR_DELIVERY;
+      const finished = counts.DELIVERED + counts.CANCELLED;
+      setOrderStats({ unchecked, pending, finished, total: unchecked + pending + finished });
+    } catch {
+      // Preserve the last server-confirmed figures during temporary network failures.
+    } finally {
+      setOrderStatsLoading(false);
+    }
+  }, [api]);
+
+  useEffect(() => { loadOrderStats(); }, [loadOrderStats]);
   const selectedOrder = orders.find((o) => o.id === selectedId) ?? null;
 
   // Close the dialog if its order disappears, for example after clearing orders
@@ -3324,13 +3348,11 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
 
   // Refresh keeps the search and filters the admin has set
   const handleRefresh = async () => {
-    await onReload();
-    await onNotificationRefresh?.();
+    await Promise.all([onReload(), loadOrderStats(), onNotificationRefresh?.()]);
   };
 
   const reloadOrdersAndNotifications = async () => {
-    await onReload();
-    await onNotificationRefresh?.();
+    await Promise.all([onReload(), loadOrderStats(), onNotificationRefresh?.()]);
   };
 
   return (
@@ -3345,6 +3367,12 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
         )}
       />
 
+      <div className="admin-stats-grid" aria-label="Order summary">
+        <StatCard label="Unchecked" value={orderStatsLoading ? "—" : orderStats.unchecked} hint="Awaiting admin review" icon={ShoppingCart} tone="gold" />
+        <StatCard label="Pending" value={orderStatsLoading ? "—" : orderStats.pending} hint="Confirmed and in process" icon={Clock} tone="blue" />
+        <StatCard label="Finished" value={orderStatsLoading ? "—" : orderStats.finished} hint="Delivered or cancelled" icon={CheckCircle2} tone="green" />
+        <StatCard label="Total Orders" value={orderStatsLoading ? "—" : orderStats.total} hint="All online store orders" icon={Package} tone="gold" />
+      </div>
       <div className="marketing-tabs" role="tablist" aria-label="Online store order sections">
         <button
           type="button"
