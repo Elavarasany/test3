@@ -147,6 +147,7 @@ const PRODUCT_CATEGORIES = [
   "Sunglasses",
   "Power Sunglasses",
   "Computer Glasses",
+  "Optical Lenses",
   "Contact Lenses",
   "Accessories",
 ];
@@ -311,6 +312,13 @@ const PRODUCT_SPECIFICATIONS = {
     },
   ],
 
+  "Optical Lenses": [
+    { key: "brand", label: "Lens Brand", type: "text" },
+    { key: "lensType", label: "Lens Type", type: "select-custom", options: ["Single Vision", "Progressive", "Bifocal", "Office", "Reading"] },
+    { key: "material", label: "Lens Material", type: "text" },
+    { key: "index", label: "Refractive Index", type: "select-custom", options: ["1.50", "1.56", "1.60", "1.67", "1.74"] },
+  ],
+
   "Contact Lenses": [
     {
       key: "brand",
@@ -370,7 +378,7 @@ const PRODUCT_SPECIFICATION_CSV_KEYS = [
 const CSV_LIST_SEPARATOR = "; ";
 
 const PRODUCT_CSV_REQUIRED = ["category", "price"];
-const isLensInventoryCategory = (category) => ["optical lenses", "contact lenses"].includes(String(category || "").trim().toLowerCase());
+const isLensInventoryCategory = (category) => String(category || "").trim().toLowerCase().includes("lens");
 
 const EMPTY_PRODUCT = {
   gender: "",
