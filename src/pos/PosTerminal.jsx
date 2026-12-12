@@ -897,115 +897,65 @@ function ReceiptView({ sale, onClose }) {
       </div>
     );
   };
+  const receiptItems = sale.items || [];
+  const powerSections = receiptItems.map((item) => ({ item, content: renderInvoicePower(item) })).filter((entry) => entry.content);
+  const dispensedDetails = receiptItems.flatMap((item) => {
+    const details = item.lensDetails || {};
+    const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
+    const values = [];
+    if (details.type || details.lensType) values.push(["Lens Type", details.type || details.lensType]);
+    if (details.material) values.push(["Lens Material", details.material]);
+    if (coatings.length) values.push(["Coating", coatings.map((coating) => [coating.type, coating.brand, coating.material, coating.index].filter(Boolean).join(" · ")).join(", ")]);
+    return values;
+  });
   return (
-    <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) closeReceipt();
-    }}>
-      <section className="pos-receipt-modal" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
-        <div className="pos-modal-toolbar">
-          <div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div>
-          <button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button>
-        </div>
-        <div className="pos-receipt-print" ref={receiptElementRef}>
-          <header className="pos-receipt-masthead">
-            <div className="pos-receipt-store-identity">
-              <img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals logo" />
-              <div className="pos-receipt-store-copy">
-                <strong>NMK OPTICALS</strong>
-                <span>Avalurpet, Tiruvannamalai</span>
-                <small>POS SALES RECEIPT</small>
-              </div>
-            </div>
-            <div className="pos-receipt-reference">
-              <div><span>POS receipt reference</span><strong>{sale.invoiceNumber || "—"}</strong></div>
-              <div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
-            </div>
+    <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeReceipt(); }}>
+      <section className="pos-receipt-modal pos-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
+        <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div><button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button></div>
+        <div className="pos-receipt-print pos-receipt-document" ref={receiptElementRef}>
+          <header className="pos-invoice-masthead">
+            <div className="pos-invoice-brand"><img className="pos-receipt-logo-image" src="/nmk-invoice-logo.png" alt="NMK Opticals logo" /><div><strong>NMK OPTICALS</strong><span>Avalurpet, Tiruvannamalai</span><small>POS SALES RECEIPT</small></div></div>
+            <div className="pos-invoice-reference"><div><span>POS RECEIPT REFERENCE</span><strong>{sale.invoiceNumber || "—"}</strong></div><div><span>Date</span><strong>{sale.createdAt ? new Date(sale.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div></div>
           </header>
-          <section className="pos-receipt-meta" aria-label="Receipt metadata">
-            <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div>
-            <div><span>Customer ID</span><strong>{sale.customerId || "—"}</strong></div>
-            <div><span>Phone</span><strong>{sale.customerPhone || "—"}</strong></div>
-            <div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
+          <section className="pos-invoice-customer" aria-label="Customer details">
+            <div><span>Customer</span><strong>{sale.customerName || "Walk-in customer"}</strong></div><div><span>Customer ID</span><strong>{sale.customerId || "—"}</strong></div><div><span>Phone</span><strong>{sale.customerPhone || "—"}</strong></div><div><span>Cashier</span><strong>{sale.cashierUsername || "—"}</strong></div>
           </section>
-          <table className="pos-receipt-table">
+          {powerSections.length > 0 && <section className="pos-invoice-power-section" aria-label="Power details">{powerSections.map(({ item, content }, index) => <div className="pos-invoice-power-block" key={item.variantId || index}>{content}</div>)}</section>}
+          <section className="pos-invoice-items" aria-label="Itemized sales"><table className="pos-receipt-table">
             <thead><tr><th>Item</th><th>Category</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
-            <tbody>{(sale.items || []).map((item, index) => {
-              const powerDetails = renderInvoicePower(item);
+            <tbody>{receiptItems.map((item, index) => {
               const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
               const coatingTotal = coatings.reduce((sum, coating) => sum + (Number(coating.price) || 0), 0);
               const frameUnitPrice = Math.max(0, Number(item.unitPrice || 0) - coatingTotal);
               const quantity = Number(item.quantity || 0);
-              return (
-                <Fragment key={`${item.variantId}-${index}`}>
-                  <tr>
-                    <td>
-                      <strong>{item.productName}</strong>
-                      <small>{item.sku || "—"}</small>
-                      {coatings.length > 0 && <small className="pos-receipt-price-kind">{item.saleType === "LENS_ONLY" ? "Lens product" : "Frame"}</small>}
-                      {item.saleType === "LENS_ONLY" && <small className="pos-receipt-price-kind">LENS ONLY</small>}
-                    </td>
-                    <td>{item.category || "—"}</td>
-                    <td>{quantity}</td>
-                    <td>{money(frameUnitPrice)}</td>
-                    <td>{money(frameUnitPrice * quantity)}</td>
-                  </tr>
-                  {coatings.map((coating, coatingIndex) => (
-                    <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}>
-                      <td>
-                        <strong>{coating.type || "Coating"}</strong>
-                        <small>Lens brand: {coating.brand || "—"}{coating.material ? ` · Material: ${coating.material}` : ""}{coating.index ? ` · Index: ${coating.index}` : ""}</small>
-                      </td>
-                      <td>Coating</td>
-                      <td>{quantity}</td>
-                      <td>{money(coating.price)}</td>
-                      <td>{money(Number(coating.price || 0) * quantity)}</td>
-                    </tr>
-                  ))}
-                  {powerDetails && (
-                    <tr className="pos-receipt-power-row">
-                      <td colSpan={5}>{powerDetails}</td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
+              return <Fragment key={`${item.variantId}-${index}`}>
+                <tr><td><strong>{item.productName}</strong><small>{item.sku || "—"}</small>{item.saleType === "LENS_ONLY" && <small className="pos-receipt-price-kind">LENS ONLY</small>}</td><td>{item.category || "—"}</td><td>{quantity}</td><td>{money(frameUnitPrice)}</td><td>{money(frameUnitPrice * quantity)}</td></tr>
+                {coatings.map((coating, coatingIndex) => <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}><td><strong>{coating.type || "Coating"}</strong><small>{[coating.brand && `Lens brand: ${coating.brand}`, coating.material && `Material: ${coating.material}`, coating.index && `Index: ${coating.index}`].filter(Boolean).join(" · ") || "—"}</small></td><td>Coating</td><td>{quantity}</td><td>{money(coating.price)}</td><td>{money(Number(coating.price || 0) * quantity)}</td></tr>)}
+              </Fragment>;
             })}</tbody>
-          </table>
-          <section className="pos-receipt-summary" aria-label="Payment and totals">
-            <div className="pos-receipt-payments">
-              <strong>Payment details</strong>
-              {(sale.payments || []).map((payment, index) => (
-                <div key={index}><span>{payment.paymentMethod}</span><span>{money(payment.amount)}</span></div>
-              ))}
+          </table></section>
+          <section className="pos-invoice-payment-total" aria-label="Payment and totals">
+            <article className="pos-invoice-payment-card"><h3>Payment details</h3>
+              {(sale.payments || []).map((payment, index) => <div key={index}><span>{payment.paymentMethod}</span><span>{money(payment.amount)}</span></div>)}
               {Number(sale.exchangeCreditApplied || 0) > 0 && <div><span>Exchange credit applied</span><span>{money(sale.exchangeCreditApplied)}</span></div>}
               {Number(sale.exchangeActualRefund || 0) > 0 && <div><span>Refund issued on original sale</span><span>{money(sale.exchangeActualRefund)}</span></div>}
               {sale.exchangeReference && <div><span>Exchange reference</span><span>EX-{sale.exchangeReference}</span></div>}
-              {(sale.payments || []).filter((p) => p.paymentMethod === "CASH" && Number(p.changeAmount) > 0)
-                .map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
-              <div className="pos-receipt-paid-row"><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
-            </div>
-            <div className="pos-receipt-totals">
-              <div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div>
-              <div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
+              {(sale.payments || []).filter((p) => p.paymentMethod === "CASH" && Number(p.changeAmount) > 0).map((p, index) => <div key={`change-${index}`}><span>Change</span><span>{money(p.changeAmount)}</span></div>)}
+              <div className="pos-invoice-paid"><span>Paid now</span><strong>{money((sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong></div>
+            </article>
+            <div className="pos-invoice-totals"><div><span>Subtotal</span><strong>{money(sale.subtotal)}</strong></div><div><span>Discount</span><strong>− {money(sale.discountAmount)}</strong></div>
               {Number(sale.walletAmountRedeemed || 0) > 0 && <div><span>Wallet redeemed</span><strong>− {money(sale.walletAmountRedeemed)}</strong></div>}
               {Number(sale.walletAmountEarned || 0) > 0 && <div><span>Wallet credited</span><strong>+ {money(sale.walletAmountEarned)}</strong></div>}
-              <div className="grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>
-              {Number(sale.balanceDue || 0) > 0 && <div className="grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
+              <div className="pos-invoice-grand"><span>Grand total</span><strong>{money(sale.grandTotal)}</strong></div>{Number(sale.balanceDue || 0) > 0 && <div className="pos-invoice-grand"><span>Balance pending</span><strong>{money(sale.balanceDue)}</strong></div>}
             </div>
           </section>
-          <p className="pos-receipt-thanks">Thank you for shopping with NMK Opticals.</p>
-          <p className="pos-receipt-footnote">POS-generated receipt · No GST charged</p>
+          {dispensedDetails.length > 0 && <section className="pos-invoice-bottom-details"><div><h3>DISPENSED DETAILS</h3><dl>{dispensedDetails.map(([label, value], index) => <div key={index}><dt>{label}:</dt><dd>{value}</dd></div>)}</dl></div><div><h3>CLINICAL ASSESSMENT</h3><dl><div><dt>Prescription:</dt><dd>Details recorded above</dd></div></dl></div></section>}
+          <footer className="pos-invoice-footer"><div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated receipt · No GST charged</span></div><ul><li>* This is a system-generated POS receipt.</li><li>* For clinical queries or adjustments, please visit our Avalurpet clinic.</li></ul></footer>
         </div>
         <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
-          {whatsAppImageState === "CHECKING" && "Checking WhatsApp settings and customer consent…"}
-          {whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}
-          {whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}
-          {whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice image skipped: WhatsApp is disabled or customer opt-in is not recorded."}
-          {whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
+          {whatsAppImageState === "CHECKING" && "Checking WhatsApp settings and customer consent…"}{whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}{whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}{whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice image skipped: WhatsApp is disabled or customer opt-in is not recorded."}{whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
         </div>
-        <div className="pos-modal-actions">
-          <button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)}>Close</button>
-          <button type="button" className="pos-button primary" onClick={print}><Printer size={17} /> Print receipt</button>
-        </div>
+        <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)}>Close</button><button type="button" className="pos-button primary" onClick={print}><Printer size={17} /> Print receipt</button></div>
       </section>
     </div>
   );
