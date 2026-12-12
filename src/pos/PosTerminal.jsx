@@ -6135,9 +6135,6 @@ export default function PosTerminal() {
                 </div>)}</div>}
 
 
-              </div>
-
-              <div className="pos-bill-right-section">
               <div className="pos-cart-form">
                 <div className="pos-form-section-title"><UserRound size={16} /> Customer details <span>Required</span>
                   <button type="button" className="pos-button secondary compact pos-customer-history-check" onClick={() => customerHistoryAvailable ? openCustomerHistory(customerPhone) : checkExistingCustomerHistory(customerPhone)} disabled={retryPending || customerHistoryLookupLoading || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
@@ -6183,7 +6180,9 @@ export default function PosTerminal() {
                 </div>
                 {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
               </div>
+              </div>
 
+              <div className="pos-bill-right-section">
               <div className="pos-totals">
                 <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
                 <div><span>Discount ({discountPercent}%)</span><strong className="discount-value">− {money(discountValue)}</strong></div>
