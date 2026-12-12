@@ -3146,6 +3146,20 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
             <ErrorMessage>{statusError}</ErrorMessage>
 
             <div className="od-actions-right">
+              {order.orderStatus === "PENDING" && (
+                <button
+                  type="button"
+                  className="od-primary-btn"
+                  disabled={statusBusy || !paid}
+                  onClick={() => {
+                    if (window.confirm("Confirm this paid order and queue the WhatsApp confirmation message to the customer?")) {
+                      update(order.id, "CONFIRMED");
+                    }
+                  }}
+                >
+                  {statusBusy ? "Confirming…" : "Confirm Order & Notify Customer"}
+                </button>
+              )}
               <button
                 type="button"
                 className="od-primary-btn"
