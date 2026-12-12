@@ -5837,6 +5837,7 @@ export default function AdminDashboard() {
   const { getJson } = api;
   const [notificationCounts, setNotificationCounts] = useState({ orders: 0, appointments: 0 });
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
+  const [pushConfigured, setPushConfigured] = useState(false);
   const [pushPermission, setPushPermission] = useState(
     typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
   );
@@ -5850,6 +5851,7 @@ export default function AdminDashboard() {
           appointments: Math.max(0, Number(result.unread.appointments || 0)),
         });
       }
+      setPushConfigured(Boolean(result?.pushEnabled));
       const pendingOrders = await getJson(
         `${ENDPOINTS.orders}?page=0&size=1&status=PENDING`,
         "Unable to refresh pending order count"
@@ -5867,14 +5869,14 @@ export default function AdminDashboard() {
       if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
         throw new Error("This browser does not support desktop push notifications.");
       }
+      const config = await getJson(`${ENDPOINTS.notifications}/public-key`, "Unable to load push configuration");
+      if (!config?.enabled || !config.publicKey) {
+        throw new Error("Desktop push is not configured on the backend yet. Add the VAPID keys first.");
+      }
       const permission = await Notification.requestPermission();
       setPushPermission(permission);
       if (permission !== "granted") {
         throw new Error("Allow notifications in your browser settings to receive alerts when NMK is closed.");
-      }
-      const config = await getJson(`${ENDPOINTS.notifications}/public-key`, "Unable to load push configuration");
-      if (!config?.enabled || !config.publicKey) {
-        throw new Error("Desktop push is not configured on the backend yet. Add the VAPID keys first.");
       }
       const registration = await navigator.serviceWorker.register("/sw.js");
       const existing = await registration.pushManager.getSubscription();
@@ -6374,10 +6376,10 @@ export default function AdminDashboard() {
                 type="button"
                 className="admin-secondary-button"
                 onClick={enableBrowserNotifications}
-                disabled={pushPermission === "granted"}
+                disabled={pushPermission === "granted" && pushConfigured}
                 title="Enable notifications when this website is closed"
               >
-                {pushPermission === "granted" ? "Desktop alerts enabled" : "Enable desktop alerts"}
+                {pushPermission === "granted" && pushConfigured ? "Desktop alerts enabled" : "Enable desktop alerts"}
               </button>
               <button
                 type="button"
