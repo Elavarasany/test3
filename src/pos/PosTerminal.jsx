@@ -143,7 +143,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const [lensDetails,setLensDetails]=useState({brand:item.lensDetails?.brand||"",material:item.lensDetails?.material||"",index:item.lensDetails?.index||""});
  const framePrice=Number(item.framePrice ?? item.unitPrice ?? 0);
  const coatingTotal=coatings.reduce((sum,row)=>sum+(Number(row.price)||0),0);
- const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:""}]);
+ const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",material:"",index:"",price:""}]);
  const updateCoating=(index,field,value)=>setCoatings(rows=>rows.map((row,i)=>i===index?{...row,[field]:value}:row));
  const removeCoating=index=>setCoatings(rows=>rows.filter((_,i)=>i!==index));
  const commit=details=>onSave({...details,saleType:lensOnlyProduct?"LENS_ONLY":contact?"CONTACT_LENS":details.prescriptionType==="Frame Only"?"FRAME_ONLY":"FRAME_AND_LENS",lensDetails:lensOnlyProduct?lensDetails:null,coatings,framePrice,unitPrice:framePrice+coatingTotal});
@@ -202,6 +202,8 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
     {coatings.map((row,index)=><div className="pos-coating-row" key={index}>
       <label>Coating type<input value={row.type} maxLength={100} placeholder="e.g. Anti-reflective" onChange={e=>updateCoating(index,"type",e.target.value)}/></label>
       <label>Lens brand<input value={row.brand} maxLength={100} placeholder="e.g. Crizal" onChange={e=>updateCoating(index,"brand",e.target.value)}/></label>
+      <label>Coating material (optional)<input value={row.material || ""} maxLength={100} placeholder="e.g. Hydrophobic" onChange={e=>updateCoating(index,"material",e.target.value)}/></label>
+      <label>Index (optional)<input value={row.index || ""} maxLength={30} placeholder="e.g. 1.56" onChange={e=>updateCoating(index,"index",e.target.value)}/></label>
       <label>Price (₹)<input type="number" min="0" step="0.01" value={row.price} placeholder="0.00" onChange={e=>updateCoating(index,"price",e.target.value)}/></label>
       <button type="button" className="pos-icon-button" onClick={()=>removeCoating(index)} aria-label="Remove coating"><X size={16}/></button>
     </div>)}
@@ -951,7 +953,7 @@ function ReceiptView({ sale, onClose }) {
                     <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}>
                       <td>
                         <strong>{coating.type || "Coating"}</strong>
-                        <small>Lens brand: {coating.brand || "—"}</small>
+                        <small>Lens brand: {coating.brand || "—"}{coating.material ? ` · Material: ${coating.material}` : ""}{coating.index ? ` · Index: ${coating.index}` : ""}</small>
                       </td>
                       <td>Coating</td>
                       <td>{quantity}</td>
