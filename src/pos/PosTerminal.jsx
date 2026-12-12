@@ -269,7 +269,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
      <div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
       <div className="pos-customer-history-record-head"><div><span className="pos-history-source">{record.source}</span><strong>{record.title}</strong><small>{record.date?new Date(record.date).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—"} · {record.status||"—"}</small></div><strong>{money(record.amount)}</strong></div>
       {record.items.map(item=>{const rx=item.prescription,key=record.source+"-"+record.id+"-"+item.id;return <div className="pos-customer-history-item" key={item.id}>
-       <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1}</small></div>
+       <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
        <div className="pos-customer-history-power">{rx?.mode==="image"?<><span>Uploaded prescription · {rx.imageName||"Image/PDF"}</span>
         {links[key]?<a href={links[key]} target="_blank" rel="noreferrer">Open prescription file</a>:<button type="button" className="pos-text-button" onClick={()=>openFile(record,item)} disabled={fileLoading===key}>{fileLoading===key?"Preparing file…":"View prescription file"}</button>}
        </>:rx?<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
@@ -545,7 +545,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           <div className="pos-customer-purchase-item" key={item.id || index}>
             <div className="pos-customer-purchase-product">
               <strong>{item.productName || "Product"}</strong>
-              <small>Qty {item.quantity || 1}{item.lensType ? " · " + item.lensType : ""}{item.prescriptionType ? " · " + item.prescriptionType : ""}</small>
+              <small>Qty {item.quantity || 1} · {item.saleType === "LENS_ONLY" ? "Lens Only" : item.saleType === "CONTACT_LENS" ? "Contact Lens" : item.saleType === "FRAME_ONLY" ? "Frame Only" : "Frame + Lens"}{item.lensType ? " · " + item.lensType : ""}{item.prescriptionType ? " · " + item.prescriptionType : ""}</small>{item.lensDetails && <small>{item.lensDetails.brand || "—"} · {item.lensDetails.material || "—"}{item.lensDetails.index ? " · " + item.lensDetails.index : ""}</small>}
             </div>
             <div className="pos-customer-prescription">
               <span className="pos-customer-prescription-label">OPTICAL POWER / PRESCRIPTION</span>
