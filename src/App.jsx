@@ -147,8 +147,8 @@ function PosNotificationBridge() {
     }
   };
 
-  if (!isAdminWorkspace || !token || role !== "ADMIN" || !visible) return null;
   const total = unread.orders + unread.appointments;
+  if (!isAdminWorkspace || !token || role !== "ADMIN" || !visible || total === 0) return null;
   const itemStyle = {
     display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between",
     gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #eee7dc",
