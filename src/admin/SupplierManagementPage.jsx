@@ -424,8 +424,23 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const createProductForReceipt = async (event) => {
     event.preventDefault();
     setNewProductError("");
-    if (!newProduct.category || !newProduct.gender || !newProduct.size || !newProduct.color.trim()) {
-      setNewProductError("Choose category, gender, first variant size and colour.");
+    const category = String(newProduct.category || "").trim();
+    const normalizedCategory = category.toLowerCase();
+    const isLensProduct = normalizedCategory.includes("lens");
+    const isContactLens = normalizedCategory.includes("contact lens");
+    const isAccessory = category === "Accessories";
+    const needsSizeAndColor = !isLensProduct && !isAccessory;
+    const power = String(newProduct.specifications?.power || "").trim();
+    if (!category || (!isLensProduct && !newProduct.gender)) {
+      setNewProductError("Choose a category" + (isLensProduct ? "." : " and gender."));
+      return;
+    }
+    if (isContactLens && !power) {
+      setNewProductError("Enter the contact lens power.");
+      return;
+    }
+    if (needsSizeAndColor && (!newProduct.size || !newProduct.color.trim())) {
+      setNewProductError("Choose the first variant size and enter its colour.");
       return;
     }
     if (!Number.isFinite(Number(newProduct.price)) || Number(newProduct.price) < 0) {
@@ -434,26 +449,30 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     }
     const specifications = Object.fromEntries(Object.entries(newProduct.specifications || {})
       .filter(([, value]) => value != null && String(value).trim() !== ""));
-    const productName = String(specifications.brand || specifications.productType || newProduct.category).trim();
+    const productName = String(specifications.brand || specifications.productType || category).trim();
     const body = {
-      name: productName, category: newProduct.category, gender: newProduct.gender,
+      name: productName, category, gender: isLensProduct ? null : newProduct.gender,
       description: newProduct.description.trim() || null, price: Number(newProduct.price),
-      stockQuantity: 0,
-      specifications, active: true, websiteVisible: true
+      stockQuantity: 0, specifications, active: true, websiteVisible: true
     };
     setNewProductSaving(true);
     try {
       const product = await api.postJson(API_BASE_URL + "/admin/products", body, null, "Unable to create product");
       if (!product?.id) throw new Error("Product was created but its ID was not returned. Check the catalogue before retrying.");
       onProductCreated?.();
-      const slug = (value) => String(value).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18);
-      const variantName = newProduct.size + " / " + newProduct.color.trim();
-      const sku = ("NMK-" + product.id + "-" + slug(newProduct.size) + "-" + slug(newProduct.color) + "-" + Date.now()).slice(0, 100);
+      const slug = (value) => String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "STANDARD";
+      const attributes = isContactLens ? { power }
+        : isLensProduct ? {}
+        : { ...(newProduct.size ? { size: newProduct.size } : {}), ...(newProduct.color.trim() ? { color: newProduct.color.trim() } : {}) };
+      const variantName = isContactLens ? "Power " + power
+        : isLensProduct ? "Standard"
+        : [newProduct.size, newProduct.color.trim()].filter(Boolean).join(" / ") || "Standard";
+      const sku = ("NMK-" + product.id + "-" + (isContactLens ? "POWER-" + slug(power) : isLensProduct ? "UNIT" : slug(newProduct.size) + "-" + slug(newProduct.color)) + "-" + Date.now()).slice(0, 100);
       let variant;
       try {
         variant = await api.postJson(
           API_BASE_URL + "/admin/products/" + product.id + "/variants",
-          { sku, variantName, attributes: { size: newProduct.size, color: newProduct.color.trim() } },
+          { sku, variantName, attributes },
           null, "Unable to create the first product variant"
         );
       } catch (error) {
@@ -641,12 +660,12 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
             <form onSubmit={createProductForReceipt}>
               {newProductError && <div className="supplier-inline-error"><AlertCircle size={16} />{newProductError}</div>}
               <div className="supplier-new-product-grid">
-                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value, specifications: {} }))} required><option value="">Choose category</option>{POS_PRODUCT_CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
-                <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{POS_PRODUCT_GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>
-                {(POS_PRODUCT_SPECIFICATIONS[newProduct.category] || []).map((field) => <label key={field.key}>{field.label}<input list={"supplier-spec-" + field.key} value={newProduct.specifications[field.key] || ""} onChange={(event) => setNewProduct((current) => ({ ...current, specifications: { ...current.specifications, [field.key]: event.target.value } }))} placeholder={"Enter " + field.label.toLowerCase()} /><datalist id={"supplier-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
+                <label>Category<select value={newProduct.category} onChange={(event) => setNewProduct((current) => ({ ...current, category: event.target.value, gender: "", specifications: {}, size: "", color: "" }))} required><option value="">Choose category</option>{POS_PRODUCT_CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
+                {!String(newProduct.category || "").toLowerCase().includes("lens") && <label>Gender<select value={newProduct.gender} onChange={(event) => setNewProduct((current) => ({ ...current, gender: event.target.value }))} required><option value="">Choose gender</option>{POS_PRODUCT_GENDERS.map((value) => <option key={value}>{value}</option>)}</select></label>}
+                {(POS_PRODUCT_SPECIFICATIONS[newProduct.category] || []).map((field) => <label key={field.key}>{field.label}{newProduct.category.toLowerCase().includes("contact lens") && field.key === "power" ? " *" : ""}<input list={"supplier-spec-" + field.key} value={newProduct.specifications[field.key] || ""} onChange={(event) => setNewProduct((current) => ({ ...current, specifications: { ...current.specifications, [field.key]: event.target.value } }))} placeholder={"Enter " + field.label.toLowerCase()} required={newProduct.category.toLowerCase().includes("contact lens") && field.key === "power"} /><datalist id={"supplier-spec-" + field.key}>{(field.options || []).map((option) => <option key={option} value={option} />)}</datalist></label>)}
                 <label>Selling price (₹)<input type="number" min="0" step="0.01" value={newProduct.price} onChange={(event) => setNewProduct((current) => ({ ...current, price: event.target.value }))} required /></label>
-                <label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-                <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label>
+                {!String(newProduct.category || "").toLowerCase().includes("lens") && newProduct.category !== "Accessories" && <><label>First variant size<select value={newProduct.size} onChange={(event) => setNewProduct((current) => ({ ...current, size: event.target.value }))} required><option value="">Select size</option>{POS_VARIANT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+                <label>First variant colour<input value={newProduct.color} onChange={(event) => setNewProduct((current) => ({ ...current, color: event.target.value }))} maxLength={80} placeholder="Enter colour" required /></label></>}
                 <label className="supplier-new-product-full">Description<textarea rows="3" value={newProduct.description} onChange={(event) => setNewProduct((current) => ({ ...current, description: event.target.value }))} maxLength={1000} /></label>
               </div>
               <div className="supplier-new-product-stock-note"><AlertCircle size={16} /> Opening stock is forced to zero. The receipt confirmation is the only action that adds accepted stock.</div>
