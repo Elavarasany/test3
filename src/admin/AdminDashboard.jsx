@@ -2850,7 +2850,7 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
       .then((data) => { if (active) setWhatsappNotifications(data?.notifications || []); })
       .catch(() => { if (active) setWhatsappNotifications([]); });
     return () => { active = false; };
-  }, [api.getJson, order.id, order.trackingNumber, paid]);
+  }, [api.getJson, order.id, order.trackingNumber, order.orderStatus, paid]);
 
   const saveDelivery = async (e) => {
     e.preventDefault();
@@ -2972,6 +2972,10 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
               <div>
                 <dt>Refund status</dt>
                 <dd>{order.refundStatus || "NONE"}</dd>
+              </div>
+              <div>
+                <dt>WhatsApp consent</dt>
+                <dd>{order.whatsappOptIn ? "Customer opted in" : "Not opted in — confirmation message will be skipped"}</dd>
               </div>
               <div>
                 <dt>Payment ID</dt>
@@ -3152,12 +3156,12 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
                   className="od-primary-btn"
                   disabled={statusBusy || !paid}
                   onClick={() => {
-                    if (window.confirm("Confirm this paid order and queue the WhatsApp confirmation message to the customer?")) {
+                    if (window.confirm(order.whatsappOptIn ? "Confirm this paid order and send the approved NMK order confirmation WhatsApp template?" : "Confirm this paid order? The customer has not opted in to WhatsApp, so no confirmation message will be sent.")) {
                       update(order.id, "CONFIRMED");
                     }
                   }}
                 >
-                  {statusBusy ? "Confirming…" : "Confirm Order & Notify Customer"}
+                  {statusBusy ? "Confirming…" : order.whatsappOptIn ? "Confirm Order & Send WhatsApp" : "Confirm Order"}
                 </button>
               )}
               <button
