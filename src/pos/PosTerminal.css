@@ -301,8 +301,8 @@
   .pos-topbar { align-items: flex-start; flex-direction: column; padding-top: 13px; padding-bottom: 13px; gap: 12px; }
   .pos-sticky-nav { top: 132px; }
   .pos-topbar-right { width: 100%; justify-content: space-between; }
-  .pos-workspace { grid-template-columns: 1fr; }
-  .pos-cart-panel { position: static; max-height: none; }
+  
+  
   .pos-cart-items { max-height: 300px; }
   .pos-heading-row { align-items: flex-start; flex-direction: column; }
   .pos-sticky-nav { margin-left: -16px; margin-right: -16px; padding: 9px 16px; }
@@ -443,7 +443,7 @@
   margin-top: 14px;
   border-top: 1px solid #edf0f4;
 }
-.pos-register-create strong { color: var(--pos-navy); font-size: 11px; }
+
 .pos-shift-closed-note {
   margin-top: 12px;
   color: #8a6937;
@@ -1513,11 +1513,7 @@
   color: #3d4b5e;
   font-size: 10px;
 }
-.pos-category-list button.selected {
-  border-color: var(--pos-navy);
-  background: var(--pos-navy);
-  color: #fff;
-}
+
 .pos-product-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
@@ -1573,7 +1569,7 @@
   padding-top: 8px;
   border-top: 1px solid #f1f4f7;
 }
-.pos-product-bottom > strong { font-size: 12px; }
+
 .pos-add-button {
   min-height: 28px;
   padding: 0 7px;
@@ -1594,29 +1590,28 @@
   background: var(--pos-navy);
   box-shadow: none;
 }
-.pos-complete-button:hover:not(:disabled) { background: var(--pos-navy-2); }
-.pos-secure-note { font-size: 8px; }
+
+
 
 @media (max-width: 1120px) {
   .pos-workspace { grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); }
-  .pos-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  
 }
 @media (max-width: 850px) {
   .pos-workflow-steps { grid-template-columns: 1fr; gap: 7px; }
   .pos-workflow-step { min-height: 56px; }
-  .pos-workspace { grid-template-columns: 1fr; }
-  .pos-cart-panel { position: static; max-height: none; }
-  .pos-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  
+  
+  
 }
 @media (max-width: 600px) {
-  .pos-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  
   .pos-product-info { padding: 8px; }
   .pos-product-meta { align-items: flex-start; flex-direction: column; gap: 4px; }
   .pos-product-info h3 { min-height: 30px; }
   .pos-product-bottom { align-items: stretch; flex-direction: column; }
   .pos-add-button { width: 100%; }
-  .pos-shift-controls,
-  .pos-cash-movement-controls { grid-template-columns: 1fr 1fr; }
+  
 }
 @media (max-width: 390px) {
   .pos-product-grid { grid-template-columns: 1fr; }
