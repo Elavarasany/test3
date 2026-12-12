@@ -133,7 +133,8 @@ const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
 const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
-const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens")||c.includes("power sunglasses")||(c.includes("lens")&&!c.includes("contact lens"));};
+const isPosPowerCategory=(value)=>{const c=String(value||"").trim().toLowerCase();return c==="eyeglasses"||c==="computer glasses"||c==="power sunglasses"||c==="optical lenses"||c==="optical lens"||c==="contact lenses"||c==="contact lens";};
+const isPosPowerProduct=(item)=>isPosPowerCategory(item?.category);
 
 function PosPowerDetailsModal({item,onClose,onSave}) {
  const category=String(item.category||"").toLowerCase(),contact=category.includes("contact lens"),lensOnlyProduct=category.includes("lens")&&!contact,powerSunglasses=category.includes("power sunglasses"),old=item.prescription||{};
@@ -5291,9 +5292,9 @@ export default function PosTerminal() {
     setNotice("");
     if (!pendingPayload) {
       const missingPower = cart.find((item) => {
-        const category = String(item.category || "").toLowerCase();
-        if (category.includes("contact lens")) return item.prescription?.mode !== "contact";
-        if (category.includes("eyeglass") || category.includes("power sunglasses") || (category.includes("lens") && !category.includes("contact lens"))) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
+        const category = String(item.category || "").trim().toLowerCase();
+        if (category === "contact lens" || category === "contact lenses") return item.prescription?.mode !== "contact";
+        if (isPosPowerCategory(category)) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
         return false;
       });
       if (missingPower) { setPowerItem(missingPower); setError("Add the required power details before completing checkout."); return; }
