@@ -5624,29 +5624,29 @@
   justify-content: space-between;
   gap: 24px;
   padding: 24px 26px;
-  border: 1px solid rgba(24,48,79,.09);
+  border: 1px solid #ece9e2;
   border-radius: 14px;
-  background: linear-gradient(115deg, #102b4b 0%, #193c61 100%);
-  color: #fff;
-  box-shadow: 0 8px 24px rgba(13,35,62,.08);
+  background: #faf9f6;
+  color: #263648;
+  box-shadow: 0 2px 8px rgba(31,42,55,.025);
 }
 .admin-staff-overview-copy { min-width: 0; }
 .admin-staff-eyebrow {
   display: block;
-  color: #b9955b;
+  color: #8a7657;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }
 .admin-staff-overview h2 {
   margin: 7px 0 5px;
-  color: #fff;
+  color: #263648;
   font-size: 22px;
   line-height: 1.2;
 }
 .admin-staff-overview p {
   margin: 0;
-  color: rgba(255,255,255,.72);
+  color: #6e7782;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -5659,20 +5659,20 @@
 .admin-staff-metric {
   min-width: 88px;
   padding: 12px 14px;
-  border: 1px solid rgba(255,255,255,.14);
+  border: 1px solid #ece9e2;
   border-radius: 10px;
-  background: rgba(255,255,255,.08);
+  background: #fff;
 }
 .admin-staff-metric span {
   display: block;
-  color: rgba(255,255,255,.72);
+  color: #7a828c;
   font-size: 10px;
   font-weight: 600;
 }
 .admin-staff-metric strong {
   display: block;
   margin-top: 5px;
-  color: #fff;
+  color: #263648;
   font-size: 23px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
