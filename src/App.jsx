@@ -154,7 +154,7 @@ function PosNotificationBridge() {
     background: "#fff", color: "#17283d", textAlign: "left", cursor: "pointer", fontSize: 13
   };
   return (
-    <div style={{ position: "fixed", right: 22, bottom: 22, zIndex: 15000, fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ position: "fixed", right: 22, bottom: 22, zIndex: 10500, fontFamily: "system-ui, sans-serif" }}>
       {open && (
         <section aria-label="Admin notifications" style={{
           width: "min(340px, calc(100vw - 32px))", marginBottom: 10, overflow: "hidden",
@@ -190,7 +190,7 @@ function PosNotificationBridge() {
           background: "#10243d", color: "#fff", boxShadow: "0 8px 24px rgba(15,23,42,.25)",
           fontSize: 13, fontWeight: 700, cursor: "pointer"
         }}>
-        <span aria-hidden="true">♢</span> Notifications
+        <span aria-hidden="true">🔔</span> Notifications
         <span style={{ minWidth: 22, height: 22, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 99, background: total ? "#c33228" : "#52647a", color: "#fff", fontSize: 11 }}>{total > 99 ? "99+" : total}</span>
       </button>
     </div>
