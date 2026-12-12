@@ -206,7 +206,7 @@ function PosNotificationBridge() {
           boxShadow: "0 6px 20px rgba(15,35,60,.14)", cursor: "pointer",
           transition: "box-shadow .18s ease, transform .18s ease"
         }}>
-        <span aria-hidden="true" style={{ fontSize: 19, lineHeight: 1 }}>♧</span>
+        <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>🔔</span>
         <span aria-hidden="true" style={{ position: "absolute", top: 9, right: 10, width: 7, height: 7, borderRadius: "50%", background: "#b68a52", border: "1px solid #fbf8f1" }} />
         {total > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 19, height: 19, display: "grid", placeItems: "center", padding: "0 5px", borderRadius: 10, background: "#b42318", color: "#fff", border: "2px solid #fffdf9", fontSize: 10, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>}
       </button>
