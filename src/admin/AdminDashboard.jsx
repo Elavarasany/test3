@@ -60,6 +60,14 @@ const ENDPOINTS = {
   settlements: `${API_BASE_URL}/admin/pos/payments/settlements`,
   disputes: `${API_BASE_URL}/admin/pos/payments/disputes`,
   dashboardSummary: `${API_BASE_URL}/admin/dashboard/summary`,
+  notifications: `${API_BASE_URL}/admin/notifications`,
+};
+
+const decodeVapidPublicKey = (base64Url) => {
+  const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
+  const base64 = (base64Url + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 };
 
 const LIST_SOURCES = {
@@ -5826,70 +5834,95 @@ export default function AdminDashboard() {
   const api = useAdminApi(token, endSession);
   const { getJson } = api;
   const [notificationCounts, setNotificationCounts] = useState({ orders: 0, appointments: 0 });
+  const [pushPermission, setPushPermission] = useState(
+    typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
+  );
 
-  // Count orders awaiting action and appointments still in the Unchecked section.
-  // Appointment confirmation is represented by its WhatsApp outbox entry; the
-  // appointment lifecycle itself intentionally remains PENDING until the visit ends.
   const refreshNotificationCounts = useCallback(async () => {
     try {
-      const result = await getJson(
-        `${ENDPOINTS.orders}?page=0&size=1&status=PENDING`,
-        "Unable to refresh pending order count"
-      );
-      if (result && Number.isFinite(Number(result.totalElements))) {
-        setNotificationCounts((previous) => ({
-          ...previous,
-          orders: Math.max(0, Number(result.totalElements)),
-        }));
+      const result = await getJson(ENDPOINTS.notifications, "Unable to refresh admin notifications");
+      if (result?.unread) {
+        setNotificationCounts({
+          orders: Math.max(0, Number(result.unread.orders || 0)),
+          appointments: Math.max(0, Number(result.unread.appointments || 0)),
+        });
       }
     } catch {
-      // Keep the last known count when the network is temporarily unavailable.
-    }
-
-    try {
-      const allPendingAppointments = [];
-      let page = 0;
-      let last = false;
-      while (!last) {
-        const result = await getJson(
-          `${ENDPOINTS.appointments}?page=${page}&size=100`,
-          "Unable to refresh pending appointment count"
-        );
-        if (!Array.isArray(result?.content)) throw new Error("Unexpected appointments response");
-        allPendingAppointments.push(...result.content.filter((item) => item.status === "PENDING"));
-        last = Boolean(result.last);
-        page += 1;
-      }
-
-      const uncheckedResults = await Promise.all(
-        allPendingAppointments.map(async (appointment) => {
-          try {
-            const status = await getJson(
-              `${ENDPOINTS.appointments}/${appointment.id}/whatsapp`,
-              "Unable to check appointment confirmation"
-            );
-            const latest = status.notifications?.at(-1);
-            return !latest || latest.status === "NOT_QUEUED";
-          } catch {
-            return false;
-          }
-        })
-      );
-      setNotificationCounts((previous) => ({
-        ...previous,
-        appointments: uncheckedResults.filter(Boolean).length,
-      }));
-    } catch {
-      // Keep the last known count rather than showing a misleading zero.
+      // Preserve the last server-confirmed counts during temporary network failures.
     }
   }, [getJson]);
+
+  const enableBrowserNotifications = useCallback(async () => {
+    try {
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw new Error("This browser does not support desktop push notifications.");
+      }
+      const permission = await Notification.requestPermission();
+      setPushPermission(permission);
+      if (permission !== "granted") {
+        throw new Error("Allow notifications in your browser settings to receive alerts when NMK is closed.");
+      }
+      const config = await getJson(`${ENDPOINTS.notifications}/public-key`, "Unable to load push configuration");
+      if (!config?.enabled || !config.publicKey) {
+        throw new Error("Desktop push is not configured on the backend yet. Add the VAPID keys first.");
+      }
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      const existing = await registration.pushManager.getSubscription();
+      const subscription = existing || await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidPublicKey(config.publicKey),
+      });
+      await api.postJson(`${ENDPOINTS.notifications}/subscriptions`, subscription.toJSON(),
+        undefined, "Unable to register this device for push notifications");
+      setNotice("Desktop notifications enabled on this device.");
+    } catch (error) {
+      setError(error.message || "Unable to enable desktop notifications.");
+    }
+  }, [api, getJson]);
 
   useEffect(() => {
     if (!token || isAdministrationWorkspace) return undefined;
     refreshNotificationCounts();
-    const interval = window.setInterval(refreshNotificationCounts, 60000);
+    const interval = window.setInterval(refreshNotificationCounts, 15000);
     return () => window.clearInterval(interval);
   }, [token, isAdministrationWorkspace, refreshNotificationCounts]);
+
+  useEffect(() => {
+    if (!token || isAdministrationWorkspace || pushPermission !== "granted"
+        || !("serviceWorker" in navigator) || !("PushManager" in window)) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const config = await getJson(`${ENDPOINTS.notifications}/public-key`, "Unable to load push configuration");
+        if (!active || !config?.enabled || !config.publicKey) return;
+        const registration = await navigator.serviceWorker.register("/sw.js");
+        const existing = await registration.pushManager.getSubscription();
+        if (!active) return;
+        const subscription = existing || await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeVapidPublicKey(config.publicKey),
+        });
+        if (active) {
+          await api.postJson(`${ENDPOINTS.notifications}/subscriptions`, subscription.toJSON(),
+            undefined, "Unable to synchronize this device's push subscription");
+        }
+      } catch {
+        // Badge polling remains available if background push registration fails.
+      }
+    })();
+    return () => { active = false; };
+  }, [token, isAdministrationWorkspace, pushPermission, api, getJson]);
+
+  useEffect(() => {
+    if (!token || isAdministrationWorkspace) return;
+    const type = activePage === "Orders" ? "ORDER"
+      : activePage === "Appointments" ? "APPOINTMENT" : null;
+    if (!type) return;
+    api.postJson(`${ENDPOINTS.notifications}/read-category/${type}`, {},
+      undefined, "Unable to mark notifications as read")
+      .then(refreshNotificationCounts)
+      .catch(() => {});
+  }, [activePage, token, isAdministrationWorkspace, api, refreshNotificationCounts]);
 
   const loadDashboardSummary = useCallback(async (range = EMPTY_RANGE, lowStockThreshold = DEFAULT_PREFS.lowStockThreshold) => {
     const requestId = ++dashboardSummaryRequestRef.current;
@@ -6327,6 +6360,15 @@ export default function AdminDashboard() {
                 <h2>{activePage}</h2>
                 <p>{isAdministrationWorkspace ? "Administration" : "Online Store · NMK"}</p>
               </div>
+              <button
+                type="button"
+                className="admin-secondary-button"
+                onClick={enableBrowserNotifications}
+                disabled={pushPermission === "granted"}
+                title="Enable notifications when this website is closed"
+              >
+                {pushPermission === "granted" ? "Desktop alerts enabled" : "Enable desktop alerts"}
+              </button>
               <button
                 type="button"
                 className="admin-secondary-button admin-switch-store-button"
