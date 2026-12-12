@@ -1997,6 +1997,9 @@ const handleProductCsvImport = async (e) => {
         // A blank cell keeps the current value when updating, so data is never erased by accident
         const cell = (name) => (row[name] ?? "").trim();
         const pick = (name, currentValue) => (cell(name) !== "" ? cell(name) : existingProduct ? String(currentValue ?? "") : "");
+        if (!isLensInventoryCategory(category) && !cell("gender") && !existingProduct?.gender) {
+          throw new Error("Gender is required for product categories other than Optical Lenses and Contact Lenses.");
+        }
 
         const specifications = {};
 
