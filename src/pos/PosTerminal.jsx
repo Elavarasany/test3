@@ -269,7 +269,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
      <div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
       <div className="pos-customer-history-record-head"><div><span className="pos-history-source">{record.source}</span><strong>{record.title}</strong><small>{record.date?new Date(record.date).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—"} · {record.status||"—"}</small></div><strong>{money(record.amount)}</strong></div>
       {record.items.map(item=>{const rx=item.prescription,key=record.source+"-"+record.id+"-"+item.id;return <div className="pos-customer-history-item" key={item.id}>
-       <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
+       <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.saleType==="STANDARD"?"Standard item":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
        <div className="pos-customer-history-power">{rx?.mode==="image"?<><span>Uploaded prescription · {rx.imageName||"Image/PDF"}</span>
         {links[key]?<a href={links[key]} target="_blank" rel="noreferrer">Open prescription file</a>:<button type="button" className="pos-text-button" onClick={()=>openFile(record,item)} disabled={fileLoading===key}>{fileLoading===key?"Preparing file…":"View prescription file"}</button>}
        </>:rx?<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
@@ -545,7 +545,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           <div className="pos-customer-purchase-item" key={item.id || index}>
             <div className="pos-customer-purchase-product">
               <strong>{item.productName || "Product"}</strong>
-              <small>Qty {item.quantity || 1} · {item.saleType === "LENS_ONLY" ? "Lens Only" : item.saleType === "CONTACT_LENS" ? "Contact Lens" : item.saleType === "FRAME_ONLY" ? "Frame Only" : "Frame + Lens"}{item.lensType ? " · " + item.lensType : ""}{item.prescriptionType ? " · " + item.prescriptionType : ""}</small>{item.lensDetails && <small>{item.lensDetails.brand || "—"} · {item.lensDetails.material || "—"}{item.lensDetails.index ? " · " + item.lensDetails.index : ""}</small>}
+              <small>Qty {item.quantity || 1} · {item.saleType === "LENS_ONLY" ? "Lens Only" : item.saleType === "CONTACT_LENS" ? "Contact Lens" : item.saleType === "FRAME_ONLY" ? "Frame Only" : item.saleType === "STANDARD" ? "Standard item" : "Frame + Lens"}{item.lensType ? " · " + item.lensType : ""}{item.prescriptionType ? " · " + item.prescriptionType : ""}</small>{item.lensDetails && <small>{item.lensDetails.brand || "—"} · {item.lensDetails.material || "—"}{item.lensDetails.index ? " · " + item.lensDetails.index : ""}</small>}
             </div>
             <div className="pos-customer-prescription">
               <span className="pos-customer-prescription-label">OPTICAL POWER / PRESCRIPTION</span>
@@ -5130,7 +5130,7 @@ export default function PosTerminal() {
         quantity: 1,
         availableQuantity: variant.availableQuantity,
         category: product.category || "",
-        saleType: String(product.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(product.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : "FRAME_AND_LENS",
+        saleType: String(product.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(product.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : (String(product.category||"").toLowerCase().includes("eyeglass") || String(product.category||"").toLowerCase().includes("power sunglasses")) ? "FRAME_AND_LENS" : "STANDARD",
         lensDetails: null,
       }];
     });
@@ -5239,7 +5239,7 @@ export default function PosTerminal() {
       idempotencyKey: pendingKey.current,
       items: cart.map((item) => ({
         productId: item.productId, variantId: item.variantId, quantity: item.quantity,
-        saleType: item.saleType || (String(item.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(item.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : item.prescriptionType === "Frame Only" ? "FRAME_ONLY" : "FRAME_AND_LENS"),
+        saleType: item.saleType || (String(item.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(item.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : item.prescriptionType === "Frame Only" ? "FRAME_ONLY" : (String(item.category||"").toLowerCase().includes("eyeglass") || String(item.category||"").toLowerCase().includes("power sunglasses")) ? "FRAME_AND_LENS" : "STANDARD"),
         lensDetails: item.lensDetails || null,
         prescriptionType: item.prescriptionType || null, lensType: item.lensType || null,
         photochromic: item.photochromic ?? null, lensKind: item.lensKind || null,
@@ -6044,7 +6044,7 @@ export default function PosTerminal() {
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
-                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
+                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.saleType==="STANDARD"?"Standard":item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
                   {Array.isArray(item.coatings) && (item.coatings.length > 0 || item.saleType === "LENS_ONLY") && <div className="pos-cart-coatings">
                     <div className="pos-cart-coatings-title">{item.saleType==="LENS_ONLY"?"Lens-only breakdown":"Lens / coating breakdown"}</div>
                     {item.lensDetails && <div><span>{item.lensDetails.brand} · {item.lensDetails.material}{item.lensDetails.index ? " · "+item.lensDetails.index : ""}</span><strong>Lens details</strong></div>}
