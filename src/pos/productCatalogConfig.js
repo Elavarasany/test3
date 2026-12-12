@@ -3,6 +3,7 @@ export const POS_PRODUCT_CATEGORIES = [
   "Sunglasses",
   "Power Sunglasses",
   "Computer Glasses",
+  "Optical Lenses",
   "Contact Lenses",
   "Accessories",
 ];
@@ -164,6 +165,12 @@ export const POS_PRODUCT_SPECIFICATIONS = {
     },
   ],
 
+  "Optical Lenses": [
+    { key: "brand", label: "Lens Brand", type: "text" },
+    { key: "lensType", label: "Lens Type", type: "select-custom", options: ["Single Vision", "Progressive", "Bifocal", "Office", "Reading"] },
+    { key: "material", label: "Lens Material", type: "text" },
+    { key: "index", label: "Refractive Index", type: "select-custom", options: ["1.50", "1.56", "1.60", "1.67", "1.74"] },
+  ],
   "Contact Lenses": [
     {
       key: "power",
