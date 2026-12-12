@@ -2345,41 +2345,73 @@
 @media(max-width:640px){.pos-coating-row{grid-template-columns:1fr 1fr}.pos-coating-row label:nth-child(3){grid-column:1}.pos-power-step-panel{padding:16px}.pos-power-steps{padding:10px 16px}.pos-power-steps span{font-size:11px}}
 
 
-/* Power Details must sit above the Current Bill fullscreen layer. Rendered
-   through a body portal so the POS page/workspace stacking contexts cannot
-   trap the dialog underneath the zoomed bill. */
+/* Power Details uses the full viewport for comfortable prescription entry.
+   Keep it above the Current Bill fullscreen layer via the body portal. */
 .pos-power-modal-backdrop {
   position: fixed !important;
   z-index: 2147483647 !important;
   inset: 0 !important;
   display: grid !important;
-  place-items: center !important;
-  padding: clamp(8px, 2vh, 20px) !important;
-  overflow: auto !important;
+  place-items: stretch !important;
+  padding: 0 !important;
+  overflow: hidden !important;
   overscroll-behavior: contain !important;
-  background: rgba(3, 6, 19, .62) !important;
+  background: rgba(3, 6, 19, .72) !important;
 }
 .pos-power-modal-backdrop > .pos-power-modal {
-  width: min(820px, calc(100vw - 24px)) !important;
-  max-width: 100% !important;
-  max-height: calc(100dvh - 24px) !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
   min-height: 0 !important;
+  margin: 0 !important;
+  padding: clamp(20px, 3vw, 44px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
   box-sizing: border-box !important;
+  box-shadow: none !important;
+}
+.pos-power-modal-backdrop .pos-modal-toolbar {
+  max-width: 1440px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+.pos-power-modal-backdrop .pos-power-steps,
+.pos-power-modal-backdrop .pos-power-step-panel,
+.pos-power-modal-backdrop .pos-modal-actions,
+.pos-power-modal-backdrop .pos-return-error {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
 }
 .pos-power-modal-backdrop .pos-power-step-panel {
   min-width: 0;
+  padding: 28px 0;
 }
 .pos-power-modal-backdrop .pos-coating-row {
   grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(110px, .65fr) minmax(0, 1fr) minmax(90px, .55fr) 36px;
 }
+.pos-power-modal-backdrop .pos-power-eye-card {
+  padding: 24px;
+  gap: 16px;
+}
+.pos-power-modal-backdrop .pos-power-eye-card input,
+.pos-power-modal-backdrop .pos-power-eye-card select {
+  height: 48px;
+  font-size: 15px;
+}
 @media (max-width: 640px) {
   .pos-power-modal-backdrop > .pos-power-modal {
-    width: calc(100vw - 16px) !important;
-    max-height: calc(100dvh - 16px) !important;
-    padding: 14px !important;
+    padding: 16px !important;
+  }
+  .pos-power-modal-backdrop .pos-power-step-panel {
+    padding: 18px 0;
   }
   .pos-power-modal-backdrop .pos-coating-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
