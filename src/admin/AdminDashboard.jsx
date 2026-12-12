@@ -3233,26 +3233,36 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
 function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onFilterChange, onNotice, pendingOrderCount, onNotificationRefresh }) {
   const [search, setSearch] = useState("");
   const [range, setRange] = useState(EMPTY_RANGE);
-  // Website orders start in the Unchecked queue. Admins can switch to all orders.
-  const [statusFilter, setStatusFilter] = useState("PENDING");
+  const [activeSection, setActiveSection] = useState("UNCHECKED");
+  const [statusFilter, setStatusFilter] = useState("CONFIRMED");
+  const isFinishedStatus = (status) => ["DELIVERED", "CANCELLED"].includes((status || "").toUpperCase());
+  const isInProcessStatus = (status) => ["CONFIRMED", "SHIPPED", "OUT_FOR_DELIVERY"].includes((status || "").toUpperCase());
+  const requestStatus = activeSection === "UNCHECKED"
+    ? "PENDING"
+    : activeSection === "ON_PROCESS"
+      ? statusFilter
+      : "ALL";
   const [selectedId, setSelectedId] = useState(null);
 
   const bulk = useBulkClear({ api, onNotice, onReload });
-  const visibleOrders = statusFilter === "ALL"
-    ? orders
-    : orders.filter((order) => (order.orderStatus || "PENDING").toUpperCase() === statusFilter);
+  const visibleOrders = orders.filter((order) => {
+    const status = (order.orderStatus || "PENDING").toUpperCase();
+    if (activeSection === "UNCHECKED") return status === "PENDING";
+    if (activeSection === "ON_PROCESS") return isInProcessStatus(status) && status === statusFilter;
+    return isFinishedStatus(status);
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
       onFilterChange({
         search: search.trim(),
-        status: statusFilter,
+        status: requestStatus,
         startDate: range.start,
         endDate: range.end,
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, statusFilter, range.start, range.end, onFilterChange]);
+  }, [search, activeSection, statusFilter, range.start, range.end, onFilterChange]);
 
   const selectedOrder = orders.find((o) => o.id === selectedId) ?? null;
 
@@ -3266,7 +3276,8 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
   const resetFilters = () => {
     setSearch("");
     setRange(EMPTY_RANGE);
-    setStatusFilter("ALL");
+    setActiveSection("UNCHECKED");
+    setStatusFilter("CONFIRMED");
   };
 
   const handleClear = () =>
@@ -3313,20 +3324,29 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
         <button
           type="button"
           role="tab"
-          aria-selected={statusFilter === "PENDING"}
-          className={`marketing-tab ${statusFilter === "PENDING" ? "active" : ""}`}
-          onClick={() => setStatusFilter("PENDING")}
+          aria-selected={activeSection === "UNCHECKED"}
+          className={`marketing-tab ${activeSection === "UNCHECKED" ? "active" : ""}`}
+          onClick={() => setActiveSection("UNCHECKED")}
         >
           Unchecked ({pendingOrderCount})
         </button>
         <button
           type="button"
           role="tab"
-          aria-selected={statusFilter !== "PENDING"}
-          className={`marketing-tab ${statusFilter !== "PENDING" ? "active" : ""}`}
-          onClick={() => setStatusFilter("ALL")}
+          aria-selected={activeSection === "ON_PROCESS"}
+          className={`marketing-tab ${activeSection === "ON_PROCESS" ? "active" : ""}`}
+          onClick={() => setActiveSection("ON_PROCESS")}
         >
-          All Orders
+          On Process
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === "FINISHED"}
+          className={`marketing-tab ${activeSection === "FINISHED" ? "active" : ""}`}
+          onClick={() => setActiveSection("FINISHED")}
+        >
+          Finished
         </button>
       </div>
 
@@ -3343,19 +3363,20 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
           onChange={setSearch}
         />
 
-        <select
-          className="admin-filter-select"
-          aria-label="Filter orders by delivery status"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All delivery statuses</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+        {activeSection === "ON_PROCESS" && (
+          <select
+            className="admin-filter-select"
+            aria-label="Filter orders in process by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            {ORDER_STATUSES.filter((s) => ["CONFIRMED", "SHIPPED", "OUT_FOR_DELIVERY"].includes(s.value)).map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        )}
 
         <span aria-live="polite">
           {visibleOrders.length} shown · {orders.length} loaded of {pageInfo?.totalElements ?? orders.length} orders
