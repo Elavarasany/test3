@@ -46,6 +46,7 @@ function PosNotificationBridge() {
   );
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     if (!isAdminWorkspace || !token || role !== "ADMIN") return undefined;
@@ -146,53 +147,74 @@ function PosNotificationBridge() {
     }
   };
 
-  if (!isAdminWorkspace || !token || role !== "ADMIN") return null;
+  if (!isAdminWorkspace || !token || role !== "ADMIN" || !visible) return null;
   const total = unread.orders + unread.appointments;
   const itemStyle = {
     display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between",
     gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #edf0f4",
     background: "#fff", color: "#17283d", textAlign: "left", cursor: "pointer", fontSize: 13
   };
+  const panelStyle = {
+    width: "min(360px, calc(100vw - 28px))",
+    marginBottom: 12,
+    overflow: "hidden",
+    border: "1px solid rgba(216, 225, 236, .95)",
+    borderRadius: 18,
+    background: "#ffffff",
+    boxShadow: "0 22px 60px rgba(15, 35, 60, .20)",
+    color: "#17283d"
+  };
+  const closeButtonStyle = {
+    display: "grid", placeItems: "center", width: 28, height: 28,
+    border: "1px solid rgba(255,255,255,.22)", borderRadius: 9,
+    background: "rgba(255,255,255,.10)", color: "#fff",
+    fontSize: 18, lineHeight: 1, cursor: "pointer"
+  };
   return (
-    <div style={{ position: "fixed", right: 22, bottom: 22, zIndex: 10500, fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ position: "fixed", right: 24, bottom: 24, zIndex: 10500, fontFamily: '"DM Sans", system-ui, sans-serif' }}>
       {open && (
-        <section aria-label="Admin notifications" style={{
-          width: "min(340px, calc(100vw - 32px))", marginBottom: 10, overflow: "hidden",
-          border: "1px solid #e2e8f0", borderRadius: 14, background: "#fff",
-          boxShadow: "0 16px 48px rgba(15,23,42,.22)", color: "#17283d"
-        }}>
-          <div style={{ padding: "15px 16px", background: "#10243d", color: "#fff" }}>
-            <strong style={{ fontSize: 14 }}>Notifications</strong>
-            <div style={{ marginTop: 4, color: "#cbd5e1", fontSize: 11 }}>New website activity · updates every 15 seconds</div>
+        <section aria-label="Admin notifications" style={panelStyle}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 17px", background: "linear-gradient(135deg, #10243d 0%, #1b3b5d 100%)", color: "#fff" }}>
+            <div>
+              <strong style={{ fontSize: 14, letterSpacing: ".1px" }}>Notifications</strong>
+              <div style={{ marginTop: 4, color: "#cbd7e5", fontSize: 11 }}>Website activity · live updates</div>
+            </div>
+            <button type="button" aria-label="Close notification panel" onClick={() => setOpen(false)} style={closeButtonStyle}>×</button>
           </div>
-          <button type="button" style={itemStyle} onClick={() => navigate("/admin/dashboard?section=Orders")}>
-            <span><strong>New orders</strong><br /><small style={{ color: "#64748b" }}>Open website orders</small></span>
-            <strong style={{ color: unread.orders ? "#b42318" : "#64748b" }}>{unread.orders}</strong>
+          <button type="button" style={{ ...itemStyle, padding: "15px 17px", borderTop: 0 }} onClick={() => navigate("/admin/dashboard?section=Orders")}>
+            <span><strong style={{ fontSize: 13 }}>New orders</strong><br /><small style={{ color: "#7b8797", fontSize: 11 }}>Review website orders</small></span>
+            <strong style={{ display: "grid", placeItems: "center", minWidth: 30, height: 30, padding: "0 8px", borderRadius: 10, background: unread.orders ? "#fff0ed" : "#f1f4f8", color: unread.orders ? "#b42318" : "#64748b", fontSize: 12 }}>{unread.orders}</strong>
           </button>
-          <button type="button" style={itemStyle} onClick={() => navigate("/admin/dashboard?section=Appointments")}>
-            <span><strong>Appointments</strong><br /><small style={{ color: "#64748b" }}>Open appointment bookings</small></span>
-            <strong style={{ color: unread.appointments ? "#b42318" : "#64748b" }}>{unread.appointments}</strong>
+          <button type="button" style={{ ...itemStyle, padding: "15px 17px" }} onClick={() => navigate("/admin/dashboard?section=Appointments")}>
+            <span><strong style={{ fontSize: 13 }}>Appointments</strong><br /><small style={{ color: "#7b8797", fontSize: 11 }}>Review new bookings</small></span>
+            <strong style={{ display: "grid", placeItems: "center", minWidth: 30, height: 30, padding: "0 8px", borderRadius: 10, background: unread.appointments ? "#fff0ed" : "#f1f4f8", color: unread.appointments ? "#b42318" : "#64748b", fontSize: 12 }}>{unread.appointments}</strong>
           </button>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: 12, background: "#f8fafc" }}>
-            <span style={{ fontSize: 11, color: "#64748b" }}>{message || (pushConfigured ? "Desktop alerts enabled" : "In-app alerts active")}</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 15px", borderTop: "1px solid #edf0f4", background: "#f8fafc" }}>
+            <span style={{ fontSize: 11, color: "#718096" }}>{message || (pushConfigured ? "Desktop alerts are enabled" : "In-app alerts are active")}</span>
             <button type="button" onClick={enablePush} disabled={permission === "granted" && pushConfigured}
-              style={{ border: 0, borderRadius: 7, padding: "8px 10px", background: "#10243d", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer", opacity: permission === "granted" && pushConfigured ? .55 : 1 }}>
+              style={{ flex: "0 0 auto", border: "1px solid #d9e1eb", borderRadius: 8, padding: "8px 10px", background: "#fff", color: "#243b58", fontSize: 11, fontWeight: 750, cursor: "pointer", opacity: permission === "granted" && pushConfigured ? .6 : 1 }}>
               {permission === "granted" && pushConfigured ? "Alerts on" : "Enable desktop"}
             </button>
           </div>
         </section>
       )}
-      <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
-        aria-label={`Notifications, ${total} unread`}
-        style={{
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-          minHeight: 48, padding: "0 17px", border: "1px solid #d6deea", borderRadius: 999,
-          background: "#10243d", color: "#fff", boxShadow: "0 8px 24px rgba(15,23,42,.25)",
-          fontSize: 13, fontWeight: 700, cursor: "pointer"
-        }}>
-        <span aria-hidden="true">🔔</span> Notifications
-        <span style={{ minWidth: 22, height: 22, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 99, background: total ? "#c33228" : "#52647a", color: "#fff", fontSize: 11 }}>{total > 99 ? "99+" : total}</span>
-      </button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+        <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
+          aria-label={`Notifications, ${total} unread`}
+          style={{
+            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
+            minHeight: 48, padding: "0 17px 0 15px", border: "1px solid #d9e2ed",
+            borderRadius: 14, background: "#fff", color: "#19324f",
+            boxShadow: "0 8px 28px rgba(15,35,60,.15)", fontSize: 13,
+            fontWeight: 750, cursor: "pointer", transition: "box-shadow .18s ease, transform .18s ease"
+          }}>
+          <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 9, background: "#f0f4f8", fontSize: 15 }} aria-hidden="true">🔔</span>
+          <span>Notifications</span>
+          <span style={{ minWidth: 23, height: 23, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 8, background: total ? "#b42318" : "#e9eef4", color: total ? "#fff" : "#52647a", fontSize: 11, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>
+        </button>
+        <button type="button" onClick={() => { setVisible(false); setOpen(false); }} aria-label="Temporarily hide notification bar" title="Hide until refresh"
+          style={{ display: "grid", placeItems: "center", width: 30, height: 30, border: "1px solid #dce3ec", borderRadius: 10, background: "#fff", color: "#64748b", boxShadow: "0 5px 16px rgba(15,35,60,.12)", fontSize: 17, lineHeight: 1, cursor: "pointer" }}>×</button>
+      </div>
     </div>
   );
 }
