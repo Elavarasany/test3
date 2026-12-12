@@ -1242,6 +1242,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierBillItems, setSupplierBillItems] = useState([]);
   const [supplierBillItemsLoading, setSupplierBillItemsLoading] = useState(false);
   const [supplierBillsLoading, setSupplierBillsLoading] = useState(false);
+  const [supplierBillsMoreLoading, setSupplierBillsMoreLoading] = useState(false);
+  const [supplierBillsPage, setSupplierBillsPage] = useState(0);
+  const [supplierBillsHasMore, setSupplierBillsHasMore] = useState(false);
+  const [supplierBillsTotal, setSupplierBillsTotal] = useState(0);
   const [supplierPayablesAging, setSupplierPayablesAging] = useState(null);
   const [supplierPayablesAgingLoading, setSupplierPayablesAgingLoading] = useState(false);
   const [supplierPaymentHistoryBillId, setSupplierPaymentHistoryBillId] = useState(null);
@@ -1348,22 +1352,28 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     finally { setProcurementMoreLoading(false); }
   };
 
-  const loadSupplierBills = useCallback(async () => {
-    if (staffRole !== "ADMIN") { setSupplierBills([]); return; }
-    setSupplierBillsLoading(true);
+  const loadSupplierBills = useCallback(async (page = 0, append = false) => {
+    if (staffRole !== "ADMIN") { setSupplierBills([]); setSupplierBillsHasMore(false); return; }
+    if (append) setSupplierBillsMoreLoading(true); else setSupplierBillsLoading(true);
     onError("");
     try {
-      const rows = [];
-      let page = 0;
-      let hasNext = true;
-      while (hasNext) {
-        const data = await apiRequest(`/admin/procurement/supplier-bills?page=${page}&size=100`);
-        const content = Array.isArray(data?.content) ? data.content : [];
-        rows.push(...content);
-        hasNext = Boolean(data?.hasNext);
-        page += 1;
+      const data = await apiRequest(`/admin/procurement/supplier-bills?page=${page}&size=50`);
+      let rows = Array.isArray(data?.content) ? data.content : [];
+      let nextPage = Number(data?.number ?? page);
+      let hasNext = Boolean(data?.hasNext);
+      const pendingIds = [pendingSupplierCreditNoteRecord.current?.billId, pendingSupplierPaymentRecord.current?.billId].filter(Boolean).map(Number);
+      // Only walk beyond the first page when recovering a previously interrupted bill action.
+      while (hasNext && pendingIds.some((id) => !rows.some((bill) => Number(bill.id) === id))) {
+        nextPage += 1;
+        const next = await apiRequest(`/admin/procurement/supplier-bills?page=${nextPage}&size=50`);
+        const content = Array.isArray(next?.content) ? next.content : [];
+        rows = [...rows, ...content];
+        hasNext = Boolean(next?.hasNext);
       }
-      setSupplierBills(rows);
+      setSupplierBills((current) => append ? [...current, ...rows.filter((bill) => !current.some((existing) => existing.id === bill.id))] : rows);
+      setSupplierBillsPage(nextPage);
+      setSupplierBillsHasMore(hasNext);
+      setSupplierBillsTotal(Number(data?.totalElements ?? rows.length));
       const pendingCreditNote = pendingSupplierCreditNoteRecord.current;
       if (pendingCreditNote?.billId) {
         const target = rows.find((bill) => Number(bill.id) === Number(pendingCreditNote.billId));
@@ -1389,7 +1399,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         }
       }
     } catch (err) { onError(err.message); }
-    finally { setSupplierBillsLoading(false); }
+    finally { setSupplierBillsLoading(false); setSupplierBillsMoreLoading(false); }
   }, [staffRole]);
 
   const submitSupplierBill = async (event) => {
@@ -3201,7 +3211,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                     <option value="FINISHED">Finished</option>
                   </select>
                 </label>
-                <span>{filteredSupplierBills.length} / {supplierBills.length} bills</span>
+                <span>{filteredSupplierBills.length} shown · {supplierBills.length} loaded of {supplierBillsTotal} bills</span>
               </div>
               {supplierBillsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading supplier bills…</span></div>
                 : !supplierBills.length ? <div className="pos-empty-state"><FileText /><span>No supplier bills have been recorded.</span></div>
@@ -3220,6 +3230,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                       </>}
                     </div>
                   </article>)}
+              {supplierBillsHasMore && (
+                <div className="pos-pagination">
+                  <span>Showing {supplierBills.length} of {supplierBillsTotal} supplier bills</span>
+                  <button type="button" className="pos-button secondary compact" disabled={supplierBillsMoreLoading || supplierBillsLoading} onClick={() => loadSupplierBills(supplierBillsPage + 1, true)}>
+                    {supplierBillsMoreLoading ? "Loading…" : "Load more bills"}
+                  </button>
+                </div>
+              )}
               {supplierBillItemsTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSupplierBillItemsTarget(null); setSupplierBillItems([]); } }}>
                 <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-accepted-products-title">
                   <header><div><span>SUPPLIER BILL</span><h3 id="supplier-accepted-products-title">Accepted products</h3><p>{supplierBillItemsTarget.supplierName || "Supplier"} · {supplierBillItemsTarget.invoiceNumber}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierBillItemsTarget(null); setSupplierBillItems([]); }}>Close</button></header>
