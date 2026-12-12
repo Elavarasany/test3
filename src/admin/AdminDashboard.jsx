@@ -6200,7 +6200,17 @@ export default function AdminDashboard() {
                           }}
                         >
                           <Icon size={19} aria-hidden="true" />
-                          <span>{item.label || item.name}</span>
+                          <span className="admin-nav-item-label">{item.label || item.name}</span>
+                          {item.name === "Orders" && notificationCounts.orders > 0 && (
+                            <span className="admin-nav-count-badge" aria-label={`${notificationCounts.orders} pending orders`}>
+                              {notificationCounts.orders > 99 ? "99+" : notificationCounts.orders}
+                            </span>
+                          )}
+                          {item.name === "Appointments" && notificationCounts.appointments > 0 && (
+                            <span className="admin-nav-count-badge" aria-label={`${notificationCounts.appointments} unchecked appointments`}>
+                              {notificationCounts.appointments > 99 ? "99+" : notificationCounts.appointments}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
