@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Users,
   Megaphone,
-  Settings,
   LogOut,
   Menu,
   TrendingUp,
@@ -107,7 +106,6 @@ const MENU_SECTIONS = [
       { name: "Marketing", icon: Megaphone },
       { name: "Payment Settlements", icon: Landmark, adminOnly: true },
       { name: "Payment Disputes", icon: ShieldAlert, adminOnly: true },
-      { name: "Settings", icon: Settings },
     ],
   },
 ];
@@ -5117,74 +5115,6 @@ function CategoryImagesEditor({ api, images, loading, onReload, onNotice }) {
    SETTINGS
 ========================= */
 
-function SettingsPage({ onNavigate, isAdmin }) {
-  const sections = [
-    {
-      title: "Product catalogue",
-      description: "Manage products and their existing website visibility setting. Visibility is controlled per product.",
-      action: "Manage products",
-      page: "Products",
-    },
-    {
-      title: "Storefront marketing",
-      description: "Manage the existing website banners and offer bars. These already have their own database records.",
-      action: "Manage marketing",
-      page: "Marketing",
-    },
-    ...(isAdmin ? [{
-      title: "Inventory locations",
-      description: "View and register inventory locations using the existing location records. These are operational locations, not a separate customer-facing store profile.",
-      action: "Manage locations",
-      page: "Location Management",
-    }] : []),
-  ];
-
-  return (
-    <section className="admin-content">
-      <PageHeading
-        title="Settings"
-        description="Manage configuration through the existing database-backed sections. No duplicate settings or unsupported controls are added here."
-      />
-
-      <div className="admin-settings-grid">
-        {sections.map((section) => (
-          <article className="admin-table-card admin-settings-card" key={section.page}>
-            <div className="admin-table-heading">
-              <div>
-                <h3>{section.title}</h3>
-                <p>{section.description}</p>
-              </div>
-            </div>
-            <div className="admin-settings-card-action">
-              <button
-                type="button"
-                className="admin-secondary-button"
-                onClick={() => onNavigate(section.page)}
-              >
-                {section.action}
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <div className="admin-table-card admin-settings-note">
-        <div className="admin-table-heading">
-          <div>
-            <h3>Not available as saved settings</h3>
-            <p>
-              Delivery charges, business hours, contact details, email preferences,
-              merchant notification toggles, and a global out-of-stock display switch
-              do not have confirmed matching settings fields in the current database.
-              They are intentionally not shown as editable controls.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function StaffManagementPage({ api, onNotice }) {
   const confirm = useConfirm();
   const staffRequestRef = useRef(0);
@@ -6127,13 +6057,6 @@ export default function AdminDashboard() {
         return isAdmin ? <StaffManagementPage api={api} onNotice={setNotice} /> : null;
       case "Audit Log":
         return isAdmin ? <AdminAuditLogPage api={api} /> : null;
-      case "Settings":
-        return (
-          <SettingsPage
-            onNavigate={navigateTo}
-            isAdmin={isAdmin}
-          />
-        );
       default:
         return null;
     }
