@@ -9274,16 +9274,16 @@
   cursor: pointer !important;
   transition: background .15s ease, border-color .15s ease, color .15s ease !important;
 }
-.pos-app .pos-page .pos-report-table-nav button:hover {
-  border-color: #b8c5bd !important;
-  background: #f0f4f1 !important;
-  color: #29483a !important;
+.pos-app:has(.pos-shift-panel) .pos-page .pos-report-table-nav button:hover {
+  border-color: var(--sale-primary) !important;
+  background: color-mix(in srgb, var(--sale-primary) 8%, #ffffff) !important;
+  color: var(--sale-primary) !important;
 }
-.pos-app .pos-page .pos-report-table-nav button.active,
-.pos-app .pos-page .pos-report-table-nav button[aria-selected="true"] {
-  border-color: #315f4b !important;
-  background: #315f4b !important;
-  color: #fff !important;
+.pos-app:has(.pos-shift-panel) .pos-page .pos-report-table-nav button.active,
+.pos-app:has(.pos-shift-panel) .pos-page .pos-report-table-nav button[aria-selected="true"] {
+  border-color: var(--sale-primary) !important;
+  background: var(--sale-primary) !important;
+  color: #ffffff !important;
 }
 .pos-app .pos-page .pos-report-table-view {
   min-height: 180px !important;
