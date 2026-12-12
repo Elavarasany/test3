@@ -2734,7 +2734,7 @@
   .pos-customer-profile-avatar { width:38px; height:38px; flex-basis:38px; }
   .pos-customer-profile-header h2 { font-size:18px; }
   .pos-customer-profile-header p { font-size:10px; }
-  .pos-customer-profile-edit-button { padding:0 10px; }
+  .pos-customer-edit-button { padding:0 10px; }
   .pos-customer-profile-fields { grid-template-columns:1fr; }
   .pos-customer-eye-grid fieldset { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .pos-customer-profile-footer { flex-wrap:wrap; }
