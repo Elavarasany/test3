@@ -34,6 +34,9 @@ const FaceAnalysis = lazy(() => import("./FaceAnalysis"));
 
 const API_BASE = API_BASE_URL;
 const API_URL = `${API_BASE}/products`;
+
+const isOnlineStoreEligibleProduct = (product) =>
+  String(product?.category || "").trim().toLowerCase() !== "optical lenses";
 const CART_KEY = "nmk-cart";
 const WISHLIST_KEY = "nmk-wishlist";
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
@@ -2701,7 +2704,7 @@ export default function CustomerWebsite() {
         const rawProducts = Array.isArray(payload) ? payload : payload?.content;
         if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
 
-        const firstPage = rawProducts.map((product) => toProduct(product, websiteImages));
+        const firstPage = rawProducts.filter(isOnlineStoreEligibleProduct).map((product) => toProduct(product, websiteImages));
         setProducts(firstPage);
         setProductsPage(Array.isArray(payload) ? 0 : Number(payload.number || 0));
         setProductsHasNext(Array.isArray(payload) ? false : Boolean(payload.last === false));
@@ -2720,7 +2723,9 @@ export default function CustomerWebsite() {
             const lookup = await fetch(`${API_URL}/${encodeURIComponent(id)}`, { signal });
             if (lookup.status === 404) return { id, unavailable: true };
             if (!lookup.ok) return { id, unavailable: false };
-            return { id, product: toProduct(await lookup.json(), websiteImages), unavailable: false };
+            const product = await lookup.json();
+            if (!isOnlineStoreEligibleProduct(product)) return { id, unavailable: true };
+            return { id, product: toProduct(product, websiteImages), unavailable: false };
           } catch (lookupError) {
             if (lookupError.name === "AbortError") throw lookupError;
             return { id, unavailable: false };
@@ -2760,7 +2765,7 @@ export default function CustomerWebsite() {
         const rawProducts = Array.isArray(payload) ? payload : payload?.content;
         if (!Array.isArray(rawProducts)) throw new Error("Unexpected product data");
 
-        const nextProducts = rawProducts.map((product) => toProduct(product, websiteImages));
+        const nextProducts = rawProducts.filter(isOnlineStoreEligibleProduct).map((product) => toProduct(product, websiteImages));
         setProducts((current) => [
           ...current,
           ...nextProducts.filter((product) => !current.some((existing) => Number(existing.id) === Number(product.id))),
