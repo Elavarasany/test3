@@ -1361,7 +1361,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       let rows = Array.isArray(data?.content) ? data.content : [];
       let nextPage = Number(data?.number ?? page);
       let hasNext = Boolean(data?.hasNext);
-      const pendingIds = [pendingSupplierCreditNoteRecord.current?.billId, pendingSupplierPaymentRecord.current?.billId].filter(Boolean).map(Number);
+      const pendingIds = append ? [] : [pendingSupplierCreditNoteRecord.current?.billId, pendingSupplierPaymentRecord.current?.billId].filter(Boolean).map(Number);
       // Only walk beyond the first page when recovering a previously interrupted bill action.
       while (hasNext && pendingIds.some((id) => !rows.some((bill) => Number(bill.id) === id))) {
         nextPage += 1;
