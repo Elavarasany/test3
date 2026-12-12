@@ -35,7 +35,8 @@ const decodeVapidPublicKey = (base64Url) => {
 // subscription active there and expose a combined unread indicator.
 function PosNotificationBridge() {
   const location = useLocation();
-  const isPos = location.pathname === "/admin/pos";
+  const isAdminWorkspace = ["/admin/pos", "/admin/select-store", "/admin/administration", "/admin/dashboard"].includes(location.pathname);
+  const navigate = (path) => window.dispatchEvent(new CustomEvent("nmk-notification-navigate", { detail: path }));
   const token = sessionStorage.getItem("adminToken");
   const role = sessionStorage.getItem("adminRole");
   const [unread, setUnread] = useState({ orders: 0, appointments: 0 });
@@ -44,9 +45,10 @@ function PosNotificationBridge() {
     typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
   );
   const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!isPos || !token || role !== "ADMIN") return undefined;
+    if (!isAdminWorkspace || !token || role !== "ADMIN") return undefined;
     let active = true;
     const load = async () => {
       try {
@@ -62,16 +64,16 @@ function PosNotificationBridge() {
         });
         setPushConfigured(Boolean(data.pushEnabled));
       } catch {
-        // Keep the last server-confirmed count during network interruptions.
+        // Preserve the last server-confirmed counts while offline.
       }
     };
     load();
     const interval = window.setInterval(load, 15000);
     return () => { active = false; window.clearInterval(interval); };
-  }, [isPos, token, role]);
+  }, [isAdminWorkspace, token, role]);
 
   useEffect(() => {
-    if (!isPos || !token || role !== "ADMIN" || permission !== "granted"
+    if (!isAdminWorkspace || !token || role !== "ADMIN" || permission !== "granted"
         || !("serviceWorker" in navigator) || !("PushManager" in window)) return undefined;
     let active = true;
     (async () => {
@@ -91,18 +93,25 @@ function PosNotificationBridge() {
         });
         await fetch(`${API_BASE_URL}/admin/notifications/subscriptions`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify(subscription.toJSON()),
         });
       } catch {
-        // In-app unread counts continue to work if push registration is unavailable.
+        // The in-app notification control remains available without push.
       }
     })();
     return () => { active = false; };
-  }, [isPos, token, role, permission]);
+  }, [isAdminWorkspace, token, role, permission]);
+
+  useEffect(() => {
+    const handler = (event) => {
+      if (event.detail) window.history.pushState({}, "", event.detail);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      setOpen(false);
+    };
+    window.addEventListener("nmk-notification-navigate", handler);
+    return () => window.removeEventListener("nmk-notification-navigate", handler);
+  }, []);
 
   const enablePush = async () => {
     try {
@@ -126,10 +135,7 @@ function PosNotificationBridge() {
       });
       const saved = await fetch(`${API_BASE_URL}/admin/notifications/subscriptions`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(subscription.toJSON()),
       });
       if (!saved.ok) throw new Error("This device could not be registered for push notifications.");
@@ -140,28 +146,56 @@ function PosNotificationBridge() {
     }
   };
 
-  if (!isPos || !token || role !== "ADMIN") return null;
+  if (!isAdminWorkspace || !token || role !== "ADMIN") return null;
   const total = unread.orders + unread.appointments;
+  const itemStyle = {
+    display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between",
+    gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #edf0f4",
+    background: "#fff", color: "#17283d", textAlign: "left", cursor: "pointer", fontSize: 13
+  };
   return (
-    <div style={{
-      position: "fixed", top: 12, right: 16, zIndex: 1200,
-      display: "flex", alignItems: "center", gap: 8,
-      padding: "8px 10px", borderRadius: 10,
-      background: "#ffffff", color: "#17283d",
-      boxShadow: "0 4px 18px rgba(15, 23, 42, .18)",
-      fontSize: 12, fontWeight: 600
-    }}>
-      <span>Orders {unread.orders} · Appointments {unread.appointments}</span>
-      {total > 0 && <span style={{ background: "#b42318", color: "#fff", borderRadius: 99, padding: "3px 7px" }}>{total > 99 ? "99+" : total}</span>}
-      <button type="button" onClick={enablePush} disabled={permission === "granted" && pushConfigured}
-        style={{ border: 0, borderRadius: 7, padding: "6px 8px", cursor: "pointer", background: "#17283d", color: "#fff", fontSize: 11 }}>
-        {permission === "granted" && pushConfigured ? "Alerts on" : "Enable alerts"}
+    <div style={{ position: "fixed", right: 22, bottom: 22, zIndex: 15000, fontFamily: "system-ui, sans-serif" }}>
+      {open && (
+        <section aria-label="Admin notifications" style={{
+          width: "min(340px, calc(100vw - 32px))", marginBottom: 10, overflow: "hidden",
+          border: "1px solid #e2e8f0", borderRadius: 14, background: "#fff",
+          boxShadow: "0 16px 48px rgba(15,23,42,.22)", color: "#17283d"
+        }}>
+          <div style={{ padding: "15px 16px", background: "#10243d", color: "#fff" }}>
+            <strong style={{ fontSize: 14 }}>Notifications</strong>
+            <div style={{ marginTop: 4, color: "#cbd5e1", fontSize: 11 }}>New website activity · updates every 15 seconds</div>
+          </div>
+          <button type="button" style={itemStyle} onClick={() => navigate("/admin/dashboard?section=Orders")}>
+            <span><strong>New orders</strong><br /><small style={{ color: "#64748b" }}>Open website orders</small></span>
+            <strong style={{ color: unread.orders ? "#b42318" : "#64748b" }}>{unread.orders}</strong>
+          </button>
+          <button type="button" style={itemStyle} onClick={() => navigate("/admin/dashboard?section=Appointments")}>
+            <span><strong>Appointments</strong><br /><small style={{ color: "#64748b" }}>Open appointment bookings</small></span>
+            <strong style={{ color: unread.appointments ? "#b42318" : "#64748b" }}>{unread.appointments}</strong>
+          </button>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: 12, background: "#f8fafc" }}>
+            <span style={{ fontSize: 11, color: "#64748b" }}>{message || (pushConfigured ? "Desktop alerts enabled" : "In-app alerts active")}</span>
+            <button type="button" onClick={enablePush} disabled={permission === "granted" && pushConfigured}
+              style={{ border: 0, borderRadius: 7, padding: "8px 10px", background: "#10243d", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer", opacity: permission === "granted" && pushConfigured ? .55 : 1 }}>
+              {permission === "granted" && pushConfigured ? "Alerts on" : "Enable desktop"}
+            </button>
+          </div>
+        </section>
+      )}
+      <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open}
+        aria-label={`Notifications, ${total} unread`}
+        style={{
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+          minHeight: 48, padding: "0 17px", border: "1px solid #d6deea", borderRadius: 999,
+          background: "#10243d", color: "#fff", boxShadow: "0 8px 24px rgba(15,23,42,.25)",
+          fontSize: 13, fontWeight: 700, cursor: "pointer"
+        }}>
+        <span aria-hidden="true">♢</span> Notifications
+        <span style={{ minWidth: 22, height: 22, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 99, background: total ? "#c33228" : "#52647a", color: "#fff", fontSize: 11 }}>{total > 99 ? "99+" : total}</span>
       </button>
-      {message && <span role="status">{message}</span>}
     </div>
   );
 }
-
 
 const isAdminAuthenticated = () =>
   Boolean(sessionStorage.getItem(TOKEN_KEY));
