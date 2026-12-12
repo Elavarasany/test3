@@ -6056,7 +6056,7 @@ export default function PosTerminal() {
                     <div className="pos-cart-coatings-title">{item.saleType==="LENS_ONLY"?"Lens-only breakdown":"Lens / coating breakdown"}</div>
                     {item.lensDetails && <div><span>{item.lensDetails.brand} · {item.lensDetails.material}{item.lensDetails.index ? " · "+item.lensDetails.index : ""}</span><strong>Lens details</strong></div>}
                     <div><span>{item.saleType==="LENS_ONLY"?"Lens product":"Frame"}</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
-                    {item.coatings.map((coating,index)=><div key={index}><span>{coating.type} · {coating.brand}</span><strong>{money(coating.price)}</strong></div>)}
+                    {item.coatings.map((coating,index)=><div key={index}><span>{[coating.type,coating.brand,coating.material,coating.index ? "Index "+coating.index : ""].filter(Boolean).join(" · ")}</span><strong>{money(coating.price)}</strong></div>)}
                     <div className="pos-cart-coatings-total"><span>{item.saleType==="LENS_ONLY"?"Lens total":"Frame + coatings"}</span><strong>{money(item.unitPrice)}</strong></div>
                   </div>}
                 </div>)}</div>}
