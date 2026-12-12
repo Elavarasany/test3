@@ -3233,18 +3233,14 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
 function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoadMore, onFilterChange, onNotice, pendingOrderCount, onNotificationRefresh }) {
   const [search, setSearch] = useState("");
   const [range, setRange] = useState(EMPTY_RANGE);
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  // Website orders start in the Unchecked queue. Admins can switch to all orders.
+  const [statusFilter, setStatusFilter] = useState("PENDING");
   const [selectedId, setSelectedId] = useState(null);
-  const filterMountedRef = useRef(false);
 
   const bulk = useBulkClear({ api, onNotice, onReload });
   const visibleOrders = orders;
 
   useEffect(() => {
-    if (!filterMountedRef.current) {
-      filterMountedRef.current = true;
-      return undefined;
-    }
     const timer = setTimeout(() => {
       onFilterChange({
         search: search.trim(),
@@ -3617,6 +3613,27 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
             {tab.label} ({sections[tab.value].length})
           </button>
         ))}
+      </div>
+
+      <div className="marketing-tabs" role="tablist" aria-label="Online store order sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "PENDING"}
+          className={`marketing-tab ${statusFilter === "PENDING" ? "active" : ""}`}
+          onClick={() => setStatusFilter("PENDING")}
+        >
+          Unchecked ({pendingOrderCount})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter !== "PENDING"}
+          className={`marketing-tab ${statusFilter !== "PENDING" ? "active" : ""}`}
+          onClick={() => setStatusFilter("ALL")}
+        >
+          All Orders
+        </button>
       </div>
 
       <div className="admin-dashboard-actions">
