@@ -151,16 +151,16 @@ function PosNotificationBridge() {
   const total = unread.orders + unread.appointments;
   const itemStyle = {
     display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between",
-    gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #edf0f4",
-    background: "#fff", color: "#17283d", textAlign: "left", cursor: "pointer", fontSize: 13
+    gap: 12, padding: "12px 14px", border: 0, borderTop: "1px solid #eee7dc",
+    background: "#fdfbf7", color: "#17283d", textAlign: "left", cursor: "pointer", fontSize: 13
   };
   const panelStyle = {
     width: "min(360px, calc(100vw - 28px))",
     marginBottom: 12,
     overflow: "hidden",
-    border: "1px solid rgba(216, 225, 236, .95)",
+    border: "1px solid #e9e1d4",
     borderRadius: 18,
-    background: "#ffffff",
+    background: "#fffdf9",
     boxShadow: "0 22px 60px rgba(15, 35, 60, .20)",
     color: "#17283d"
   };
@@ -189,10 +189,10 @@ function PosNotificationBridge() {
             <span><strong style={{ fontSize: 13 }}>Appointments</strong><br /><small style={{ color: "#7b8797", fontSize: 11 }}>Review new bookings</small></span>
             <strong style={{ display: "grid", placeItems: "center", minWidth: 30, height: 30, padding: "0 8px", borderRadius: 10, background: unread.appointments ? "#fff0ed" : "#f1f4f8", color: unread.appointments ? "#b42318" : "#64748b", fontSize: 12 }}>{unread.appointments}</strong>
           </button>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 15px", borderTop: "1px solid #edf0f4", background: "#f8fafc" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 15px", borderTop: "1px solid #eee7dc", background: "#f7f3eb" }}>
             <span style={{ fontSize: 11, color: "#718096" }}>{message || (pushConfigured ? "Desktop alerts are enabled" : "In-app alerts are active")}</span>
             <button type="button" onClick={enablePush} disabled={permission === "granted" && pushConfigured}
-              style={{ flex: "0 0 auto", border: "1px solid #d9e1eb", borderRadius: 8, padding: "8px 10px", background: "#fff", color: "#243b58", fontSize: 11, fontWeight: 750, cursor: "pointer", opacity: permission === "granted" && pushConfigured ? .6 : 1 }}>
+              style={{ flex: "0 0 auto", border: "1px solid #d9e1eb", borderRadius: 8, padding: "8px 10px", background: "#fffdf9", color: "#243b58", fontSize: 11, fontWeight: 750, cursor: "pointer", opacity: permission === "granted" && pushConfigured ? .6 : 1 }}>
               {permission === "granted" && pushConfigured ? "Alerts on" : "Enable desktop"}
             </button>
           </div>
@@ -203,17 +203,17 @@ function PosNotificationBridge() {
           aria-label={`Notifications, ${total} unread`}
           style={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10,
-            minHeight: 48, padding: "0 17px 0 15px", border: "1px solid #d9e2ed",
-            borderRadius: 14, background: "#fff", color: "#19324f",
+            minHeight: 48, padding: "0 17px 0 15px", border: "1px solid #e7ddcf",
+            borderRadius: 14, background: "#fbf8f1", color: "#19324f",
             boxShadow: "0 8px 28px rgba(15,35,60,.15)", fontSize: 13,
             fontWeight: 750, cursor: "pointer", transition: "box-shadow .18s ease, transform .18s ease"
           }}>
-          <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 9, background: "#f0f4f8", fontSize: 15 }} aria-hidden="true">🔔</span>
+          <span style={{ display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 9, background: "#eee7da", fontSize: 15 }} aria-hidden="true">🔔</span>
           <span>Notifications</span>
           <span style={{ minWidth: 23, height: 23, display: "grid", placeItems: "center", padding: "0 6px", borderRadius: 8, background: total ? "#b42318" : "#e9eef4", color: total ? "#fff" : "#52647a", fontSize: 11, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{total > 99 ? "99+" : total}</span>
         </button>
         <button type="button" onClick={() => { setVisible(false); setOpen(false); }} aria-label="Temporarily hide notification bar" title="Hide until refresh"
-          style={{ display: "grid", placeItems: "center", width: 30, height: 30, border: "1px solid #dce3ec", borderRadius: 10, background: "#fff", color: "#64748b", boxShadow: "0 5px 16px rgba(15,35,60,.12)", fontSize: 17, lineHeight: 1, cursor: "pointer" }}>×</button>
+          style={{ display: "grid", placeItems: "center", width: 30, height: 30, border: "1px solid #e7ddcf", borderRadius: 10, background: "#fbf8f1", color: "#64748b", boxShadow: "0 5px 16px rgba(15,35,60,.12)", fontSize: 17, lineHeight: 1, cursor: "pointer" }}>×</button>
       </div>
     </div>
   );
