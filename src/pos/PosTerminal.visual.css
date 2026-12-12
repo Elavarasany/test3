@@ -9293,3 +9293,26 @@
 .pos-app .pos-page .pos-report-table-view h3 {
   margin: 0 0 10px !important;
 }
+
+
+/* Sort controls in the Top products report table. */
+.pos-app .pos-page .pos-report-table-view .pos-report-sort-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit !important;
+  font-weight: 650 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+.pos-app .pos-page .pos-report-table-view .pos-report-sort-button:hover {
+  color: #030613 !important;
+}
+.pos-app .pos-page .pos-report-table-view .pos-report-sort-button span {
+  color: #697386 !important;
+  font-size: 12px !important;
+}
