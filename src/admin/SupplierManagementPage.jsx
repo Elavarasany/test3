@@ -46,6 +46,10 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState(() => readPendingDraft()?.locationId || "");
   const [loadingMaster, setLoadingMaster] = useState(true);
+  const [supplierPage, setSupplierPage] = useState(0);
+  const [supplierHasMore, setSupplierHasMore] = useState(false);
+  const [supplierTotal, setSupplierTotal] = useState(0);
+  const [loadingMoreSuppliers, setLoadingMoreSuppliers] = useState(false);
   const requestIds = useRef({ master: 0, receipts: 0, products: 0, variants: 0, review: 0 });
   const [pageError, setPageError] = useState("");
 
@@ -96,26 +100,19 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     setLoadingMaster(true);
     setPageError("");
     try {
-      const [supplierPage, locationRows] = await Promise.all([
-        api.getJson(API_BASE_URL + "/admin/procurement/suppliers?page=0&size=100", "Unable to load registered suppliers"),
+      const [supplierData, locationRows] = await Promise.all([
+        api.getJson(API_BASE_URL + "/admin/procurement/suppliers?page=0&size=50", "Unable to load registered suppliers"),
         api.getJson(API_BASE_URL + "/admin/pos/locations", "Unable to load inventory locations")
       ]);
-      let supplierRows = Array.isArray(supplierPage?.content) ? [...supplierPage.content] : Array.isArray(supplierPage) ? supplierPage : [];
-      if (Array.isArray(supplierPage?.content)) {
-        for (let pageNumber = 1; pageNumber < Number(supplierPage.totalPages || 0); pageNumber += 1) {
-          const nextPage = await api.getJson(
-            API_BASE_URL + "/admin/procurement/suppliers?page=" + pageNumber + "&size=100",
-            "Unable to load registered suppliers"
-          );
-          if (Array.isArray(nextPage?.content)) supplierRows.push(...nextPage.content);
-        }
-      }
+      const supplierRows = Array.isArray(supplierData?.content) ? supplierData.content : Array.isArray(supplierData) ? supplierData : [];
       if (requestId !== requestIds.current.master) return;
       setSuppliers(supplierRows);
+      setSupplierPage(Number(supplierData?.number || 0));
+      setSupplierHasMore(Boolean(supplierData?.hasNext));
+      setSupplierTotal(Number(supplierData?.totalElements ?? supplierRows.length));
       const activeLocations = (Array.isArray(locationRows) ? locationRows : []).filter((row) => row.active !== false);
       setLocations(activeLocations);
-      setLocationId((current) => current && activeLocations.some((row) => String(row.id) === String(current))
-        ? current : String(activeLocations[0]?.id || ""));
+      setLocationId((current) => current && activeLocations.some((row) => String(row.id) === String(current)) ? current : String(activeLocations[0]?.id || ""));
     } catch (error) {
       if (requestId === requestIds.current.master) setPageError(error.message || "Unable to load supplier information.");
     } finally {
@@ -123,6 +120,25 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     }
   }, [api]);
 
+  const loadMoreSuppliers = async () => {
+    if (!supplierHasMore || loadingMoreSuppliers) return;
+    const requestId = ++requestIds.current.master;
+    setLoadingMoreSuppliers(true);
+    try {
+      const nextPage = supplierPage + 1;
+      const data = await api.getJson(API_BASE_URL + "/admin/procurement/suppliers?page=" + nextPage + "&size=50", "Unable to load registered suppliers");
+      if (requestId !== requestIds.current.master) return;
+      const rows = Array.isArray(data?.content) ? data.content : [];
+      setSuppliers((current) => [...current, ...rows.filter((row) => !current.some((existing) => existing.id === row.id))]);
+      setSupplierPage(Number(data?.number ?? nextPage));
+      setSupplierHasMore(Boolean(data?.hasNext));
+      setSupplierTotal(Number(data?.totalElements ?? supplierTotal));
+    } catch (error) {
+      if (requestId === requestIds.current.master) setPageError(error.message || "Unable to load more suppliers.");
+    } finally {
+      if (requestId === requestIds.current.master) setLoadingMoreSuppliers(false);
+    }
+  };
   const loadReceipts = useCallback(async () => {
     const requestId = ++requestIds.current.receipts;
     const requestedLocationId = locationId;
@@ -510,7 +526,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       </div>
 
       <div className="supplier-summary-grid">
-        <div className="supplier-summary-card"><span>Registered suppliers</span><strong>{activeSuppliers.length}</strong></div>
+        <div className="supplier-summary-card"><span>Registered suppliers</span><strong>{supplierTotal || activeSuppliers.length}</strong></div>
         <div className="supplier-summary-card"><span>Draft receipts</span><strong>{drafts.length}</strong></div>
         <div className="supplier-summary-card"><span>Completed receipts</span><strong>{receipts.filter((row) => row.status === "CONFIRMED").length}</strong></div>
       </div>
@@ -537,6 +553,8 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                 <option value="">Choose supplier</option>
                 {activeSuppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}{supplier.phone ? " · " + supplier.phone : ""}</option>)}
               </select>
+              <small className="supplier-muted">{activeSuppliers.length} loaded of {supplierTotal} suppliers</small>
+              {supplierHasMore && <button type="button" className="admin-secondary-button" onClick={loadMoreSuppliers} disabled={loadingMoreSuppliers || loadingMaster}>{loadingMoreSuppliers ? "Loading…" : "Load more suppliers"}</button>}
             </label>
             <label>Inventory location
               <select value={locationId} onChange={(event) => setLocationId(event.target.value)} required disabled={loadingMaster || !locations.length}>
