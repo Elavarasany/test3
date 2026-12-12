@@ -8,7 +8,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import CustomerWebsite from "./CustomerWebsite";
-import { API_CONFIGURATION_ERROR } from "./config/api";
+import { API_BASE_URL, API_CONFIGURATION_ERROR } from "./config/api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NetworkStatusBanner from "./components/NetworkStatusBanner";
 
