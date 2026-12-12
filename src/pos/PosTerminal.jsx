@@ -913,6 +913,7 @@ function ReceiptView({ sale, onClose }) {
     );
   };
   const receiptItems = sale.items || [];
+  const powerSections = receiptItems.map((item) => ({ item, content: renderInvoicePower(item) })).filter((entry) => entry.content);
   const customerAddress = String(sale.customerAddress || receiptCustomerProfile?.address || "").trim();
   const nextTestDue = sale.nextTestDue || receiptCustomerProfile?.nextTestDue || "Not recorded";
   const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || "").trim();
