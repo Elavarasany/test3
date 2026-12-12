@@ -850,7 +850,8 @@ function ReceiptView({ sale, onClose }) {
     const mode = String(prescription?.mode || "").toLowerCase();
     const coatings = Array.isArray(prescription?.coatings) ? prescription.coatings : [];
     const powerType = item.prescriptionType || (mode === "contact" ? "Contact Lens" : "");
-    const isOptical = Boolean(powerType || mode === "contact" || coatings.length);
+    const lensDetails = item.lensDetails || null;
+    const isOptical = Boolean(powerType || mode === "contact" || coatings.length || item.saleType === "LENS_ONLY" || lensDetails);
     if (!isOptical) return null;
 
     const eyeFields = mode === "contact"
@@ -870,9 +871,10 @@ function ReceiptView({ sale, onClose }) {
     return (
       <div className="pos-receipt-power-details">
         <div className="pos-receipt-power-heading">
-          <strong>Power details</strong>
-          {powerType && <span>{powerType}</span>}
+          <strong>{item.saleType === "LENS_ONLY" ? "Lens-only sale details" : "Power details"}</strong>
+          <span>{item.saleType === "LENS_ONLY" ? "Lens Only" : powerType}</span>
         </div>
+        {lensDetails && <table className="pos-receipt-detail-table"><tbody><tr><th>Lens brand</th><td>{lensDetails.brand || "—"}</td></tr><tr><th>Material</th><td>{lensDetails.material || "—"}</td></tr>{lensDetails.index && <tr><th>Index</th><td>{lensDetails.index}</td></tr>}</tbody></table>}
         {mode === "image" ? (
           <table className="pos-receipt-detail-table">
             <tbody><tr><th>Prescription</th><td>{prescription.imageName || "Uploaded prescription"}</td></tr></tbody>
@@ -937,7 +939,8 @@ function ReceiptView({ sale, onClose }) {
                     <td>
                       <strong>{item.productName}</strong>
                       <small>{item.sku || "—"}</small>
-                      {coatings.length > 0 && <small className="pos-receipt-price-kind">Frame</small>}
+                      {coatings.length > 0 && <small className="pos-receipt-price-kind">{item.saleType === "LENS_ONLY" ? "Lens product" : "Frame"}</small>}
+                      {item.saleType === "LENS_ONLY" && <small className="pos-receipt-price-kind">LENS ONLY</small>}
                     </td>
                     <td>{item.category || "—"}</td>
                     <td>{quantity}</td>
@@ -5194,7 +5197,7 @@ export default function PosTerminal() {
       const missingPower = cart.find((item) => {
         const category = String(item.category || "").toLowerCase();
         if (category.includes("contact lens")) return item.prescription?.mode !== "contact";
-        if (category.includes("eyeglass") || category.includes("power sunglasses")) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
+        if (category.includes("eyeglass") || category.includes("power sunglasses") || (category.includes("lens") && !category.includes("contact lens"))) return !item.prescriptionType || (item.prescriptionType !== "Frame Only" && !item.prescription);
         return false;
       });
       if (missingPower) { setPowerItem(missingPower); setError("Add the required power details before completing checkout."); return; }
@@ -6042,8 +6045,9 @@ export default function PosTerminal() {
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
                   {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
-                  {Array.isArray(item.coatings) && item.coatings.length > 0 && <div className="pos-cart-coatings">
-                    <div className="pos-cart-coatings-title">Lens / coating breakdown</div>
+                  {Array.isArray(item.coatings) && (item.coatings.length > 0 || item.saleType === "LENS_ONLY") && <div className="pos-cart-coatings">
+                    <div className="pos-cart-coatings-title">{item.saleType==="LENS_ONLY"?"Lens-only breakdown":"Lens / coating breakdown"}</div>
+                    {item.lensDetails && <div><span>{item.lensDetails.brand} · {item.lensDetails.material}{item.lensDetails.index ? " · "+item.lensDetails.index : ""}</span><strong>Lens details</strong></div>}
                     <div><span>{item.saleType==="LENS_ONLY"?"Lens product":"Frame"}</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
                     {item.coatings.map((coating,index)=><div key={index}><span>{coating.type} · {coating.brand}</span><strong>{money(coating.price)}</strong></div>)}
                     <div className="pos-cart-coatings-total"><span>{item.saleType==="LENS_ONLY"?"Lens total":"Frame + coatings"}</span><strong>{money(item.unitPrice)}</strong></div>
