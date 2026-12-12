@@ -526,7 +526,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
       </div>
 
       <div className="supplier-summary-grid">
-        <div className="supplier-summary-card"><span>Registered suppliers</span><strong>{supplierTotal || activeSuppliers.length}</strong></div>
+        <div className="supplier-summary-card"><span>Active suppliers loaded</span><strong>{activeSuppliers.length}</strong></div>
         <div className="supplier-summary-card"><span>Draft receipts</span><strong>{drafts.length}</strong></div>
         <div className="supplier-summary-card"><span>Completed receipts</span><strong>{receipts.filter((row) => row.status === "CONFIRMED").length}</strong></div>
       </div>
