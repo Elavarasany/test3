@@ -150,13 +150,15 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
  const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
  const [eyes,setEyes]=useState({right:old.mode==="contact"?Boolean(old.right):true,left:old.mode==="contact"?Boolean(old.left):true});
+ const [sameContact,setSameContact]=useState(Boolean(old.sameForBothEyes));
+ const [contactCylinder,setContactCylinder]=useState(old.hasCylinder!==false);
  const [contactRx,setContactRx]=useState({right:{...POS_EMPTY_CONTACT,...(old.right||{}),boxes:String(old.right?.boxes||1)},left:{...POS_EMPTY_CONTACT,...(old.left||{}),boxes:String(old.left?.boxes||1)}});
  const [asset,setAsset]=useState(old.mode==="image"?old:null),[fileName,setFileName]=useState(old.imageName||"");
  const [consent,setConsent]=useState(Boolean(item.prescription)),[uploading,setUploading]=useState(false),[error,setError]=useState("");
  const addition=powerType==="Progressive"||powerType==="Bifocal";
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
- const updateContact=(eye,field,value)=>setContactRx(cur=>({...cur,[eye]:{...cur[eye],[field]:value}}));
+ const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right")next.left={...row};return next;});
  const upload=async(event)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;
   if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Only JPG, PNG, WEBP or PDF files are allowed.");return;}
   if(file.size>5*1024*1024){setError("The prescription file must be smaller than 5 MB.");return;}
@@ -169,11 +171,11 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const saveFrameOnly=()=>{setError("");if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
  const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
   for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
-   if(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
+   if(contactCylinder&&(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
    if(!row.boxes||Number(row.boxes)<1){setError("Select boxes for the "+eye+" eye.");return;}}
   if(units>Number(item.availableQuantity||0)){setError("Selected boxes exceed available stock.");return;}
-  const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactRx[e].cyl,axis:contactRx[e].axis,boxes:Number(contactRx[e].boxes)}:null;
-  commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
+  const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactCylinder?contactRx[e].cyl:"",axis:contactCylinder?contactRx[e].axis:"",boxes:Number(contactRx[e].boxes)}:null;
+  commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",sameForBothEyes:sameContact,hasCylinder:contactCylinder,right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
   if(powerType==="Frame Only"){commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
   if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
    commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",confirmedByCashier:true,...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
@@ -205,11 +207,15 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
     <div className="pos-power-price-breakdown"><div><span>Frame price</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>Item total</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
    </div>}
    {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
+    <div className="pos-power-options">
+      <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label>
+      <label><input type="checkbox" checked={contactCylinder} onChange={ev=>setContactCylinder(ev.target.checked)}/> Include CYL and Axis</label>
+     </div>
     <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
     <div className="pos-power-eye-grid">{["right","left"].filter(e=>eyes[e]).map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
-     <label>SPH<select value={contactRx[e].sph} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
-     <label>CYL<select value={contactRx[e].cyl} onChange={ev=>updateContact(e,"cyl",ev.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
-     <label>Axis (0–180)<input type="number" min="0" max="180" value={contactRx[e].axis} onChange={ev=>updateContact(e,"axis",ev.target.value)}/></label>
+     <label>SPH<select value={contactRx[e].sph} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     {contactCylinder&&<><label>CYL<select value={contactRx[e].cyl} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"cyl",ev.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>Axis (0–180)<input type="number" min="0" max="180" value={contactRx[e].axis} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"axis",ev.target.value)}/></label></>}
      <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
     </div>)}</div><div className="pos-power-total">Total boxes <strong>{units}</strong><span>Available: {item.availableQuantity}</span></div>
    </>:<>
@@ -3692,8 +3698,8 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState({
-    age: "", gender: "", profession: "", address: "", additionalDescription: "",
-    eyePower: { right: { ...emptyEye }, left: { ...emptyEye } },
+    name: "", age: "", gender: "", profession: "", address: "", additionalDescription: "",
+    eyePower: { sameForBothEyes: false, hasCylinder: true, right: { ...emptyEye }, left: { ...emptyEye } },
   });
 
   useEffect(() => {
@@ -3703,17 +3709,20 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
       setError("");
       try {
         const data = await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone));
-        let eyePower = { right: { ...emptyEye }, left: { ...emptyEye } };
+        let eyePower = { sameForBothEyes: false, hasCylinder: true, right: { ...emptyEye }, left: { ...emptyEye } };
         if (data.eyePowerProfile) {
           try {
             const saved = JSON.parse(data.eyePowerProfile);
             eyePower = {
+              sameForBothEyes: Boolean(saved?.sameForBothEyes),
+              hasCylinder: saved?.hasCylinder !== false,
               right: { ...emptyEye, ...(saved?.right || {}) },
               left: { ...emptyEye, ...(saved?.left || {}) },
             };
           } catch { /* Ignore legacy or malformed optional profile data. */ }
         }
         if (active) setProfile({
+          name: data.name || "",
           age: data.age == null ? "" : String(data.age),
           gender: data.gender || "",
           profession: data.profession || "",
@@ -3732,9 +3741,17 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   }, [phone]);
 
   const update = (field, value) => setProfile(current => ({ ...current, [field]: value }));
-  const updateEye = (eye, field, value) => setProfile(current => ({
-    ...current, eyePower: { ...current.eyePower, [eye]: { ...current.eyePower[eye], [field]: value } },
-  }));
+  const updateEye = (eye, field, value) => setProfile(current => {
+    const row = { ...current.eyePower[eye], [field]: value };
+    const next = { ...current.eyePower, [eye]: row };
+    if (current.eyePower.sameForBothEyes && eye === "right") next.left = { ...row };
+    return { ...current, eyePower: next };
+  });
+  const updateEyeOption = (field, value) => setProfile(current => {
+    const next = { ...current.eyePower, [field]: value };
+    if (field === "sameForBothEyes" && value) next.left = { ...next.right };
+    return { ...current, eyePower: next };
+  });
   const save = async (event) => {
     event.preventDefault();
     if (profile.age && (!/^\\d{1,3}$/.test(profile.age) || Number(profile.age) < 1 || Number(profile.age) > 120)) {
@@ -3748,7 +3765,8 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
       await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone), {
         method: "PUT",
         body: JSON.stringify({
-          age: profile.age === "" ? null : Number(profile.age),
+          name: profile.name.trim(),
+          age: profile.age.trim() === "" ? null : Number(profile.age.trim()),
           gender: profile.gender,
           profession: profile.profession,
           address: profile.address,
@@ -3770,22 +3788,28 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
     }}>
       <section className="pos-procurement-modal pos-customer-profile-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-profile-title">
         <div className="pos-modal-toolbar">
-          <div><span className="pos-eyebrow">CUSTOMER PROFILE</span><h2 id="pos-customer-profile-title">Add / Update Customer Details</h2><p>Primary mobile: {phone}</p></div>
+          <div><span className="pos-eyebrow">CUSTOMER PROFILE</span><h2 id="pos-customer-profile-title">Add / Update Customer Details</h2><p>Customer mobile is linked to this profile and cannot be edited here.</p></div>
           <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close customer details"><X /></button>
         </div>
         {loading ? <p className="pos-report-note">Loading saved customer details…</p> : <form className="pos-customer-profile-form" onSubmit={save}>
           <div className="pos-customer-profile-grid">
-            <label>Age<input type="number" min="1" max="120" step="1" value={profile.age} onChange={event => update("age", event.target.value)} placeholder="Enter age" /></label>
+            <label>Customer name<input type="text" value={profile.name} onChange={event => update("name", event.target.value)} maxLength={150} placeholder="Enter customer name" autoComplete="name" /></label>
+            <label>Phone number<input type="text" value={phone} readOnly aria-readonly="true" /></label>
+            <label>Age<input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={profile.age} onChange={event => update("age", event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="Enter age (1–120)" /></label>
             <label>Gender<select value={profile.gender} onChange={event => update("gender", event.target.value)}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
             <label>Profession / Field<input list="pos-customer-professions" value={profile.profession} onChange={event => update("profession", event.target.value)} maxLength={100} placeholder="Medical, IT, Education…" /><datalist id="pos-customer-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
           </div>
           <label>Address<textarea rows="2" maxLength={1000} value={profile.address} onChange={event => update("address", event.target.value)} placeholder="Customer address (optional)" /></label>
           <section className="pos-customer-power-profile">
             <div><strong>Saved eye-power profile</strong><small>Reusable customer reference only. The current sale prescription remains separate.</small></div>
+            <div className="pos-power-options">
+              <label><input type="checkbox" checked={profile.eyePower.sameForBothEyes} onChange={event => updateEyeOption("sameForBothEyes", event.target.checked)} /> Same power for both eyes</label>
+              <label><input type="checkbox" checked={profile.eyePower.hasCylinder} onChange={event => updateEyeOption("hasCylinder", event.target.checked)} /> Include CYL and Axis</label>
+            </div>
             <div className="pos-customer-profile-grid pos-customer-eye-grid">
               {["right", "left"].map(eye => <fieldset key={eye}>
                 <legend>{eye === "right" ? "Right eye" : "Left eye"}</legend>
-                {["sph", "cyl", "axis", "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder={field.toUpperCase()} /></label>)}
+                {["sph", ...(profile.eyePower.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} disabled={eye === "left" && profile.eyePower.sameForBothEyes} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder={field.toUpperCase()} /></label>)}
               </fieldset>)}
             </div>
           </section>
