@@ -914,8 +914,16 @@ function ReceiptView({ sale, onClose }) {
   };
   const receiptItems = sale.items || [];
   const powerSections = receiptItems.map((item) => ({ item, content: renderInvoicePower(item) })).filter((entry) => entry.content);
-  const nextTestDue = sale.nextTestDue || receiptCustomerProfile?.nextTestDue || "Not recorded";
-  const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || "").trim();
+  const billDate = sale.createdAt ? new Date(sale.createdAt) : null;
+  const nextTestDueDate = billDate && !Number.isNaN(billDate.getTime())
+    ? new Date(billDate.getTime())
+    : null;
+  if (nextTestDueDate) nextTestDueDate.setFullYear(nextTestDueDate.getFullYear() + 1);
+  const nextTestDue = nextTestDueDate
+    ? nextTestDueDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    : "—";
+  const defaultClinicalRemarks = "Please wear your glasses daily. Visit us on or before the due date for your next eye test.";
+  const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || defaultClinicalRemarks).trim() || defaultClinicalRemarks;
   const dispensedDetails = receiptItems.flatMap((item) => {
     const details = item.lensDetails || {};
     const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
