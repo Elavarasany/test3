@@ -3309,6 +3309,27 @@ function OrdersPage({ api, orders, pageInfo, loading, loadError, onReload, onLoa
         )}
       />
 
+      <div className="marketing-tabs" role="tablist" aria-label="Online store order sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "PENDING"}
+          className={`marketing-tab ${statusFilter === "PENDING" ? "active" : ""}`}
+          onClick={() => setStatusFilter("PENDING")}
+        >
+          Unchecked ({pendingOrderCount})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter !== "PENDING"}
+          className={`marketing-tab ${statusFilter !== "PENDING" ? "active" : ""}`}
+          onClick={() => setStatusFilter("ALL")}
+        >
+          All Orders
+        </button>
+      </div>
+
       <div className="admin-dashboard-actions">
         <DateRangeFilter start={range.start} end={range.end} onChange={setRange} />
 
@@ -3615,27 +3636,6 @@ function AppointmentsPage({ api, appointments, pageInfo, loading, onReload, onLo
             {tab.label} ({sections[tab.value].length})
           </button>
         ))}
-      </div>
-
-      <div className="marketing-tabs" role="tablist" aria-label="Online store order sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={statusFilter === "PENDING"}
-          className={`marketing-tab ${statusFilter === "PENDING" ? "active" : ""}`}
-          onClick={() => setStatusFilter("PENDING")}
-        >
-          Unchecked ({pendingOrderCount})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={statusFilter !== "PENDING"}
-          className={`marketing-tab ${statusFilter !== "PENDING" ? "active" : ""}`}
-          onClick={() => setStatusFilter("ALL")}
-        >
-          All Orders
-        </button>
       </div>
 
       <div className="admin-dashboard-actions">
