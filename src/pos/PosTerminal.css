@@ -2844,3 +2844,24 @@
     padding: 12px 16px 18px !important;
   }
 }
+
+
+/* Keep all five coating fields aligned in one horizontal row, including narrow screens. */
+.pos-power-modal-backdrop .pos-coating-row {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(120px, 1fr)) 38px !important;
+  align-items: end !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  padding: 14px !important;
+}
+.pos-power-modal-backdrop .pos-coating-row label {
+  min-width: 120px !important;
+}
+@media (max-width: 640px) {
+  .pos-power-modal-backdrop .pos-coating-row {
+    grid-template-columns: repeat(5, minmax(120px, 1fr)) 38px !important;
+  }
+}
