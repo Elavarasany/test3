@@ -838,8 +838,8 @@ function ReceiptView({ sale, onClose }) {
     let active = true;
     setReceiptCustomerProfile(null);
     setReceiptProfileLoadedForSale(null);
-    if (!sale?.customerPhone) {
-      setReceiptProfileLoadedForSale(sale.id);
+    if (!sale?.id || !sale?.customerPhone) {
+      if (sale?.id) setReceiptProfileLoadedForSale(sale.id);
       return () => { active = false; };
     }
     apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(sale.customerPhone))
