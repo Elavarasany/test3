@@ -3802,47 +3802,70 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   };
 
   return createPortal(
-    <div className="pos-modal-backdrop pos-customer-profile-backdrop" role="presentation" onMouseDown={event => {
+    <div className="pos-customer-profile-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
-      <section className="pos-procurement-modal pos-customer-profile-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-profile-title">
-        <div className="pos-modal-toolbar">
-          <div><span className="pos-eyebrow">CUSTOMER PROFILE</span><h2 id="pos-customer-profile-title">Customer Personal Details</h2><p>Customer mobile is linked to this profile and cannot be edited here.</p></div>
-          <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close customer details"><X /></button>
-        </div>
-        {loading ? <p className="pos-report-note">Loading saved customer details…</p> : <form className="pos-customer-profile-form" onSubmit={save}>
-          <div className="pos-customer-profile-grid">
-            <label>Customer name<input type="text" value={profile.name} disabled={!editing || saving} onChange={event => update("name", event.target.value)} maxLength={150} placeholder="Enter customer name" autoComplete="name" /></label>
-            <label>Phone number<input type="text" value={phone} readOnly aria-readonly="true" /></label>
-            <label>Age<input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={profile.age} disabled={!editing || saving} onChange={event => update("age", event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="Enter age (1–120)" /></label>
-            <label>Gender<select value={profile.gender} disabled={!editing || saving} onChange={event => update("gender", event.target.value)}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
-            <label>Profession / Field<input list="pos-customer-professions" value={profile.profession} disabled={!editing || saving} onChange={event => update("profession", event.target.value)} maxLength={100} placeholder="Medical, IT, Education…" /><datalist id="pos-customer-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
+      <section className="pos-customer-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-customer-profile-title">
+        <header className="pos-customer-profile-header">
+          <div className="pos-customer-profile-heading">
+            <span className="pos-customer-profile-avatar"><UserRound size={22} /></span>
+            <div>
+              <span className="pos-customer-profile-kicker">CUSTOMER RECORD</span>
+              <h2 id="pos-customer-profile-title">Personal details</h2>
+              <p>View the saved customer information. Select Edit to make changes.</p>
+            </div>
           </div>
-          <label>Address<textarea rows="2" maxLength={1000} value={profile.address} disabled={!editing || saving} onChange={event => update("address", event.target.value)} placeholder="Customer address (optional)" /></label>
-          <section className="pos-customer-power-profile">
-            <div><strong>Saved eye-power profile</strong><small>Reusable customer reference only. The current sale prescription remains separate.</small></div>
-            <div className="pos-power-options">
+          <div className="pos-customer-profile-header-actions">
+            <span className={editing ? "pos-customer-profile-mode is-editing" : "pos-customer-profile-mode"}>{editing ? "EDITING" : "READ ONLY"}</span>
+            {!editing && <button type="button" className="pos-customer-edit-button" onClick={() => { setError(""); setEditing(true); }} disabled={loading}>
+              Edit details
+            </button>}
+            <button type="button" className="pos-customer-profile-close" onClick={onClose} disabled={saving} aria-label="Close customer details"><X size={19} /></button>
+          </div>
+        </header>
+
+        {loading ? <div className="pos-customer-profile-loading">Loading customer information…</div> : <form className="pos-customer-profile-form" onSubmit={save}>
+          <section className="pos-customer-profile-section">
+            <div className="pos-customer-profile-section-heading"><span>01</span><div><h3>Basic information</h3><p>Customer identity and contact details</p></div></div>
+            <div className="pos-customer-profile-fields">
+              <label>Customer name<input type="text" value={profile.name} disabled={!editing || saving} onChange={event => update("name", event.target.value)} maxLength={150} placeholder="Enter customer name" autoComplete="name" /></label>
+              <label>Phone number<input type="text" value={phone} readOnly aria-readonly="true" /></label>
+              <label>Age<input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={profile.age} disabled={!editing || saving} onChange={event => update("age", event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="Age (1–120)" /></label>
+              <label>Gender<select value={profile.gender} disabled={!editing || saving} onChange={event => update("gender", event.target.value)}><option value="">Not specified</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
+              <label>Profession / field<input list="pos-customer-professions" value={profile.profession} disabled={!editing || saving} onChange={event => update("profession", event.target.value)} maxLength={100} placeholder="Enter profession" /><datalist id="pos-customer-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
+              <label className="pos-customer-profile-wide">Address<textarea rows="2" maxLength={1000} value={profile.address} disabled={!editing || saving} onChange={event => update("address", event.target.value)} placeholder="Customer address (optional)" /></label>
+            </div>
+          </section>
+
+          <section className="pos-customer-profile-section">
+            <div className="pos-customer-profile-section-heading"><span>02</span><div><h3>Saved eye-power profile</h3><p>Reusable customer reference. This does not change the prescription for the current sale.</p></div></div>
+            <div className="pos-customer-profile-options">
               <label><input type="checkbox" checked={profile.eyePower.sameForBothEyes} disabled={!editing || saving} onChange={event => updateEyeOption("sameForBothEyes", event.target.checked)} /> Same power for both eyes</label>
               <label><input type="checkbox" checked={profile.eyePower.hasCylinder} disabled={!editing || saving} onChange={event => updateEyeOption("hasCylinder", event.target.checked)} /> Include CYL and Axis</label>
             </div>
-            <div className="pos-customer-profile-grid pos-customer-eye-grid">
+            <div className="pos-customer-eye-grid">
               {["right", "left"].map(eye => <fieldset key={eye}>
-                <legend>{eye === "right" ? "Right eye" : "Left eye"}</legend>
-                {["sph", ...(profile.eyePower.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} disabled={!editing || saving || (eye === "left" && profile.eyePower.sameForBothEyes)} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder={field.toUpperCase()} /></label>)}
+                <legend>{eye === "right" ? "RIGHT EYE" : "LEFT EYE"}</legend>
+                {["sph", ...(profile.eyePower.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} disabled={!editing || saving || (eye === "left" && profile.eyePower.sameForBothEyes)} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder="—" /></label>)}
               </fieldset>)}
             </div>
           </section>
-          <label>Additional Description<textarea rows="3" maxLength={2000} value={profile.additionalDescription} disabled={!editing || saving} onChange={event => update("additionalDescription", event.target.value)} placeholder="Any additional customer notes…" /></label>
-          {error && <p className="pos-return-error" role="alert">{error}</p>}
-          <div className="pos-modal-actions">
-            {!editing ? <>
-              <button type="button" className="pos-button secondary" onClick={onClose}>Close</button>
-              <button type="button" className="pos-button primary" onClick={() => { setError(""); setEditing(true); }}>Edit Details</button>
+
+          <section className="pos-customer-profile-section">
+            <div className="pos-customer-profile-section-heading"><span>03</span><div><h3>Additional notes</h3><p>Optional information about this customer</p></div></div>
+            <label className="pos-customer-profile-notes">Additional description<textarea rows="3" maxLength={2000} value={profile.additionalDescription} disabled={!editing || saving} onChange={event => update("additionalDescription", event.target.value)} placeholder="Add any relevant customer notes…" /></label>
+          </section>
+
+          {error && <p className="pos-customer-profile-error" role="alert">{error}</p>}
+          <footer className="pos-customer-profile-footer">
+            {editing ? <>
+              <button type="button" className="pos-customer-profile-secondary" onClick={() => { setProfile(initialProfile || profile); setEditing(false); setError(""); }} disabled={saving}>Discard changes</button>
+              <button type="submit" className="pos-customer-profile-save" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
             </> : <>
-              <button type="button" className="pos-button secondary" onClick={() => { setProfile(initialProfile || profile); setEditing(false); setError(""); }} disabled={saving}>Cancel</button>
-              <button type="submit" className="pos-button primary" disabled={saving}>{saving ? "Saving…" : "Save Changes"}</button>
+              <span>Customer mobile number is fixed and cannot be changed here.</span>
+              <button type="button" className="pos-customer-profile-secondary" onClick={onClose}>Close</button>
             </>}
-          </div>
+          </footer>
         </form>}
       </section>
     </div>,
