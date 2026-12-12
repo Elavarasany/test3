@@ -9131,7 +9131,7 @@
   .pos-app .pos-cart-panel.is-expanded {
     inset: 5px !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 40px minmax(220px, 1fr) minmax(300px, 1.2fr) auto auto auto auto !important;
+    grid-template-rows: 40px minmax(220px, 1fr) minmax(300px, 1.2fr) auto auto auto auto auto !important;
     grid-template-areas:
       "heading"
       "items"
