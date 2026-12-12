@@ -5754,9 +5754,11 @@ export default function AdminDashboard() {
   const [activePage, setActivePage] = useState(isAdministrationWorkspace ? "Staff" : "Dashboard");
 
   useEffect(() => {
-    setActivePage(isAdministrationWorkspace ? "Staff" : "Dashboard");
+    const requestedSection = new URLSearchParams(location.search).get("section");
+    const deepLinkedPage = ["Orders", "Appointments"].includes(requestedSection) ? requestedSection : null;
+    setActivePage(isAdministrationWorkspace ? "Staff" : (deepLinkedPage || "Dashboard"));
     setSidebarOpen(false);
-  }, [isAdministrationWorkspace]);
+  }, [isAdministrationWorkspace, location.search]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -5834,6 +5836,7 @@ export default function AdminDashboard() {
   const api = useAdminApi(token, endSession);
   const { getJson } = api;
   const [notificationCounts, setNotificationCounts] = useState({ orders: 0, appointments: 0 });
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
   const [pushPermission, setPushPermission] = useState(
     typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
   );
@@ -5846,6 +5849,13 @@ export default function AdminDashboard() {
           orders: Math.max(0, Number(result.unread.orders || 0)),
           appointments: Math.max(0, Number(result.unread.appointments || 0)),
         });
+      }
+      const pendingOrders = await getJson(
+        `${ENDPOINTS.orders}?page=0&size=1&status=PENDING`,
+        "Unable to refresh pending order count"
+      );
+      if (Number.isFinite(Number(pendingOrders?.totalElements))) {
+        setPendingOrderCount(Math.max(0, Number(pendingOrders.totalElements)));
       }
     } catch {
       // Preserve the last server-confirmed counts during temporary network failures.
@@ -6201,7 +6211,7 @@ export default function AdminDashboard() {
             onLoadMore={() => loadOrders(orderFiltersRef.current, ordersPageInfo.number + 1, true)}
             onFilterChange={loadOrders}
             onNotice={setNotice}
-            pendingOrderCount={notificationCounts.orders}
+            pendingOrderCount={pendingOrderCount}
             onNotificationRefresh={refreshNotificationCounts}
           />
         );
