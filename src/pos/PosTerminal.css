@@ -2334,7 +2334,7 @@
 .pos-power-steps span{padding:8px 12px;border-radius:999px;background:#eef0f5;color:#697184;font-size:12px;font-weight:700}
 .pos-power-steps span.active{background:#030613;color:#fff}
 .pos-power-step-panel{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
-.pos-coating-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,.65fr) 38px;gap:12px;align-items:end;padding:14px;border:1px solid #e2e5ec;border-radius:12px;background:#fff}
+.pos-coating-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(110px,.65fr) minmax(0,1fr) minmax(90px,.55fr) 38px;gap:12px;align-items:end;padding:14px;border:1px solid #e2e5ec;border-radius:12px;background:#fff}
 .pos-coating-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#343b4b}
 .pos-coating-row input{width:100%;min-width:0;box-sizing:border-box}
 .pos-power-price-breakdown{margin-top:6px;padding:16px;border:1px solid #e2e5ec;border-radius:12px;background:#f8f9fc}
@@ -2373,7 +2373,7 @@
   min-width: 0;
 }
 .pos-power-modal-backdrop .pos-coating-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, .65fr) 36px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(110px, .65fr) minmax(0, 1fr) minmax(90px, .55fr) 36px;
 }
 @media (max-width: 640px) {
   .pos-power-modal-backdrop > .pos-power-modal {
