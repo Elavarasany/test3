@@ -133,19 +133,20 @@ const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
 const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
-const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens")||c.includes("power sunglasses");};
+const isPosPowerProduct=(item)=>{const c=String(item?.category||"").toLowerCase();return c.includes("eyeglass")||c.includes("contact lens")||c.includes("power sunglasses")||(c.includes("lens")&&!c.includes("contact lens"));};
 
 function PosPowerDetailsModal({item,onClose,onSave}) {
- const category=String(item.category||"").toLowerCase(),contact=category.includes("contact lens"),powerSunglasses=category.includes("power sunglasses"),old=item.prescription||{};
+ const category=String(item.category||"").toLowerCase(),contact=category.includes("contact lens"),lensOnlyProduct=category.includes("lens")&&!contact,powerSunglasses=category.includes("power sunglasses"),old=item.prescription||{};
  const [powerType,setPowerType]=useState(item.prescriptionType||(contact?"Contact Lens":"Single Vision"));
  const [step,setStep]=useState(1);
  const [coatings,setCoatings]=useState(Array.isArray(item.coatings)?item.coatings:[]);
+ const [lensDetails,setLensDetails]=useState({brand:item.lensDetails?.brand||"",material:item.lensDetails?.material||"",index:item.lensDetails?.index||""});
  const framePrice=Number(item.framePrice ?? item.unitPrice ?? 0);
  const coatingTotal=coatings.reduce((sum,row)=>sum+(Number(row.price)||0),0);
  const addCoating=()=>setCoatings(rows=>[...rows,{type:"",brand:"",price:""}]);
  const updateCoating=(index,field,value)=>setCoatings(rows=>rows.map((row,i)=>i===index?{...row,[field]:value}:row));
  const removeCoating=index=>setCoatings(rows=>rows.filter((_,i)=>i!==index));
- const commit=details=>onSave({...details,coatings,framePrice,unitPrice:framePrice+coatingTotal});
+ const commit=details=>onSave({...details,saleType:lensOnlyProduct?"LENS_ONLY":contact?"CONTACT_LENS":details.prescriptionType==="Frame Only"?"FRAME_ONLY":"FRAME_AND_LENS",lensDetails:lensOnlyProduct?lensDetails:null,coatings,framePrice,unitPrice:framePrice+coatingTotal});
  const [mode,setMode]=useState(old.mode==="image"?"image":"manual"),[same,setSame]=useState(Boolean(old.sameForBothEyes));
  const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
  const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
@@ -168,7 +169,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    if(!res.ok||!data?.publicId||!data?.signature)throw new Error(data?.message||"Prescription upload failed.");
    setAsset(data);setFileName(data.imageName||file.name);
   }catch(e){setError(e.message||"Unable to upload prescription.");}finally{setUploading(false);}};
- const saveFrameOnly=()=>{setError("");if(powerSunglasses){setError("Power details are required for Power Sunglasses.");return;}if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
+ const saveFrameOnly=()=>{setError("");if(powerSunglasses||lensOnlyProduct){setError("This product requires lens details and cannot be sold as Frame Only.");return;}if(coatings.some(row=>!String(row.type||"").trim()||!String(row.brand||"").trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});};
  const save=()=>{setError("");if(contact){const chosen=["right","left"].filter(e=>eyes[e]);if(!chosen.length){setError("Select at least one eye.");return;}
   for(const eye of chosen){const row=contactRx[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(contactCylinder&&(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
@@ -191,11 +192,12 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER PRESCRIPTION</span><h2 id="pos-power-title">Power details</h2><p>{item.productName} · {item.variantName||item.sku}</p></div><button type="button" className="pos-icon-button" onClick={onClose} disabled={uploading} aria-label="Close power details"><X/></button></div>
    {!contact && <div className="pos-power-steps"><span className={step===1?"active":""}>1. Power type</span><span className={step===2?"active":""}>2. Coatings</span><span className={step===3?"active":""}>3. Prescription & confirm</span></div>}
    {!contact && step===1 && <div className="pos-power-step-panel">
-    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}>{!powerSunglasses&&<option>Frame Only</option>}<option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
-    <p className="pos-power-help">Choose the lens / power category for this frame.</p>
+    <label className="pos-power-type">Power type<select value={powerType} onChange={e=>setPowerType(e.target.value)}>{!powerSunglasses&&!lensOnlyProduct&&<option>Frame Only</option>}<option>Single Vision</option><option>Progressive</option><option>Bifocal</option></select></label>
+    <p className="pos-power-help">{lensOnlyProduct?"Configure the prescription for the lens product. No frame will be added or charged.":"Choose the lens / power category for this frame."}</p>
    </div>}
    {!contact && step===2 && <div className="pos-power-step-panel">
-    <div className="pos-power-section-heading"><div><span className="pos-power-section-kicker">LENS CONFIGURATION</span><h3>Coatings & lens options</h3><p>Add each coating separately. Each price is added to the frame price.</p></div><span className="pos-power-count">{coatings.length} added</span></div>
+    <div className="pos-power-section-heading"><div><span className="pos-power-section-kicker">LENS CONFIGURATION</span><h3>{lensOnlyProduct?"Lens details & coatings":"Coatings & lens options"}</h3><p>{lensOnlyProduct?"The selected lens product price is the lens price. Add brand, material and any coatings.":"Add each coating separately. Each price is added to the frame price."}</p></div><span className="pos-power-count">{coatings.length} added</span></div>
+    {lensOnlyProduct&&<div className="pos-coating-row pos-lens-details-fields"><label>Lens brand<input value={lensDetails.brand} maxLength={100} placeholder="e.g. Essilor" onChange={e=>setLensDetails(cur=>({...cur,brand:e.target.value}))}/></label><label>Lens material<input value={lensDetails.material} maxLength={100} placeholder="e.g. Polycarbonate" onChange={e=>setLensDetails(cur=>({...cur,material:e.target.value}))}/></label><label>Index (optional)<input value={lensDetails.index} maxLength={30} placeholder="e.g. 1.56" onChange={e=>setLensDetails(cur=>({...cur,index:e.target.value}))}/></label></div>}
     {coatings.length===0&&<div className="pos-coating-empty"><strong>No coatings added yet</strong><span>Continue with the frame price only, or add one or more lens coatings.</span></div>}
     {coatings.map((row,index)=><div className="pos-coating-row" key={index}>
       <label>Coating type<input value={row.type} maxLength={100} placeholder="e.g. Anti-reflective" onChange={e=>updateCoating(index,"type",e.target.value)}/></label>
@@ -204,7 +206,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
       <button type="button" className="pos-icon-button" onClick={()=>removeCoating(index)} aria-label="Remove coating"><X size={16}/></button>
     </div>)}
     <button type="button" className="pos-button secondary compact" onClick={addCoating}><Plus size={15}/> Add another coating</button>
-    <div className="pos-power-price-breakdown"><div><span>Frame price</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>Item total</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
+    <div className="pos-power-price-breakdown"><div><span>{lensOnlyProduct?"Lens product price":"Frame price"}</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>{lensOnlyProduct?"Lens total":"Item total"}</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
    </div>}
    {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
     <div className="pos-power-options">
@@ -237,7 +239,7 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
    <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={step===1?onClose:()=>setStep(value=>value-1)} disabled={uploading}>{step===1?"Cancel":"Back"}</button>
     {contact && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Save power details"}</button>}
     {!contact && step===1 && <button type="button" className="pos-button primary" onClick={()=>setStep(2)}>Next: Coatings</button>}
-    {!contact && step===2 && (powerType==="Frame Only" ? <button type="button" className="pos-button primary" onClick={saveFrameOnly}>Save frame details</button> : <button type="button" className="pos-button primary" onClick={()=>{setError("");if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>)}
+    {!contact && step===2 && (powerType==="Frame Only" ? <button type="button" className="pos-button primary" onClick={saveFrameOnly}>Save frame details</button> : <button type="button" className="pos-button primary" onClick={()=>{setError("");if(lensOnlyProduct&&(!lensDetails.brand.trim()||!lensDetails.material.trim())){setError("Enter the lens brand and material.");return;}if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>)}
     {!contact && step===3 && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Confirm power details"}</button>}
    </div>
   </section>
@@ -5035,7 +5037,7 @@ export default function PosTerminal() {
           productName: product.name, variantName: variant.variantName, sku: variant.sku,
           imageUrl: product.imageUrl, unitPrice: Number(variant.sellingPrice),
           quantity: Number(saved.quantity), availableQuantity: Number(variant.availableQuantity),
-          category: product.category || "", prescriptionType: saved.prescriptionType || null,
+          category: product.category || "", saleType: saved.saleType || null, lensDetails: saved.lensDetails || null, prescriptionType: saved.prescriptionType || null,
           lensType: saved.lensType || null, photochromic: saved.photochromic ?? null,
           lensKind: saved.lensKind || null, prescriptionFileName: saved.prescriptionFileName || null,
           prescription: saved.prescription || null,
@@ -5125,6 +5127,8 @@ export default function PosTerminal() {
         quantity: 1,
         availableQuantity: variant.availableQuantity,
         category: product.category || "",
+        saleType: String(product.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(product.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : "FRAME_AND_LENS",
+        lensDetails: null,
       }];
     });
     setCartToast({ message: `${product.name} added to cart` });
@@ -5232,6 +5236,8 @@ export default function PosTerminal() {
       idempotencyKey: pendingKey.current,
       items: cart.map((item) => ({
         productId: item.productId, variantId: item.variantId, quantity: item.quantity,
+        saleType: item.saleType || (String(item.category||"").toLowerCase().includes("contact lens") ? "CONTACT_LENS" : String(item.category||"").toLowerCase().includes("lens") ? "LENS_ONLY" : item.prescriptionType === "Frame Only" ? "FRAME_ONLY" : "FRAME_AND_LENS"),
+        lensDetails: item.lensDetails || null,
         prescriptionType: item.prescriptionType || null, lensType: item.lensType || null,
         photochromic: item.photochromic ?? null, lensKind: item.lensKind || null,
         prescriptionFileName: item.prescriptionFileName || null, prescription: item.prescription || null,
@@ -6035,12 +6041,12 @@ export default function PosTerminal() {
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
-                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
+                  {isPosPowerProduct(item) && <div className="pos-cart-power-row"><span>{item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.prescriptionType || "Power details required"}</span><button type="button" className="pos-text-button pos-power-action-button" onClick={() => setPowerItem(item)} disabled={retryPending}>{item.prescription || item.prescriptionType === "Frame Only" ? "Edit power" : "Add power details"}</button></div>}
                   {Array.isArray(item.coatings) && item.coatings.length > 0 && <div className="pos-cart-coatings">
                     <div className="pos-cart-coatings-title">Lens / coating breakdown</div>
-                    <div><span>Frame</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
+                    <div><span>{item.saleType==="LENS_ONLY"?"Lens product":"Frame"}</span><strong>{money(item.framePrice ?? item.unitPrice)}</strong></div>
                     {item.coatings.map((coating,index)=><div key={index}><span>{coating.type} · {coating.brand}</span><strong>{money(coating.price)}</strong></div>)}
-                    <div className="pos-cart-coatings-total"><span>Frame + coatings</span><strong>{money(item.unitPrice)}</strong></div>
+                    <div className="pos-cart-coatings-total"><span>{item.saleType==="LENS_ONLY"?"Lens total":"Frame + coatings"}</span><strong>{money(item.unitPrice)}</strong></div>
                   </div>}
                 </div>)}</div>}
 
