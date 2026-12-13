@@ -4135,6 +4135,7 @@ export default function PosTerminal() {
   const [receiptCaptureOnly, setReceiptCaptureOnly] = useState(false);
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
   const [whatsAppResendLoading, setWhatsAppResendLoading] = useState(false);
+  const [whatsAppResendConfirmOpen, setWhatsAppResendConfirmOpen] = useState(false);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
   const [selectedSaleExchanges, setSelectedSaleExchanges] = useState([]);
   const [saleReturnsLoading, setSaleReturnsLoading] = useState(false);
@@ -5837,13 +5838,12 @@ export default function PosTerminal() {
 
   const resendHistoryInvoiceToWhatsApp = async () => {
     if (!selectedHistorySale?.id || whatsAppResendLoading) return;
-    const invoiceLabel = selectedHistorySale.invoiceNumber || selectedHistorySale.id;
-    const customerPhone = selectedHistorySale.customerPhone || selectedHistorySale.phone || "the saved WhatsApp number";
-    if (!window.confirm(
-      "Send this invoice to the customer on WhatsApp?\\n\\nInvoice: " + invoiceLabel
-      + "\\nNumber: " + customerPhone
-      + "\\n\\nChoose OK to continue or Cancel to stop. This may send a message to the customer."
-    )) return;
+    setWhatsAppResendConfirmOpen(true);
+  };
+
+  const confirmResendHistoryInvoiceToWhatsApp = async () => {
+    if (!selectedHistorySale?.id || whatsAppResendLoading) return;
+    setWhatsAppResendConfirmOpen(false);
     setWhatsAppResendLoading(true);
     try {
       const saleId = selectedHistorySale.id;
@@ -6537,6 +6537,29 @@ export default function PosTerminal() {
               <p className="pos-return-note">Full void unavailable: this sale already has a return or void record.</p>}
             {canViewHistory && saleReturnsLoading && <span className="pos-retry-note">Checking return history…</span>}
             <button type="button" className="pos-button secondary" onClick={resendHistoryInvoiceToWhatsApp} disabled={whatsAppResendLoading || saleReturnsLoading}><RefreshCw size={17} className={whatsAppResendLoading ? "pos-spin" : ""} /> {whatsAppResendLoading ? "Queuing…" : "Resend invoice"}</button> <button type="button" className="pos-button primary" onClick={openReceiptFromHistory}><Printer size={17} /> Print invoice</button>
+          </div>
+        </section>
+      </div>}
+      {whatsAppResendConfirmOpen && selectedHistorySale && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !whatsAppResendLoading) setWhatsAppResendConfirmOpen(false);
+      }}>
+        <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-whatsapp-resend-title">
+          <div className="pos-modal-toolbar">
+            <div><span className="pos-eyebrow">CUSTOMER MESSAGE</span><h2 id="pos-whatsapp-resend-title">Confirm WhatsApp invoice</h2></div>
+            <button type="button" className="pos-icon-button" onClick={() => setWhatsAppResendConfirmOpen(false)} disabled={whatsAppResendLoading} aria-label="Close confirmation"><X /></button>
+          </div>
+          <p>Are you sure you want to send this invoice to the customer on WhatsApp?</p>
+          <div className="pos-history-detail-grid">
+            <div><span>Invoice</span><strong>{selectedHistorySale.invoiceNumber || selectedHistorySale.id}</strong></div>
+            <div><span>Customer</span><strong>{selectedHistorySale.customerName || "Walk-in"}</strong></div>
+            <div><span>WhatsApp number</span><strong>{selectedHistorySale.customerPhone || "—"}</strong></div>
+          </div>
+          <p>This will send an invoice message to the customer. Continue only if the number and invoice are correct.</p>
+          <div className="pos-modal-actions">
+            <button type="button" className="pos-button secondary" onClick={() => setWhatsAppResendConfirmOpen(false)} disabled={whatsAppResendLoading}>Cancel</button>
+            <button type="button" className="pos-button primary" onClick={confirmResendHistoryInvoiceToWhatsApp} disabled={whatsAppResendLoading}>
+              <RefreshCw size={17} className={whatsAppResendLoading ? "pos-spin" : ""} /> {whatsAppResendLoading ? "Queuing…" : "Yes, send invoice"}
+            </button>
           </div>
         </section>
       </div>}
