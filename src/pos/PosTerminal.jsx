@@ -4019,7 +4019,7 @@ export default function PosTerminal() {
   }, [billExpanded]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [whatsAppInvoiceOptIn, setWhatsAppInvoiceOptIn] = useState(false);
+  const [whatsAppInvoiceOptIn, setWhatsAppInvoiceOptIn] = useState(null);
   const [powerItem, setPowerItem] = useState(null);
   const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
   const [customerDetailsOpen, setCustomerDetailsOpen] = useState(false);
@@ -5269,7 +5269,7 @@ export default function PosTerminal() {
     setCart([]);
     setCustomerName("");
     setCustomerPhone("");
-    setWhatsAppInvoiceOptIn(false);
+    setWhatsAppInvoiceOptIn(null);
     setPowerItem(null);
     setCustomerHistoryOpen(false);
     setCustomerHistoryData(null);
@@ -5302,6 +5302,7 @@ export default function PosTerminal() {
       if (discountValue > subtotal) { setError("Discount cannot exceed the subtotal."); return; }
       if (!customerName.trim()) { setError("Enter the customer name before completing the sale."); return; }
       if (!/^[6-9][0-9]{9}$/.test(customerPhone.replace(/[^0-9]/g, ""))) { setError("Enter a valid 10-digit Indian mobile number before completing the sale."); return; }
+      if (whatsAppInvoiceOptIn !== true && whatsAppInvoiceOptIn !== false) { setError("Select Yes or No for WhatsApp invoice consent before completing the sale."); return; }
       if (walletCreditAmount > 0 && customerPhone.replace(/[^0-9]/g, "").length < 10) { setError("Enter a valid customer mobile number before adding money to their wallet."); return; }
       if (walletCreditAmount > 0 && pendingBalance > 0.001) { setError("Wallet rewards can be credited only when the bill is fully paid."); return; }
       if (paymentTotal <= 0 && grandTotal > 0) {
@@ -5359,16 +5360,14 @@ export default function PosTerminal() {
       sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
       setPendingPayload(null);
       setRetryPending(false);
-      if (whatsAppInvoiceOptIn && sale?.id) {
+      if (typeof whatsAppInvoiceOptIn === "boolean" && sale?.id) {
         try {
-          // The checkout request is the authoritative fallback for the phone:
-          // some response versions omit customerPhone even though checkout
-          // accepted the customer's number.
+          // Persist both explicit choices; only YES authorizes invoice delivery.
           const consentPhone = sale.customerPhone || body.customerPhone;
           if (!consentPhone) throw new Error("The completed sale has no customer mobile number.");
           await apiRequest("/admin/pos/customers/whatsapp-consent", {
             method: "PUT",
-            body: JSON.stringify({ phone: consentPhone, optedIn: true, source: "IN_STORE", saleId: sale.id }),
+            body: JSON.stringify({ phone: consentPhone, optedIn: whatsAppInvoiceOptIn, source: "IN_STORE", saleId: sale.id }),
           });
         } catch (consentError) {
           setError("Sale completed, but WhatsApp consent could not be saved. The invoice will not be sent until consent is recorded. " + (consentError?.message || ""));
@@ -6159,10 +6158,17 @@ export default function PosTerminal() {
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); setCustomerHistoryLookupStatus(""); customerHistoryLookupRef.current += 1; }} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
-                <label className="pos-whatsapp-consent">
-                  <input type="checkbox" checked={whatsAppInvoiceOptIn} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10} onChange={(event) => setWhatsAppInvoiceOptIn(event.target.checked)} />
-                  <span>Customer agrees to receive the invoice on WhatsApp at this number.</span>
-                </label>
+                <fieldset className="pos-whatsapp-consent" disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
+                  <legend>Customer agrees to receive the invoice on WhatsApp at this number</legend>
+                  <label className={whatsAppInvoiceOptIn === true ? "selected" : ""}>
+                    <input type="checkbox" checked={whatsAppInvoiceOptIn === true} onChange={() => setWhatsAppInvoiceOptIn(whatsAppInvoiceOptIn === true ? null : true)} />
+                    <span>Yes</span>
+                  </label>
+                  <label className={whatsAppInvoiceOptIn === false ? "selected" : ""}>
+                    <input type="checkbox" checked={whatsAppInvoiceOptIn === false} onChange={() => setWhatsAppInvoiceOptIn(whatsAppInvoiceOptIn === false ? null : false)} />
+                    <span>No</span>
+                  </label>
+                </fieldset>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
