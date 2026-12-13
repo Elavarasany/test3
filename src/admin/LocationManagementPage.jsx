@@ -10,6 +10,9 @@ export default function LocationManagementPage({ api, onNotice }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [registersByLocation, setRegistersByLocation] = useState({});
+  const [registerForms, setRegisterForms] = useState({});
+  const [registerSavingLocationId, setRegisterSavingLocationId] = useState(null);
 
   const loadLocations = useCallback(async () => {
     setLoading(true);
@@ -19,7 +22,20 @@ export default function LocationManagementPage({ api, onNotice }) {
         `${API_BASE_URL}/admin/locations`,
         "Unable to load store locations."
       );
-      setLocations(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setLocations(list);
+      const registerEntries = await Promise.all(list.map(async (location) => {
+        try {
+          const registers = await api.getJson(
+            `${API_BASE_URL}/admin/pos/registers?locationId=${encodeURIComponent(location.id)}`,
+            `Unable to load registers for ${location.name}.`
+          );
+          return [String(location.id), Array.isArray(registers) ? registers : []];
+        } catch {
+          return [String(location.id), []];
+        }
+      }));
+      setRegistersByLocation(Object.fromEntries(registerEntries));
     } catch (err) {
       setError(err.message || "Unable to load store locations.");
     } finally {
@@ -60,6 +76,42 @@ export default function LocationManagementPage({ api, onNotice }) {
       setError(err.message || "Unable to create the store location.");
     } finally {
       setSaving(false);
+    }
+  };
+
+
+  const createRegister = async (event, location) => {
+    event.preventDefault();
+    const locationId = String(location.id);
+    const registerForm = registerForms[locationId] || { registerCode: "MAIN", name: "Main Register" };
+    const registerCode = String(registerForm.registerCode || "").trim().toUpperCase();
+    const name = String(registerForm.name || "").trim();
+    if (!/^[A-Z0-9_-]{2,40}$/.test(registerCode) || !name) {
+      setError("Register code must be 2–40 characters and the register name is required.");
+      return;
+    }
+    setRegisterSavingLocationId(locationId);
+    setError("");
+    try {
+      const saved = await api.saveRecord({
+        url: `${API_BASE_URL}/admin/pos/registers`,
+        method: "POST",
+        payload: { locationId: Number(location.id), registerCode, name },
+        fallbackMessage: `Unable to create a register for ${location.name}.`,
+      });
+      if (saved) {
+        const registers = await api.getJson(
+          `${API_BASE_URL}/admin/pos/registers?locationId=${encodeURIComponent(location.id)}`,
+          `Unable to refresh registers for ${location.name}.`
+        );
+        setRegistersByLocation((current) => ({ ...current, [locationId]: Array.isArray(registers) ? registers : [] }));
+        setRegisterForms((current) => ({ ...current, [locationId]: { registerCode: "", name: "" } }));
+        onNotice(`Register created for ${location.name}. It is now available in POS.`);
+      }
+    } catch (err) {
+      setError(err.message || `Unable to create a register for ${location.name}.`);
+    } finally {
+      setRegisterSavingLocationId(null);
     }
   };
 
@@ -142,16 +194,53 @@ export default function LocationManagementPage({ api, onNotice }) {
         ) : (
           <div className="admin-table-scroll">
             <table className="admin-table admin-location-table">
-              <thead><tr><th>Code</th><th>Store name</th><th>Address</th><th>Status</th></tr></thead>
+              <thead><tr><th>Code</th><th>Store name</th><th>Address</th><th>Status</th><th>POS registers</th></tr></thead>
               <tbody>
                 {locations.length === 0 ? (
-                  <tr><td className="admin-empty" colSpan={4}>No locations registered yet. Create your first branch using the form above.</td></tr>
+                  <tr><td className="admin-empty" colSpan={5}>No locations registered yet. Create your first branch using the form above.</td></tr>
                 ) : locations.map((location) => (
                   <tr key={location.id}>
                     <td><span className="admin-location-code">{location.code}</span></td>
                     <td><strong className="admin-location-name">{location.name}</strong></td>
                     <td className="admin-location-address">{location.address || "—"}</td>
                     <td><span className={location.active ? "admin-status available" : "admin-status inactive"}>{location.active ? "Active" : "Inactive"}</span></td>
+                    <td className="admin-location-register-cell">
+                      <div className="admin-location-register-list">
+                        {(registersByLocation[String(location.id)] || []).map((register) => (
+                          <span className="admin-location-register-chip" key={register.id}>
+                            <strong>{register.registerCode}</strong> {register.name}
+                          </span>
+                        ))}
+                        {!registersByLocation[String(location.id)]?.length && (
+                          <span className="admin-location-no-register">No registers created</span>
+                        )}
+                      </div>
+                      {location.active && (
+                        <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
+                          <input
+                            aria-label={`Register code for ${location.name}`}
+                            value={(registerForms[String(location.id)] || { registerCode: "MAIN", name: "Main Register" }).registerCode}
+                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { ...(current[String(location.id)] || { name: "Main Register" }), registerCode: event.target.value.toUpperCase() } }))}
+                            placeholder="Code e.g. MAIN"
+                            minLength={2}
+                            maxLength={40}
+                            pattern="[A-Za-z0-9_-]{2,40}"
+                            required
+                          />
+                          <input
+                            aria-label={`Register name for ${location.name}`}
+                            value={(registerForms[String(location.id)] || { registerCode: "MAIN", name: "Main Register" }).name}
+                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { ...(current[String(location.id)] || { registerCode: "MAIN" }), name: event.target.value } }))}
+                            placeholder="Register name"
+                            maxLength={120}
+                            required
+                          />
+                          <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
+                            <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
+                          </button>
+                        </form>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
