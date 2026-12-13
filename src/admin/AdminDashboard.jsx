@@ -6341,6 +6341,10 @@ export default function AdminDashboard() {
                     {section.items.filter((item) => !item.adminOnly || isAdmin).map((item) => {
                       const Icon = item.icon;
                       const isActive = activePage === item.name;
+                      const unreadCount = item.name === "Orders"
+                        ? notificationCounts.orders
+                        : item.name === "Appointments" ? notificationCounts.appointments : 0;
+                      const notificationLabel = item.name === "Orders" ? "unchecked orders" : "unchecked appointments";
 
                       return (
                         <button
@@ -6354,9 +6358,9 @@ export default function AdminDashboard() {
                         >
                           <Icon size={19} aria-hidden="true" />
                           <span className="admin-nav-item-label">{item.label || item.name}</span>
-                          {item.name === "Appointments" && notificationCounts.appointments > 0 && (
-                            <span className="admin-nav-count-badge" aria-label={`${notificationCounts.appointments} unchecked appointments`}>
-                              {notificationCounts.appointments > 99 ? "99+" : notificationCounts.appointments}
+                          {unreadCount > 0 && (
+                            <span className="admin-nav-count-badge" aria-label={`${unreadCount} ${notificationLabel}`}>
+                              {unreadCount > 99 ? "99+" : unreadCount}
                             </span>
                           )}
                         </button>
