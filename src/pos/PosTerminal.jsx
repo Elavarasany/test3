@@ -2916,7 +2916,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <nav className={`pos-inventory-subnav ${view === "suppliers" ? "pos-supplier-operations-subnav" : ""}`} aria-label={view === "suppliers" ? "Supplier management sections" : "Inventory sections"}>
                 <div className="pos-inventory-subnav-inner">
                   {(view === "suppliers" ? [
-                    { id: "supplier-management", label: "Supplier Directory", icon: Truck },
+                    { id: "supplier-management", label: "Supplier Registry", icon: Truck },
                     { id: "supplier-stock-receiving", label: "Receive Stock", icon: Package },
                     ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Accounts Payable", icon: FileText }] : []),
                     { id: "supplier-procurement-reports", label: "Procurement Reports", icon: BarChart3 },
@@ -3011,7 +3011,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
       <section id="inventory-procurement" style={{ display: view === "inventory" ? "none" : undefined }} className="pos-inventory-card pos-procurement-card">
         <div id="supplier-management-directory" style={{ display: activeInventorySection === "supplier-management" ? undefined : "none" }}>
-          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier Directory</h3><p>Register suppliers and search or inspect their saved contact, tax and bank details.</p></div>
+          <div className="pos-inventory-card-heading"><Truck size={18} /><div><h3>Supplier Registry</h3><p>Register suppliers and search or inspect their saved contact, tax and bank details.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           </div>
           <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier directory sections">
@@ -3085,12 +3085,12 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
           <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier accounts payable sections">
-            <button type="button" role="tab" aria-selected={supplierPayablesTab === "add"} className={supplierPayablesTab === "add" ? "active" : ""} onClick={() => setSupplierPayablesTab("add")}>Add Payable</button>
+            <button type="button" role="tab" aria-selected={supplierPayablesTab === "add"} className={supplierPayablesTab === "add" ? "active" : ""} onClick={() => setSupplierPayablesTab("add")}>Add Bill</button>
             <button type="button" role="tab" aria-selected={supplierPayablesTab === "bills"} className={supplierPayablesTab === "bills" ? "active" : ""} onClick={() => setSupplierPayablesTab("bills")}>Supplier Bills <span>{supplierBills.length}</span></button>
           </div>
           <div className="pos-supplier-accounting-grid">
             <form className="pos-procurement-form" style={{ display: supplierPayablesTab === "add" ? undefined : "none" }} onSubmit={submitSupplierBill}>
-              <h5>Other supplier bill · Add payable</h5>
+              <h5>Add supplier bill</h5>
               <label>Supplier<select value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} disabled={Boolean(supplierBillPayload)} required>
                 <option value="">Choose supplier</option>
                 {suppliers.filter((supplier) => supplier.active).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
