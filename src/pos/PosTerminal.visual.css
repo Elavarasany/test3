@@ -9397,3 +9397,40 @@
   margin: 0 !important;
   accent-color: #17634e !important;
 }
+
+
+/* Keep the consent question and Yes/No choices on one compact line. */
+.pos-app .pos-cart-panel.is-expanded fieldset.pos-whatsapp-consent {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  width: 100% !important;
+  margin: 6px 0 !important;
+  padding: 6px 8px !important;
+}
+.pos-app .pos-cart-panel.is-expanded fieldset.pos-whatsapp-consent legend {
+  float: none !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+}
+.pos-app .pos-cart-panel.is-expanded fieldset.pos-whatsapp-consent label {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  gap: 4px !important;
+  padding: 4px 7px !important;
+  white-space: nowrap !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-cart-panel.is-expanded fieldset.pos-whatsapp-consent input {
+  flex: 0 0 13px !important;
+  width: 13px !important;
+  height: 13px !important;
+}
