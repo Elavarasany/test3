@@ -1385,7 +1385,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       let rows = Array.isArray(data?.content) ? data.content : [];
       let nextPage = Number(data?.number ?? page);
       let hasNext = Boolean(data?.hasNext);
-      const pendingIds = append ? [] : [pendingSupplierCreditNoteRecord.current?.billId, pendingSupplierPaymentRecord.current?.billId].filter(Boolean).map(Number);
+      const pendingIds = append ? [] : [pendingSupplierPaymentRecord.current?.billId].filter(Boolean).map(Number);
       // Only walk beyond the first page when recovering a previously interrupted bill action.
       while (hasNext && pendingIds.some((id) => !rows.some((bill) => Number(bill.id) === id))) {
         nextPage += 1;
@@ -1398,20 +1398,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillsPage(nextPage);
       setSupplierBillsHasMore(hasNext);
       setSupplierBillsTotal(Number(data?.totalElements ?? rows.length));
-      const pendingCreditNote = pendingSupplierCreditNoteRecord.current;
-      if (pendingCreditNote?.billId) {
-        const target = rows.find((bill) => Number(bill.id) === Number(pendingCreditNote.billId));
-        if (target) {
-          setSupplierCreditNoteTarget(target);
-          setSupplierCreditNoteForm({
-            creditNoteNumber: pendingCreditNote.creditNoteNumber || "",
-            issueDate: pendingCreditNote.issueDate || "",
-            amount: String(pendingCreditNote.amount || ""),
-            reason: pendingCreditNote.reason || "",
-            supplierReturnId: pendingCreditNote.supplierReturnId ? String(pendingCreditNote.supplierReturnId) : "",
-          });
-        }
-      }
       const pendingPayment = pendingSupplierPaymentRecord.current;
       if (pendingPayment?.billId) {
         const target = rows.find((bill) => Number(bill.id) === Number(pendingPayment.billId));
@@ -3020,7 +3006,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
         </div>, document.body
       )}
       {createPortal(
-              <nav className="pos-inventory-subnav" aria-label={view === "suppliers" ? "Supplier management sections" : "Inventory sections"}>
+              <nav className={`pos-inventory-subnav ${view === "suppliers" ? "pos-supplier-operations-subnav" : ""}`} aria-label={view === "suppliers" ? "Supplier management sections" : "Inventory sections"}>
                 <div className="pos-inventory-subnav-inner">
                   {(view === "suppliers" ? [
                     { id: "supplier-management", label: "Supplier Directory", icon: Truck },
