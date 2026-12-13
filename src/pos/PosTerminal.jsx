@@ -915,28 +915,29 @@ function ReceiptView({ sale, onClose }) {
   };
   const receiptItems = sale.items || [];
   const powerSections = receiptItems.map((item) => ({ item, content: renderInvoicePower(item) })).filter((entry) => entry.content);
+  const hasRecordedPrescription = (item) => {
+    const prescription = item?.prescription;
+    if (!prescription || typeof prescription !== "object") return false;
+    if (String(prescription.mode || "").toLowerCase() === "image" && Boolean(prescription.imageName || prescription.imageUrl || prescription.fileName || prescription.uploadId)) return true;
+    return ["right", "left"].some((side) => {
+      const eye = prescription[side];
+      return eye && typeof eye === "object" &&
+        ["sph", "cyl", "axis", "add", "boxes"].some((key) =>
+          eye[key] !== undefined && eye[key] !== null && String(eye[key]).trim() !== ""
+        );
+    });
+  };
+  const prescriptionItems = receiptItems.filter(hasRecordedPrescription);
+  const hasPrescriptionEyewear = prescriptionItems.length > 0;
   const billDate = sale.createdAt ? new Date(sale.createdAt) : null;
-  const nextTestDueDate = billDate && !Number.isNaN(billDate.getTime())
+  const nextTestDueDate = hasPrescriptionEyewear && billDate && !Number.isNaN(billDate.getTime())
     ? new Date(billDate.getTime())
     : null;
   if (nextTestDueDate) nextTestDueDate.setFullYear(nextTestDueDate.getFullYear() + 1);
   const nextTestDue = nextTestDueDate
     ? nextTestDueDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
-    : "—";
-  const defaultClinicalRemarks = "Please wear your glasses daily. Visit us on or before the due date for your next eye test.";
-  const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || defaultClinicalRemarks).trim() || defaultClinicalRemarks;
-  const dispensedDetails = receiptItems.flatMap((item) => {
-    const details = item.lensDetails || {};
-    const coatings = Array.isArray(item.prescription?.coatings) ? item.prescription.coatings : [];
-    const values = [];
-    const lensType = details.type || details.lensType || item.lensType || item.prescriptionType;
-    if (lensType && lensType !== "Frame Only") values.push(["Lens Type", lensType]);
-    if (details.material) values.push(["Lens Material", details.material]);
-    if (details.brand) values.push(["Lens Brand", details.brand]);
-    if (details.index) values.push(["Refractive Index", details.index]);
-    if (coatings.length) values.push(["Coating", coatings.map((coating) => [coating.type, coating.brand, coating.material, coating.index].filter(Boolean).join(" · ")).join(", ")]);
-    return values;
-  });
+    : null;
+  const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || "").trim();
   const paidNow = (sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   return (
     <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeReceipt(); }}>
@@ -1015,25 +1016,21 @@ function ReceiptView({ sale, onClose }) {
               </div>
             </section>
 
-            <section className="pos-invoice-bottom-details" aria-label="Dispensed details and clinical assessment">
+            {hasPrescriptionEyewear && nextTestDue && <section className="pos-invoice-bottom-details pos-invoice-eyecare-details" aria-label="Eyewear follow-up details">
               <article>
-                <h2>DISPENSED DETAILS</h2>
-                {dispensedDetails.length ? <dl>{dispensedDetails.map(([label, value], index) => <div key={index}><dt>{label}:</dt><dd>{value}</dd></div>)}</dl> : <p>No dispensing details recorded for this sale.</p>}
-              </article>
-              <article>
-                <h2>CLINICAL ASSESSMENT</h2>
+                <h2>EYECARE FOLLOW-UP</h2>
                 <dl>
-                  <div><dt>Next Test Due:</dt><dd>{nextTestDue}</dd></div>
-                  <div className="pos-invoice-remarks"><dt>Remarks:</dt><dd>{clinicalRemarks || "No clinical remarks recorded."}</dd></div>
+                  <div><dt>Next Eye-Test Date:</dt><dd>{nextTestDue}</dd></div>
+                  {clinicalRemarks && <div className="pos-invoice-remarks"><dt>Remarks:</dt><dd>{clinicalRemarks}</dd></div>}
                 </dl>
               </article>
-            </section>
+            </section>}
 
             <footer className="pos-invoice-footer">
-              <div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated receipt · No GST charged</span></div>
+              <div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated sales receipt · No GST charged</span></div>
               <ul>
-                <li>* This is a system-generated digital ophthalmic prescription from Karthikeyan Vision Center.</li>
-                <li>* Valid for 12 months from the date of examination. For any clinical queries or adjustments, please visit our Avalurpet clinic.</li>
+                <li>Please retain this invoice for your records.</li>
+                {hasPrescriptionEyewear && <li>Prescription details are recorded as provided at the time of sale. For clinical queries or adjustments, please visit our Avalurpet clinic.</li>}
               </ul>
             </footer>
           </div>
