@@ -32,7 +32,7 @@ export default function LocationManagementPage({ api, onNotice }) {
           );
           return [String(location.id), Array.isArray(registers) ? registers : []];
         } catch {
-          return [String(location.id), []];
+          return [String(location.id), null];
         }
       }));
       setRegistersByLocation(Object.fromEntries(registerEntries));
@@ -211,9 +211,11 @@ export default function LocationManagementPage({ api, onNotice }) {
                             <strong>{register.registerCode}</strong> {register.name}
                           </span>
                         ))}
-                        {!registersByLocation[String(location.id)]?.length && (
+                        {registersByLocation[String(location.id)] === null ? (
+                          <span className="admin-location-no-register">Unable to load registers — refresh to retry</span>
+                        ) : !registersByLocation[String(location.id)]?.length ? (
                           <span className="admin-location-no-register">No registers created</span>
-                        )}
+                        ) : null}
                       </div>
                       {location.active && (
                         <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
