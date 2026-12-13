@@ -218,23 +218,21 @@ export default function LocationManagementPage({ api, onNotice }) {
                         ) : null}
                       </div>
                       {location.active && (
-                        {!(registersByLocation[String(location.id)] || []).length && (
-                          <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
-                            <input
-                              aria-label={`Register code for ${location.name}`}
-                              value={(registerForms[String(location.id)] || { value: "MAIN" }).value}
-                              onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { value: event.target.value.toUpperCase() } }))}
-                              placeholder="Register code (e.g. MAIN)"
-                              minLength={2}
-                              maxLength={40}
-                              pattern="[A-Za-z0-9_-]{2,40}"
-                              required
-                            />
-                            <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
-                              <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
-                            </button>
-                          </form>
-                        )}
+                        <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
+                          <input
+                            aria-label={`Register code for ${location.name}`}
+                            value={(registerForms[String(location.id)] || { value: "MAIN" }).value}
+                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { value: event.target.value.toUpperCase() } }))}
+                            placeholder="Register code (e.g. MAIN)"
+                            minLength={2}
+                            maxLength={40}
+                            pattern="[A-Za-z0-9_-]{2,40}"
+                            required
+                          />
+                          <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
+                            <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
+                          </button>
+                        </form>
                       )}
                     </td>
                   </tr>
