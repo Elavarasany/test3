@@ -289,3 +289,53 @@
   .admin-location-form .admin-form-group textarea,
   .admin-location-form-actions .admin-primary-button { transition: none; }
 }
+
+
+/* Register management is scoped to each registered store location. */
+.admin-location-table { min-width: 980px; }
+.admin-location-register-cell { min-width: 330px; }
+.admin-location-register-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.admin-location-register-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #dce7f2;
+  border-radius: 6px;
+  background: #f5f8fb;
+  color: #52677d;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.admin-location-register-chip strong { color: #244969; }
+.admin-location-no-register { color: #9a6b25; font-size: 10px; }
+.admin-location-register-form {
+  display: grid;
+  grid-template-columns: minmax(65px, .7fr) minmax(100px, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.admin-location-register-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #d9e1eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #253b52;
+  font: inherit;
+  font-size: 10px;
+}
+.admin-location-register-form .admin-secondary-button {
+  min-height: 32px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 10px;
+}
