@@ -5966,7 +5966,7 @@ export default function PosTerminal() {
           <div className="pos-shift-controls">
             <label>Register
               <select value={registerId} onChange={(event) => { setRegisterId(event.target.value); setShift(null); }} disabled={shiftLoading || shiftSaving || retryPending}>
-                {registers.length ? registers.map((register) => <option key={register.id} value={register.id}>{register.registerCode} · {register.name}</option>) : <option value="">No register configured</option>}
+                {registers.length ? registers.map((register) => <option key={register.id} value={register.id}>{register.registerCode}</option>) : <option value="">No register configured — create one in Location Management</option>}
               </select>
             </label>
             {pendingClosePayload ? (
