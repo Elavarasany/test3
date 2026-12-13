@@ -1013,3 +1013,82 @@
   .supplier-management-page .supplier-section-heading { align-items: flex-start; flex-direction: column; }
   .supplier-management-page .supplier-receipt-row { align-items: flex-start; flex-direction: column; }
 }
+
+
+
+/* Portalled receive-stock dialogs render under body, so style them independently of the page root. */
+.supplier-picker-overlay,
+.supplier-new-product-overlay,
+.supplier-review-overlay {
+  background: rgba(15,23,42,.48) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.supplier-picker-panel,
+.supplier-new-product-panel,
+.supplier-review-panel {
+  border: 1px solid #dfe4eb !important;
+  border-radius: 13px !important;
+  background: #fff !important;
+  box-shadow: 0 24px 70px rgba(15,23,42,.22) !important;
+}
+.supplier-picker-panel > header,
+.supplier-new-product-panel > header,
+.supplier-review-panel > header {
+  border-bottom: 1px solid #e8ebf0 !important;
+  background: #fff !important;
+}
+.supplier-picker-panel > header h2,
+.supplier-new-product-panel > header h2,
+.supplier-review-panel > header h2 {
+  color: #172033 !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+}
+.supplier-picker-panel .supplier-picker-search {
+  border-bottom: 1px solid #e8ebf0 !important;
+  background: #f8f9fb !important;
+}
+.supplier-picker-panel .supplier-picker-product,
+.supplier-picker-panel .supplier-picker-variant {
+  border-color: #e5e8ed !important;
+  background: #fff !important;
+}
+.supplier-picker-panel .supplier-picker-product-head:hover {
+  background: #f8f9fb !important;
+}
+.supplier-picker-panel .supplier-picker-search > button,
+.supplier-picker-panel > footer > div > button,
+.supplier-new-product-panel .admin-primary-button,
+.supplier-review-panel .admin-primary-button {
+  border: 1px solid #172033 !important;
+  border-radius: 7px !important;
+  background: #172033 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+.supplier-picker-panel .supplier-picker-search > button:hover:not(:disabled),
+.supplier-picker-panel > footer > div > button:hover:not(:disabled),
+.supplier-new-product-panel .admin-primary-button:hover:not(:disabled),
+.supplier-review-panel .admin-primary-button:hover:not(:disabled) {
+  border-color: #0c1423 !important;
+  background: #0c1423 !important;
+}
+.supplier-review-panel .supplier-review-meta,
+.supplier-review-panel .supplier-review-actions {
+  border-color: #e8ebf0 !important;
+  background: #f8f9fb !important;
+}
+@media (max-width: 680px) {
+  .supplier-picker-overlay,
+  .supplier-new-product-overlay,
+  .supplier-review-overlay { padding: 10px !important; }
+  .supplier-picker-panel,
+  .supplier-new-product-panel,
+  .supplier-review-panel {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 10px !important;
+  }
+}
