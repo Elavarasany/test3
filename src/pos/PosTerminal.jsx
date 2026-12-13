@@ -797,7 +797,7 @@ async function captureReceiptAsPng(element) {
   return blob;
 }
 
-function ReceiptView({ sale, onClose }) {
+function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete }) {
   const receiptElementRef = useRef(null);
   const uploadStartedForSaleRef = useRef(null);
   const [whatsAppImageState, setWhatsAppImageState] = useState("CHECKING");
@@ -815,10 +815,12 @@ function ReceiptView({ sale, onClose }) {
       // Do not capture and upload the same receipt again when it is reopened.
       if (whatsappStatus === "PENDING" && eligibility?.imageAttached === true) {
         setWhatsAppImageState("QUEUED");
+        if (captureOnly) onBackgroundComplete?.({ success: true });
         return;
       }
       if (!["AWAITING_IMAGE", "PENDING"].includes(whatsappStatus)) {
         setWhatsAppImageState("NOT_QUEUED");
+        if (captureOnly) onBackgroundComplete?.({ success: false, message: "This sale is not awaiting a WhatsApp invoice image." });
         return;
       }
       setWhatsAppImageState("CAPTURING");
@@ -828,9 +830,15 @@ function ReceiptView({ sale, onClose }) {
       form.append("file", imageBlob, String(sale.invoiceNumber || sale.id || "nmk-invoice") + ".png");
       const result = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-invoice-image", { method: "POST", body: form });
       setWhatsAppImageState(result?.queued ? "QUEUED" : "NOT_QUEUED");
+      if (captureOnly) onBackgroundComplete?.({
+        success: Boolean(result?.queued),
+        message: result?.queued ? "" : "The invoice image was uploaded, but WhatsApp did not queue the message."
+      });
     } catch (error) {
-      setWhatsAppImageError(error?.message || "Could not attach the POS invoice image.");
+      const message = error?.message || "Could not attach the POS invoice image.";
+      setWhatsAppImageError(message);
       setWhatsAppImageState("FAILED");
+      if (captureOnly) onBackgroundComplete?.({ success: false, message });
     }
   };
   const [receiptCustomerProfile, setReceiptCustomerProfile] = useState(null);
@@ -940,8 +948,14 @@ function ReceiptView({ sale, onClose }) {
   const clinicalRemarks = String(sale.clinicalRemarks || receiptCustomerProfile?.additionalDescription || "").trim();
   const paidNow = (sale.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   return (
-    <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeReceipt(); }}>
-      <section className="pos-receipt-modal pos-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
+    <div
+      className="pos-modal-backdrop"
+      role="presentation"
+      aria-hidden={captureOnly ? "true" : undefined}
+      style={captureOnly ? { position: "fixed", inset: 0, zIndex: -1, background: "transparent", pointerEvents: "none" } : undefined}
+      onMouseDown={(event) => { if (!captureOnly && event.target === event.currentTarget) closeReceipt(); }}
+    >
+      <section className="pos-receipt-modal pos-receipt-dialog" role={captureOnly ? undefined : "dialog"} aria-modal={captureOnly ? undefined : "true"} aria-labelledby="pos-receipt-title">
         <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div><button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button></div>
         <div className="pos-receipt-print pos-receipt-document" ref={receiptElementRef}>
           <div className="pos-invoice-main">
@@ -4118,6 +4132,7 @@ export default function PosTerminal() {
     return () => window.clearTimeout(timer);
   }, [error]);
   const [receipt, setReceipt] = useState(null);
+  const [receiptCaptureOnly, setReceiptCaptureOnly] = useState(false);
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
   const [whatsAppResendLoading, setWhatsAppResendLoading] = useState(false);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
@@ -5827,15 +5842,14 @@ export default function PosTerminal() {
       const saleId = selectedHistorySale.id;
       const current = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-status");
       const status = String(current?.status || "NOT_QUEUED").toUpperCase();
-      if (["PENDING", "SENDING", "AWAITING_IMAGE"].includes(status)) {
-        if (status === "AWAITING_IMAGE" && current?.imageAttached !== true) {
-          setReceipt(selectedHistorySale);
-          setSelectedHistorySale(null);
-          return;
-        }
-        setNotice(status === "PENDING" || status === "SENDING"
-          ? "This invoice is already queued or being sent on WhatsApp."
-          : "The invoice image is still being prepared.");
+      if (status === "SENDING" || (status === "PENDING" && current?.imageAttached === true)) {
+        setNotice("This invoice is already queued or being sent on WhatsApp.");
+        return;
+      }
+      if (status === "AWAITING_IMAGE" || status === "PENDING") {
+        setReceiptCaptureOnly(true);
+        setReceipt(selectedHistorySale);
+        setSelectedHistorySale(null);
         return;
       }
       if (status === "NOT_QUEUED") {
@@ -5843,6 +5857,7 @@ export default function PosTerminal() {
       }
       const result = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", { method: "POST" });
       if (String(result?.status || "").toUpperCase() === "AWAITING_IMAGE") {
+        setReceiptCaptureOnly(true);
         setReceipt(selectedHistorySale);
         setSelectedHistorySale(null);
         return;
@@ -5857,6 +5872,7 @@ export default function PosTerminal() {
 
   const openReceiptFromHistory = () => {
     if (selectedHistorySale) {
+      setReceiptCaptureOnly(false);
       setReceipt(selectedHistorySale);
       setSelectedHistorySale(null);
     }
@@ -6882,7 +6898,17 @@ export default function PosTerminal() {
         document.body
       )}
 
-      <ReceiptView sale={receipt} onClose={() => setReceipt(null)} />
+      <ReceiptView
+        sale={receipt}
+        captureOnly={receiptCaptureOnly}
+        onClose={() => { setReceipt(null); setReceiptCaptureOnly(false); }}
+        onBackgroundComplete={({ success, message }) => {
+          setReceipt(null);
+          setReceiptCaptureOnly(false);
+          if (success) setNotice("Invoice resend queued to the saved WhatsApp number.");
+          else setError(message || "Could not resend the invoice on WhatsApp.");
+        }}
+      />
     </main>
   );
 }
