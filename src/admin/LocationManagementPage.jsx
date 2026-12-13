@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { MapPin, Plus, RefreshCw } from "lucide-react";
+import { MapPin, Plus, RefreshCw, Pencil, Trash2, X } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
 import { ErrorMessage, PageHeading, RefreshButton, FormGroup } from "./components/AdminSharedUI";
 import "./LocationManagementPage.css";
@@ -13,6 +13,7 @@ export default function LocationManagementPage({ api, onNotice }) {
   const [registersByLocation, setRegistersByLocation] = useState({});
   const [registerForms, setRegisterForms] = useState({});
   const [registerSavingLocationId, setRegisterSavingLocationId] = useState(null);
+  const [registerManagerLocation, setRegisterManagerLocation] = useState(null);
 
   const loadLocations = useCallback(async () => {
     setLoading(true);
@@ -115,6 +116,30 @@ export default function LocationManagementPage({ api, onNotice }) {
     }
   };
 
+  const removeRegister = async (register, location) => {
+    const locationId = String(location.id);
+    setRegisterSavingLocationId(locationId);
+    setError("");
+    try {
+      await api.saveRecord({
+        url: `${API_BASE_URL}/admin/pos/registers/${register.id}`,
+        method: "DELETE",
+        payload: {},
+        fallbackMessage: `Unable to remove register ${register.registerCode}.`,
+      });
+      const registers = await api.getJson(
+        `${API_BASE_URL}/admin/pos/registers?locationId=${encodeURIComponent(location.id)}`,
+        `Unable to refresh registers for ${location.name}.`
+      );
+      setRegistersByLocation((current) => ({ ...current, [locationId]: Array.isArray(registers) ? registers : [] }));
+      onNotice(`Register ${register.registerCode} removed from ${location.name}. Historical cash sessions are preserved.`);
+    } catch (err) {
+      setError(err.message || `Unable to remove register ${register.registerCode}.`);
+    } finally {
+      setRegisterSavingLocationId(null);
+    }
+  };
+
   return (
     <section className="admin-content admin-location-page">
       <PageHeading
@@ -207,9 +232,7 @@ export default function LocationManagementPage({ api, onNotice }) {
                     <td className="admin-location-register-cell">
                       <div className="admin-location-register-list">
                         {(registersByLocation[String(location.id)] || []).map((register) => (
-                          <span className="admin-location-register-chip" key={register.id}>
-                            <strong>{register.registerCode}</strong>
-                          </span>
+                          <span className="admin-location-register-chip" key={register.id}><strong>{register.registerCode}</strong></span>
                         ))}
                         {registersByLocation[String(location.id)] === null ? (
                           <span className="admin-location-no-register">Unable to load registers — refresh to retry</span>
@@ -218,21 +241,9 @@ export default function LocationManagementPage({ api, onNotice }) {
                         ) : null}
                       </div>
                       {location.active && (
-                        <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
-                          <input
-                            aria-label={`Register code for ${location.name}`}
-                            value={(registerForms[String(location.id)] || { value: "MAIN" }).value}
-                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { value: event.target.value.toUpperCase() } }))}
-                            placeholder="Register code (e.g. MAIN)"
-                            minLength={2}
-                            maxLength={40}
-                            pattern="[A-Za-z0-9_-]{2,40}"
-                            required
-                          />
-                          <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
-                            <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
-                          </button>
-                        </form>
+                        <button type="button" className="admin-secondary-button admin-location-edit-registers" onClick={() => setRegisterManagerLocation(location)}>
+                          <Pencil size={14} aria-hidden="true" /> Edit registers
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -242,6 +253,39 @@ export default function LocationManagementPage({ api, onNotice }) {
           </div>
         )}
       </div>
+      {registerManagerLocation && (
+        <div className="admin-location-register-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRegisterManagerLocation(null); }}>
+          <section className="admin-location-register-modal" role="dialog" aria-modal="true" aria-labelledby="register-manager-title">
+            <header>
+              <div>
+                <span className="admin-location-eyebrow">POS REGISTERS · {registerManagerLocation.name}</span>
+                <h3 id="register-manager-title">Edit registers</h3>
+                <p>Create additional counters or remove registers that are no longer used.</p>
+              </div>
+              <button type="button" className="admin-location-register-close" aria-label="Close" onClick={() => setRegisterManagerLocation(null)}><X size={18} /></button>
+            </header>
+            <div className="admin-location-register-modal-list">
+              {(registersByLocation[String(registerManagerLocation.id)] || []).map((register) => (
+                <div className="admin-location-register-modal-row" key={register.id}>
+                  <strong>{register.registerCode}</strong>
+                  <button type="button" className="admin-location-register-remove" onClick={() => removeRegister(register, registerManagerLocation)} disabled={registerSavingLocationId === String(registerManagerLocation.id)}>
+                    <Trash2 size={14} /> Remove
+                  </button>
+                </div>
+              ))}
+              {!(registersByLocation[String(registerManagerLocation.id)] || []).length && <p className="admin-location-no-register">No active registers. Add one below.</p>}
+            </div>
+            <form className="admin-location-register-form admin-location-register-modal-form" onSubmit={(event) => createRegister(event, registerManagerLocation)}>
+              <input aria-label="New register code" value={(registerForms[String(registerManagerLocation.id)] || { value: "MAIN" }).value}
+                onChange={(event) => setRegisterForms((current) => ({ ...current, [String(registerManagerLocation.id)]: { value: event.target.value.toUpperCase() } }))}
+                placeholder="Register code (e.g. MAIN)" minLength={2} maxLength={40} pattern="[A-Za-z0-9_-]{2,40}" required />
+              <button type="submit" className="admin-primary-button" disabled={registerSavingLocationId === String(registerManagerLocation.id)}>
+                <Plus size={14} /> {registerSavingLocationId === String(registerManagerLocation.id) ? "Saving…" : "Add register"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
