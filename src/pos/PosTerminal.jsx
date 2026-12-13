@@ -3010,7 +3010,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 : !supplierDetailsHistory.length ? <div className="pos-empty-state"><FileText/><span>No supplier bills or recorded supply history found.</span></div>
                 : supplierDetailsHistory.map((bill) => <article className="pos-supplier-details-bill" key={bill.id}>
                   <div className="pos-supplier-details-bill-top"><div><strong>{bill.invoiceNumber || `Bill #${bill.id}`}</strong><small>{bill.invoiceDate || "Date unavailable"} · {bill.directGoodsReceiptId ? `Stock receipt #${bill.directGoodsReceiptId}` : "Manual supplier bill"}</small></div><strong>{money(bill.amount)}</strong></div>
-                  <div className="pos-supplier-details-bill-totals"><span>Paid: {money(bill.paidAmount)}</span><span>Credited: {money(bill.creditedAmount)}</span><span>Outstanding: {money(bill.outstandingAmount)}</span><b>{Number(bill.outstandingAmount || 0) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Non-finished" : "Pending"}</b></div>
+                  <div className="pos-supplier-details-bill-totals"><span>Paid: {money(bill.paidAmount)}</span><span>Prior adjustments: {money(bill.creditedAmount)}</span><span>Outstanding: {money(bill.outstandingAmount)}</span><b>{Number(bill.outstandingAmount || 0) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Non-finished" : "Pending"}</b></div>
                   {bill.supplyItems?.length > 0 && <div className="pos-supplier-details-supply"><strong>Received supply</strong>{bill.supplyItems.map((item) => <div key={item.id}><span>{item.productName || "Product"} · {item.variantName || item.sku || "—"}</span><b>Qty {item.acceptedQuantity ?? "—"}</b></div>)}</div>}
                   {bill.payments?.length ? <div className="pos-supplier-details-payments"><strong>Payments</strong>{bill.payments.map((payment) => <div key={payment.id}><span>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN") : "Date unavailable"} · {payment.paymentMethod || "—"}</span><b>{money(payment.amount)}</b><small>{payment.reference || "No reference"}{payment.recordedByUsername ? ` · ${payment.recordedByUsername}` : ""}</small></div>)}</div>
                     : <small className="pos-supplier-details-no-payments">{bill.paymentHistoryUnavailable ? "Payment history could not be loaded." : "No confirmed payments recorded."}</small>}
@@ -3025,7 +3025,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   {(view === "suppliers" ? [
                     { id: "supplier-management", label: "Supplier Directory", icon: Truck },
                     { id: "supplier-stock-receiving", label: "Receive Stock", icon: Package },
-                    ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Supplier Accounts Payable", icon: FileText }] : []),
+                    ...(staffRole === "ADMIN" ? [{ id: "supplier-accounts-payable", label: "Accounts Payable", icon: FileText }] : []),
                     { id: "supplier-procurement-reports", label: "Procurement Reports", icon: BarChart3 },
                   ] : [
                     { id: "inventory-stock-count", label: "Physical Stock Count", icon: ClipboardCheck },
@@ -3051,7 +3051,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 </div>
               </nav>
       , navHost || document.body)}
-    <section className="pos-inventory-workspace">
+    <section className={`pos-inventory-workspace ${view === "suppliers" ? "pos-supplier-operations-shell" : ""}`}>
 
 
       <section id="inventory-stock-count" style={{ display: view === "suppliers" || activeInventorySection !== "inventory-stock-count" ? "none" : undefined }} className="pos-inventory-card pos-stock-count-card">
@@ -3122,7 +3122,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             <button type="button" className="pos-button secondary compact" onClick={loadProcurement} disabled={procurementLoading}><RefreshCw size={14} /> Refresh</button>
           </div>
           <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier directory sections">
-            <button type="button" role="tab" aria-selected={supplierDirectoryTab === "register"} className={supplierDirectoryTab === "register" ? "active" : ""} onClick={() => { setSupplierDirectoryTab("register"); setSupplierDetailsTarget(null); }}>Register Supplier</button>
+            <button type="button" role="tab" aria-selected={supplierDirectoryTab === "register"} className={supplierDirectoryTab === "register" ? "active" : ""} onClick={() => { setSupplierDirectoryTab("register"); setSupplierDetailsTarget(null); }}>Add Supplier</button>
             <button type="button" role="tab" aria-selected={supplierDirectoryTab === "registered"} className={supplierDirectoryTab === "registered" ? "active" : ""} onClick={() => setSupplierDirectoryTab("registered")}>Registered Suppliers <span>{suppliers.length}</span></button>
           </div>
           <div className="pos-procurement-grid">
@@ -3188,7 +3188,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           />
         </section>
         {staffRole === "ADMIN" && <section id="inventory-payables" style={{ display: activeInventorySection === "supplier-accounts-payable" ? undefined : "none" }} className="pos-supplier-accounting">
-          <div className="pos-panel-heading"><div><h4>Supplier Accounts Payable</h4><p>Record non-stock supplier expenses, settle bills created from accepted stock receipts, and track outstanding balances.</p></div>
+          <div className="pos-panel-heading"><div><h4>Supplier Accounts Payable</h4><p>Record supplier invoices and track payments and outstanding balances in one place.</p></div>
             <button type="button" className="pos-button secondary compact" onClick={() => { loadSupplierBills(); }} disabled={supplierBillsLoading || supplierPayablesAgingLoading}><RefreshCw size={14} /> Refresh bills</button>
           </div>
           <div className="pos-supplier-workspace-tabs" role="tablist" aria-label="Supplier accounts payable sections">
@@ -3242,14 +3242,14 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   : !filteredSupplierBills.length ? <div className="pos-empty-state"><FileText /><span>No bills in this status.</span></div>
                   : filteredSupplierBills.map((bill) => <article className="pos-supplier-bill-card" key={bill.id}>
                     <div><strong>{bill.invoiceNumber}</strong><span>{bill.supplierName || "Supplier"} · {bill.billTypeLabel || String(bill.billType || "SUPPLIER BILL").replaceAll("_", " ")} · {bill.directGoodsReceiptId ? "Stock receipt " + bill.directGoodsReceiptId : "Manual supplier bill"} · {bill.invoiceDate} · {Number(bill.outstandingAmount) <= 0 ? "Finished" : Number(bill.paidAmount || 0) + Number(bill.creditedAmount || 0) > 0 ? "Partially settled" : "Pending"}</span></div>
-                    <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Credited {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
+                    <div className="pos-supplier-bill-totals"><span>Bill {money(bill.amount)}</span><span>Paid {money(bill.paidAmount)}</span><span>Prior adjustments {money(bill.creditedAmount)}</span><strong>Due {money(bill.outstandingAmount)}</strong></div>
                     <div className="pos-procurement-form-actions">
                       {bill.directGoodsReceiptId && <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierBillItems(bill)}>Accepted products</button>}
                       <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierPaymentHistory(bill.id)}>Payment history</button>
-                      <button type="button" className="pos-button secondary compact" onClick={() => loadSupplierCreditNotes(bill.id)}>Credit notes</button>
+                      
                       {bill.billType === "LANDED_COST" && <button type="button" className="pos-button secondary compact" onClick={() => loadLandedCostAllocations(bill.id)}>View allocations</button>}
                       {Number(bill.outstandingAmount) > 0 && <>
-                        <button type="button" className="pos-button secondary compact" onClick={() => beginSupplierCreditNote(bill)}>Record credit note</button>
+                        
                         <button type="button" className="pos-button primary compact" onClick={() => beginSupplierPayment(bill)}>Record payment</button>
                       </>}
                     </div>
@@ -3274,37 +3274,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                   <div className="pos-supplier-action-body">{supplierPaymentHistoryLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading payments…</div> : !supplierPaymentHistory.length ? <div className="pos-empty-state"><FileText/>No confirmed payments recorded.</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Reference</th><th>Recorded by</th></tr></thead><tbody>{supplierPaymentHistory.map((payment) => <tr key={payment.id}><td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString("en-IN") : "—"}</td><td>{payment.paymentMethod}</td><td>{money(payment.amount)}</td><td>{payment.reference || (payment.shiftId ? `Cash shift #${payment.shiftId}` : "—")}</td><td>{payment.createdByUsername}</td></tr>)}</tbody></table></div>}</div>
                 </section>
               </div>, document.body)}
-              {supplierCreditNotesBillId && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSupplierCreditNotesBillId(null); setSupplierCreditNotes([]); } }}>
-                <section className="pos-supplier-action-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-credit-notes-title">
-                  <header><div><span>SUPPLIER BILL #{supplierCreditNotesBillId}</span><h3 id="supplier-credit-notes-title">Credit notes</h3><p>Credits recorded against this supplier bill</p></div><button type="button" className="pos-button secondary compact" onClick={() => { setSupplierCreditNotesBillId(null); setSupplierCreditNotes([]); }}>Close</button></header>
-                  <div className="pos-supplier-action-body">{supplierCreditNotesLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading credit notes…</div> : !supplierCreditNotes.length ? <div className="pos-empty-state"><FileText/>No credit notes recorded.</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Date</th><th>Credit note</th><th>Amount</th><th>Reason</th><th>Supplier return</th></tr></thead><tbody>{supplierCreditNotes.map((note) => <tr key={note.id}><td>{note.issueDate}</td><td>{note.creditNoteNumber}</td><td>{money(note.amount)}</td><td>{note.reason}</td><td>{note.supplierReturnNumber || "—"}</td></tr>)}</tbody></table></div>}</div>
-                </section>
-              </div>, document.body)}
+              
             </div>
           </div>
-          {supplierCreditNoteTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !supplierCreditNoteSaving) { setSupplierCreditNoteTarget(null); setSupplierCreditNotePayload(null); } }}>
-            <form className="pos-supplier-action-modal pos-supplier-action-form" onSubmit={submitSupplierCreditNote} role="dialog" aria-modal="true" aria-labelledby="supplier-credit-note-form-title">
-            <header><div><span>SUPPLIER BILL · {supplierCreditNoteTarget.invoiceNumber}</span><h3 id="supplier-credit-note-form-title">Record credit note</h3><p>Outstanding balance: {money(supplierCreditNoteTarget.outstandingAmount)}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { if (!supplierCreditNoteSaving && !supplierCreditNotePayload) setSupplierCreditNoteTarget(null); }} disabled={supplierCreditNoteSaving || Boolean(supplierCreditNotePayload)}>Close</button></header><div className="pos-supplier-action-body">
-            <div className="pos-inventory-fields">
-              <label>Credit note number<input value={supplierCreditNoteForm.creditNoteNumber} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, creditNoteNumber: event.target.value }))} maxLength={100} disabled={Boolean(supplierCreditNotePayload)} required /></label>
-              <label>Issue date<input type="date" value={supplierCreditNoteForm.issueDate} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, issueDate: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} required /></label>
-              <label>Credit amount (₹)<input type="number" min="0.01" max={supplierCreditNoteTarget.outstandingAmount} step="0.01" value={supplierCreditNoteForm.amount} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, amount: event.target.value }))} disabled={Boolean(supplierCreditNotePayload)} required /></label>
-              <label>Direct supplier return (optional)<select value={supplierCreditNoteForm.supplierReturnId} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, supplierReturnId: event.target.value }))} disabled={Boolean(supplierCreditNotePayload) || directSupplierReturnsLoading}>
-                <option value="">No return linked</option>
-                {directSupplierReturns.filter(row => String(row.supplierId) === String(suppliers.find(s => String(s.id) === String(selectedSupplierId))?.id)).map(row => <option key={row.id} value={row.id}>{row.returnNumber} · {row.receiptNumber}</option>)}
-              </select></label>
-            </div>
-            <label>Reason<input value={supplierCreditNoteForm.reason} onChange={(event) => setSupplierCreditNoteForm((current) => ({ ...current, reason: event.target.value }))} maxLength={500} disabled={Boolean(supplierCreditNotePayload)} required /></label>
-            <label className="pos-action-password">Administrator password
-              <input type="password" autoComplete="current-password" value={supplierCreditNotePassword} onChange={(event) => setSupplierCreditNotePassword(event.target.value)} disabled={supplierCreditNoteSaving} />
-            </label>
-            <div className="pos-procurement-form-actions">
-              <button type="button" className="pos-button secondary" onClick={() => { setSupplierCreditNoteTarget(null); setSupplierCreditNotePayload(null); pendingSupplierCreditNoteRecord.current = null; sessionStorage.removeItem("nmk.pos.pending-supplier-credit-note.v1"); }} disabled={supplierCreditNoteSaving || Boolean(supplierCreditNotePayload)}>Cancel</button>
-              <button type="submit" className="pos-button primary" disabled={supplierCreditNoteSaving || !supplierCreditNotePassword.trim()}>{supplierCreditNoteSaving ? "Saving…" : supplierCreditNotePayload ? "Retry same credit note" : "Confirm credit note"}</button>
-            </div>
-            {supplierCreditNotePayload && <p className="pos-retry-note">A credit-note request is pending. Retry the exact same details to avoid duplicate credits.</p>}
-            </div>
-          </form></div>, document.body)}
+          
           {supplierPaymentTarget && createPortal(<div className="pos-supplier-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !supplierPaymentSaving) { setSupplierPaymentTarget(null); setSupplierPaymentPayload(null); } }}>
             <form className="pos-supplier-action-modal pos-supplier-action-form" onSubmit={submitSupplierPayment} role="dialog" aria-modal="true" aria-labelledby="supplier-payment-form-title">
             <header><div><span>SUPPLIER BILL · {supplierPaymentTarget.invoiceNumber}</span><h3 id="supplier-payment-form-title">Record payment</h3><p>Outstanding balance: {money(supplierPaymentTarget.outstandingAmount)}</p></div><button type="button" className="pos-button secondary compact" onClick={() => { if (!supplierPaymentSaving && !supplierPaymentPayload) setSupplierPaymentTarget(null); }} disabled={supplierPaymentSaving || Boolean(supplierPaymentPayload)}>Close</button></header><div className="pos-supplier-action-body">
@@ -3332,7 +3305,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <div className="pos-supplier-action-body">{landedCostLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading allocations…</div> : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>SKU</th><th>Received qty</th><th>Base goods value</th><th>Allocated cost</th><th>Derived landed unit cost</th></tr></thead><tbody>{landedCostAllocations.map((row) => <tr key={row.id}><td>{row.sku}</td><td>{row.receivedQuantity}</td><td>{money(row.baseGoodsValue)}</td><td>{money(row.allocatedAmount)}</td><td>{money(row.landedUnitCost)}</td></tr>)}</tbody></table></div>}</div>
             </section>
           </div>, document.body)}
-          <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Supplier credit notes can be recorded against unpaid bill balances; unallocated supplier credits on fully paid bills and bank-statement reconciliation are not yet supported.</p>
+          <p className="pos-report-note">Customer accounts receivable is disabled because POS sales must be fully paid. Landed-cost allocations are receipt-level records only; they do not yet update weighted-average inventory valuation or COGS. Historical supplier bill adjustments remain included in balances; new purchases should be corrected in the receipt draft before confirmation.</p>
         </section>}
         <section id="supplier-procurement-reports" style={{ display: activeInventorySection === "supplier-procurement-reports" ? undefined : "none" }} className="pos-inventory-card pos-procurement-card">
           <div className="pos-panel-heading"><div><h4>Procurement Reports</h4><p>Direct GRN receipts, damaged/missing quantities, supplier returns and recorded accepted-stock cost.</p></div></div>
@@ -3354,7 +3327,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <article><span>GST · CGST / SGST / IGST</span><strong>{money(directProcurementReport.cgst)} / {money(directProcurementReport.sgst)} / {money(directProcurementReport.igst)}</strong></article>
               <article><span>Invoice discounts / charges</span><strong>{money(directProcurementReport.discount)} / {money(directProcurementReport.charges)}</strong></article>
               <article><span>Supplier payments</span><strong>{money(directProcurementReport.supplierPayments)}</strong></article>
-              <article><span>Supplier credits</span><strong>{money(directProcurementReport.creditedAmount)}</strong></article>
+              <article><span>Previous bill adjustments</span><strong>{money(directProcurementReport.creditedAmount)}</strong></article>
               <article><span>Outstanding payables</span><strong>{money(directProcurementReport.outstandingAmount)}</strong></article>
             </div>
             <div className="pos-history-table-wrap"><table className="pos-history-table">
