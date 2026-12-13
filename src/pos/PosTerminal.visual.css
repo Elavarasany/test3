@@ -9393,3 +9393,12 @@
   margin: 0 !important;
   accent-color: #17634e !important;
 }
+
+/* Invoice category column: keep category labels flush-left for products and coating rows. */
+.pos-app .pos-receipt-document .pos-invoice-items .pos-receipt-table th:nth-child(2),
+.pos-app .pos-receipt-document .pos-invoice-items .pos-receipt-table td:nth-child(2) {
+  text-align: left !important;
+  vertical-align: top !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
