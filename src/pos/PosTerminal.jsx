@@ -5873,7 +5873,10 @@ export default function PosTerminal() {
       if (status === "NOT_QUEUED") {
         throw new Error("No WhatsApp invoice record exists for this sale. An existing customer WhatsApp opt-in and invoice record are required.");
       }
-      const result = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", { method: "POST" });
+      const result = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", {
+        method: "POST",
+        body: JSON.stringify({ customerRequestedThisInvoice: true })
+      });
       if (String(result?.status || "").toUpperCase() === "AWAITING_IMAGE") {
         setReceiptCaptureOnly(true);
         setReceipt(selectedHistorySale);
@@ -6559,13 +6562,13 @@ export default function PosTerminal() {
             <div><span className="pos-eyebrow">CUSTOMER MESSAGE</span><h2 id="pos-whatsapp-resend-title">Confirm WhatsApp invoice</h2></div>
             <button type="button" className="pos-icon-button" onClick={() => setWhatsAppResendConfirmOpen(false)} disabled={whatsAppResendLoading} aria-label="Close confirmation"><X /></button>
           </div>
-          <p>Are you sure you want to send this invoice to the customer on WhatsApp?</p>
+          <p>Confirm that the customer has specifically requested this invoice on WhatsApp. This one-time resend does not change their saved WhatsApp consent preference.</p>
           <div className="pos-history-detail-grid">
             <div><span>Invoice</span><strong>{selectedHistorySale.invoiceNumber || selectedHistorySale.id}</strong></div>
             <div><span>Customer</span><strong>{selectedHistorySale.customerName || "Walk-in"}</strong></div>
             <div><span>WhatsApp number</span><strong>{selectedHistorySale.customerPhone || "—"}</strong></div>
           </div>
-          <p>This will send an invoice message to the customer. Continue only if the number and invoice are correct.</p>
+          <p>Only this invoice will be sent to the number shown above. Their ongoing WhatsApp opt-in or opt-out setting will remain unchanged.</p>
           <div className="pos-modal-actions">
             <button type="button" className="pos-button secondary" onClick={() => setWhatsAppResendConfirmOpen(false)} disabled={whatsAppResendLoading}>Cancel</button>
             <button type="button" className="pos-button primary" onClick={confirmResendHistoryInvoiceToWhatsApp} disabled={whatsAppResendLoading}>
