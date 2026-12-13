@@ -83,13 +83,13 @@ export default function LocationManagementPage({ api, onNotice }) {
   const createRegister = async (event, location) => {
     event.preventDefault();
     const locationId = String(location.id);
-    const registerForm = registerForms[locationId] || { registerCode: "MAIN", name: "Main Register" };
-    const registerCode = String(registerForm.registerCode || "").trim().toUpperCase();
-    const name = String(registerForm.name || "").trim();
-    if (!/^[A-Z0-9_-]{2,40}$/.test(registerCode) || !name) {
-      setError("Register code must be 2–40 characters and the register name is required.");
+    const registerForm = registerForms[locationId] || { value: "MAIN" };
+    const registerCode = String(registerForm.value || "").trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{2,40}$/.test(registerCode)) {
+      setError("Register code must be 2–40 characters using letters, numbers, hyphens or underscores.");
       return;
     }
+    const name = registerCode;
     setRegisterSavingLocationId(locationId);
     setError("");
     try {
@@ -105,7 +105,7 @@ export default function LocationManagementPage({ api, onNotice }) {
           `Unable to refresh registers for ${location.name}.`
         );
         setRegistersByLocation((current) => ({ ...current, [locationId]: Array.isArray(registers) ? registers : [] }));
-        setRegisterForms((current) => ({ ...current, [locationId]: { registerCode: "", name: "" } }));
+        setRegisterForms((current) => ({ ...current, [locationId]: { value: "MAIN" } }));
         onNotice(`Register created for ${location.name}. It is now available in POS.`);
       }
     } catch (err) {
@@ -208,7 +208,7 @@ export default function LocationManagementPage({ api, onNotice }) {
                       <div className="admin-location-register-list">
                         {(registersByLocation[String(location.id)] || []).map((register) => (
                           <span className="admin-location-register-chip" key={register.id}>
-                            <strong>{register.registerCode}</strong> {register.name}
+                            <strong>{register.registerCode}</strong>
                           </span>
                         ))}
                         {registersByLocation[String(location.id)] === null ? (
@@ -218,29 +218,23 @@ export default function LocationManagementPage({ api, onNotice }) {
                         ) : null}
                       </div>
                       {location.active && (
-                        <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
-                          <input
-                            aria-label={`Register code for ${location.name}`}
-                            value={(registerForms[String(location.id)] || { registerCode: "MAIN", name: "Main Register" }).registerCode}
-                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { ...(current[String(location.id)] || { name: "Main Register" }), registerCode: event.target.value.toUpperCase() } }))}
-                            placeholder="Code e.g. MAIN"
-                            minLength={2}
-                            maxLength={40}
-                            pattern="[A-Za-z0-9_-]{2,40}"
-                            required
-                          />
-                          <input
-                            aria-label={`Register name for ${location.name}`}
-                            value={(registerForms[String(location.id)] || { registerCode: "MAIN", name: "Main Register" }).name}
-                            onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { ...(current[String(location.id)] || { registerCode: "MAIN" }), name: event.target.value } }))}
-                            placeholder="Register name"
-                            maxLength={120}
-                            required
-                          />
-                          <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
-                            <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
-                          </button>
-                        </form>
+                        {!(registersByLocation[String(location.id)] || []).length && (
+                          <form className="admin-location-register-form" onSubmit={(event) => createRegister(event, location)}>
+                            <input
+                              aria-label={`Register code for ${location.name}`}
+                              value={(registerForms[String(location.id)] || { value: "MAIN" }).value}
+                              onChange={(event) => setRegisterForms((current) => ({ ...current, [String(location.id)]: { value: event.target.value.toUpperCase() } }))}
+                              placeholder="Register code (e.g. MAIN)"
+                              minLength={2}
+                              maxLength={40}
+                              pattern="[A-Za-z0-9_-]{2,40}"
+                              required
+                            />
+                            <button type="submit" className="admin-secondary-button" disabled={registerSavingLocationId === String(location.id)}>
+                              <Plus size={14} aria-hidden="true" /> {registerSavingLocationId === String(location.id) ? "Creating…" : "Add register"}
+                            </button>
+                          </form>
+                        )}
                       )}
                     </td>
                   </tr>
