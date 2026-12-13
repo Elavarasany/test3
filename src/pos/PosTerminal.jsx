@@ -3984,8 +3984,6 @@ export default function PosTerminal() {
   const [cashMovementType, setCashMovementType] = useState("CASH_IN");
   const [cashMovementAmount, setCashMovementAmount] = useState("");
   const [cashMovementReason, setCashMovementReason] = useState("");
-  const [newRegisterCode, setNewRegisterCode] = useState("MAIN");
-  const [newRegisterName, setNewRegisterName] = useState("Main Register");
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const catalogLoadingRef = useRef(false);
@@ -4322,41 +4320,6 @@ export default function PosTerminal() {
       }
       setError(`${err.message}${uncertain ? " Retry the exact same shift-opening request; its idempotency key is retained." : ""}`);
       if (uncertain) await loadCurrentShift();
-    } finally {
-      setShiftSaving(false);
-    }
-  };
-
-  const createRegister = async () => {
-    const registerCode = newRegisterCode.trim();
-    const registerName = newRegisterName.trim();
-    if (!locationId) {
-      setError("Select an active store location before creating a register.");
-      return;
-    }
-    if (!registerCode || !registerName) {
-      setError("Enter both the register code and register name.");
-      return;
-    }
-    if (registerCode.length < 2 || !/^[A-Za-z0-9_-]+$/.test(registerCode)) {
-      setError("Register code must be 2–40 characters and use only letters, numbers, hyphens or underscores.");
-      return;
-    }
-    setShiftSaving(true);
-    setError("");
-    try {
-      await apiRequest("/admin/pos/registers", {
-        method: "POST",
-        body: JSON.stringify({
-          locationId: Number(locationId),
-          registerCode,
-          name: registerName,
-        }),
-      });
-      await loadRegisters();
-      setNotice("Register created. Select it above to open a cashier shift.");
-    } catch (err) {
-      setError(err.message);
     } finally {
       setShiftSaving(false);
     }
@@ -6058,38 +6021,8 @@ export default function PosTerminal() {
               </button>
             </div>
           )}
-          {!registers.length && staffRole === "ADMIN" && (
-            <div className="pos-register-create">
-              <strong>Create the first register</strong>
-              <label>
-                Register code
-                <input
-                  value={newRegisterCode}
-                  onChange={(event) => setNewRegisterCode(event.target.value)}
-                  maxLength={40}
-                  minLength={2}
-                  pattern="[A-Za-z0-9_-]+"
-                  placeholder="e.g. MAIN"
-                  autoComplete="off"
-                  required
-                />
-              </label>
-              <label>
-                Register name
-                <input
-                  value={newRegisterName}
-                  onChange={(event) => setNewRegisterName(event.target.value)}
-                  maxLength={120}
-                  placeholder="e.g. Main Counter"
-                  autoComplete="off"
-                  required
-                />
-              </label>
-              <button type="button" className="pos-button secondary" onClick={createRegister} disabled={shiftSaving || !locationId}>
-                {shiftSaving ? "Creating…" : "Create register"}
-              </button>
-              <small>Use a short code such as MAIN and a clear name such as Main Counter. Only administrators can create registers.</small>
-            </div>
+          {!registers.length && (
+            <p className="pos-shift-closed-note">No register is configured for this location. Ask an administrator to add one in Location Management.</p>
           )}
           {shift?.status === "CLOSED" && (
             <p className="pos-shift-closed-note">This shift is closed. Open a new shift to continue selling. Final variance: {money(shift.cashVariance)}{shift.closingReason ? ` · ${shift.closingReason}` : ""}</p>
