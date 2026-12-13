@@ -1031,7 +1031,7 @@ function ReceiptView({ sale, onClose }) {
               <div><strong>Thank you for shopping with NMK Opticals.</strong><span>POS-generated sales receipt · No GST charged</span></div>
               <ul>
                 <li>Please retain this invoice for your records.</li>
-                {hasPrescriptionEyewear && <li>Prescription details are recorded as provided at the time of sale. For clinical queries or adjustments, please visit our Avalurpet clinic.</li>}
+                {hasPrescriptionEyewear && <li>Prescription details are recorded as provided at the time of sale. For clinical queries or adjustments, please visit our clinic.</li>}
               </ul>
             </footer>
           </div>
