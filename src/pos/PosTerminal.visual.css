@@ -9469,3 +9469,26 @@
     max-height: calc(100dvh - 28px) !important;
   }
 }
+
+
+/* Hard-position the opening cash dialog itself at the viewport centre. */
+.pos-open-shift-confirm-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  box-sizing: border-box !important;
+  width: min(560px, calc(100vw - 40px)) !important;
+  max-width: 560px !important;
+  max-height: calc(100dvh - 40px) !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+}
+@media (max-width: 600px) {
+  .pos-open-shift-confirm-dialog {
+    width: calc(100vw - 28px) !important;
+    max-height: calc(100dvh - 28px) !important;
+  }
+}
