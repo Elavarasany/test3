@@ -1021,7 +1021,8 @@ function ReceiptView({ sale, onClose }) {
                 <h2>EYECARE FOLLOW-UP</h2>
                 <dl>
                   <div><dt>Next Eye-Test Date:</dt><dd>{nextTestDue}</dd></div>
-                  {clinicalRemarks && <div className="pos-invoice-remarks"><dt>Remarks:</dt><dd>{clinicalRemarks}</dd></div>}
+                  <div className="pos-invoice-remarks"><dt>Care Instructions:</dt><dd>Please wear your glasses daily. Visit us on or before the due date for your next eye test.</dd></div>
+                  {clinicalRemarks && <div className="pos-invoice-remarks"><dt>Additional Remarks:</dt><dd>{clinicalRemarks}</dd></div>}
                 </dl>
               </article>
             </section>}
