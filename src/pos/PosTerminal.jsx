@@ -6158,17 +6158,17 @@ export default function PosTerminal() {
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); setCustomerHistoryLookupStatus(""); customerHistoryLookupRef.current += 1; }} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
-                <fieldset className="pos-whatsapp-consent" disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
-                  <legend>Customer agrees to receive the invoice on WhatsApp at this number</legend>
+                <div className="pos-whatsapp-consent" role="group" aria-label="WhatsApp invoice consent">
+                  <span className="pos-whatsapp-consent-question">Customer agrees to receive the invoice on WhatsApp at this number</span>
                   <label className={whatsAppInvoiceOptIn === true ? "selected" : ""}>
-                    <input type="radio" name="whatsappInvoiceConsent" value="yes" checked={whatsAppInvoiceOptIn === true} onChange={() => setWhatsAppInvoiceOptIn(true)} />
+                    <input type="radio" name="whatsappInvoiceConsent" value="yes" checked={whatsAppInvoiceOptIn === true} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10} onChange={() => setWhatsAppInvoiceOptIn(true)} />
                     <span>Yes</span>
                   </label>
                   <label className={whatsAppInvoiceOptIn === false ? "selected" : ""}>
-                    <input type="radio" name="whatsappInvoiceConsent" value="no" checked={whatsAppInvoiceOptIn === false} onChange={() => setWhatsAppInvoiceOptIn(false)} />
+                    <input type="radio" name="whatsappInvoiceConsent" value="no" checked={whatsAppInvoiceOptIn === false} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10} onChange={() => setWhatsAppInvoiceOptIn(false)} />
                     <span>No</span>
                   </label>
-                </fieldset>
+                </div>
                 <div className="pos-reward-controls">
                   <section className="pos-reward-group">
                     <div className="pos-reward-heading"><strong>Discount</strong><span>{discountPercent}% · − {money(discountValue)}</span></div>
