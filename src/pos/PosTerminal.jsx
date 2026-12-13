@@ -5837,6 +5837,13 @@ export default function PosTerminal() {
 
   const resendHistoryInvoiceToWhatsApp = async () => {
     if (!selectedHistorySale?.id || whatsAppResendLoading) return;
+    const invoiceLabel = selectedHistorySale.invoiceNumber || selectedHistorySale.id;
+    const customerPhone = selectedHistorySale.customerPhone || selectedHistorySale.phone || "the saved WhatsApp number";
+    if (!window.confirm(
+      "Send this invoice to the customer on WhatsApp?\\n\\nInvoice: " + invoiceLabel
+      + "\\nNumber: " + customerPhone
+      + "\\n\\nChoose OK to continue or Cancel to stop. This may send a message to the customer."
+    )) return;
     setWhatsAppResendLoading(true);
     try {
       const saleId = selectedHistorySale.id;
