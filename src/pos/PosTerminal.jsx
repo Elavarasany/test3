@@ -952,7 +952,18 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
       className="pos-modal-backdrop"
       role="presentation"
       aria-hidden={captureOnly ? "true" : undefined}
-      style={captureOnly ? { position: "fixed", inset: 0, zIndex: -1, background: "transparent", pointerEvents: "none" } : undefined}
+      style={captureOnly ? {
+        position: "fixed",
+        left: "-10000px",
+        top: 0,
+        width: "800px",
+        height: "100vh",
+        zIndex: -1,
+        opacity: 0,
+        background: "transparent",
+        pointerEvents: "none",
+        overflow: "visible"
+      } : undefined}
       onMouseDown={(event) => { if (!captureOnly && event.target === event.currentTarget) closeReceipt(); }}
     >
       <section className="pos-receipt-modal pos-receipt-dialog" role={captureOnly ? undefined : "dialog"} aria-modal={captureOnly ? undefined : "true"} aria-labelledby="pos-receipt-title">
