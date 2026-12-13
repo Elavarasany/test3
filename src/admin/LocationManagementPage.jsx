@@ -14,6 +14,7 @@ export default function LocationManagementPage({ api, onNotice }) {
   const [registerForms, setRegisterForms] = useState({});
   const [registerSavingLocationId, setRegisterSavingLocationId] = useState(null);
   const [registerManagerLocation, setRegisterManagerLocation] = useState(null);
+  const [registerPendingRemoval, setRegisterPendingRemoval] = useState(null);
 
   const loadLocations = useCallback(async () => {
     setLoading(true);
@@ -268,7 +269,7 @@ export default function LocationManagementPage({ api, onNotice }) {
               {(registersByLocation[String(registerManagerLocation.id)] || []).map((register) => (
                 <div className="admin-location-register-modal-row" key={register.id}>
                   <strong>{register.registerCode}</strong>
-                  <button type="button" className="admin-location-register-remove" onClick={() => removeRegister(register, registerManagerLocation)} disabled={registerSavingLocationId === String(registerManagerLocation.id)}>
+                  <button type="button" className="admin-location-register-remove" onClick={() => setRegisterPendingRemoval({ register, location: registerManagerLocation })} disabled={registerSavingLocationId === String(registerManagerLocation.id)}>
                     <Trash2 size={14} /> Remove
                   </button>
                 </div>
@@ -283,6 +284,28 @@ export default function LocationManagementPage({ api, onNotice }) {
                 <Plus size={14} /> {registerSavingLocationId === String(registerManagerLocation.id) ? "Saving…" : "Add register"}
               </button>
             </form>
+          </section>
+        </div>
+      )}
+      {registerPendingRemoval && (
+        <div className="admin-location-register-confirm-backdrop" role="presentation">
+          <section className="admin-location-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="remove-register-title" aria-describedby="remove-register-description">
+            <div className="admin-location-register-confirm-icon"><Trash2 size={20} aria-hidden="true" /></div>
+            <h3 id="remove-register-title">Remove register?</h3>
+            <p id="remove-register-description">
+              Are you sure you want to remove <strong>{registerPendingRemoval.register.registerCode}</strong> from <strong>{registerPendingRemoval.location.name}</strong>?
+              Historical sales and cash sessions will be preserved. You cannot use this register for new POS sessions.
+            </p>
+            <div className="admin-location-register-confirm-actions">
+              <button type="button" className="admin-secondary-button" onClick={() => setRegisterPendingRemoval(null)} disabled={registerSavingLocationId === String(registerPendingRemoval.location.id)}>Cancel</button>
+              <button type="button" className="admin-location-register-confirm-yes" onClick={async () => {
+                const pending = registerPendingRemoval;
+                setRegisterPendingRemoval(null);
+                await removeRegister(pending.register, pending.location);
+              }} disabled={registerSavingLocationId === String(registerPendingRemoval.location.id)}>
+                {registerSavingLocationId === String(registerPendingRemoval.location.id) ? "Removing…" : "Yes, remove"}
+              </button>
+            </div>
           </section>
         </div>
       )}
