@@ -3122,3 +3122,11 @@
   .pos-receipt-dialog { width:100% !important; max-width:none !important; max-height:none !important; margin:0 !important; padding:0 !important; overflow:visible !important; }
   .pos-receipt-document { width:100% !important; max-width:800px !important; min-height:0 !important; margin:0 auto !important; padding:24px 40px !important; box-shadow:none !important; }
 }
+
+/* A single conditional eye-care follow-up panel should use the full invoice width. */
+.pos-invoice-eyecare-details {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pos-invoice-eyecare-details > article {
+  max-width: 100%;
+}
