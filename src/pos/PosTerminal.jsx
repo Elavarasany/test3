@@ -6161,11 +6161,11 @@ export default function PosTerminal() {
                 <fieldset className="pos-whatsapp-consent" disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>
                   <legend>Customer agrees to receive the invoice on WhatsApp at this number</legend>
                   <label className={whatsAppInvoiceOptIn === true ? "selected" : ""}>
-                    <input type="checkbox" checked={whatsAppInvoiceOptIn === true} onChange={() => setWhatsAppInvoiceOptIn(whatsAppInvoiceOptIn === true ? null : true)} />
+                    <input type="radio" name="whatsappInvoiceConsent" value="yes" checked={whatsAppInvoiceOptIn === true} onChange={() => setWhatsAppInvoiceOptIn(true)} />
                     <span>Yes</span>
                   </label>
                   <label className={whatsAppInvoiceOptIn === false ? "selected" : ""}>
-                    <input type="checkbox" checked={whatsAppInvoiceOptIn === false} onChange={() => setWhatsAppInvoiceOptIn(whatsAppInvoiceOptIn === false ? null : false)} />
+                    <input type="radio" name="whatsappInvoiceConsent" value="no" checked={whatsAppInvoiceOptIn === false} onChange={() => setWhatsAppInvoiceOptIn(false)} />
                     <span>No</span>
                   </label>
                 </fieldset>
