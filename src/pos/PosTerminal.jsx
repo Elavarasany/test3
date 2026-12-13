@@ -1275,16 +1275,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [supplierPaymentHistoryBillId, setSupplierPaymentHistoryBillId] = useState(null);
   const [supplierPaymentHistory, setSupplierPaymentHistory] = useState([]);
   const [supplierPaymentHistoryLoading, setSupplierPaymentHistoryLoading] = useState(false);
-  const [supplierCreditNoteTarget, setSupplierCreditNoteTarget] = useState(null);
-  const [supplierCreditNoteForm, setSupplierCreditNoteForm] = useState({ creditNoteNumber: "", issueDate: "", amount: "", reason: "", supplierReturnId: "" });
-  const [supplierCreditNotePassword, setSupplierCreditNotePassword] = useState("");
-  const [supplierCreditNoteSaving, setSupplierCreditNoteSaving] = useState(false);
-  const pendingSupplierCreditNoteRecord = useRef(readPendingOperation("nmk.pos.pending-supplier-credit-note.v1", (payload) =>
-    Boolean(payload?.idempotencyKey && payload.billId && payload.creditNoteNumber && payload.amount)));
-  const [supplierCreditNotePayload, setSupplierCreditNotePayload] = useState(pendingSupplierCreditNoteRecord.current);
-  const [supplierCreditNotesBillId, setSupplierCreditNotesBillId] = useState(null);
-  const [supplierCreditNotes, setSupplierCreditNotes] = useState([]);
-  const [supplierCreditNotesLoading, setSupplierCreditNotesLoading] = useState(false);
   const [supplierBillForm, setSupplierBillForm] = useState(() => {
     const today = new Date();
     return { invoiceNumber: "", invoiceDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, amount: "", billType: "OTHER", billTypeLabel: "", purchaseOrderId: "" };
@@ -1474,86 +1464,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       setSupplierBillItems(Array.isArray(rows) ? rows : []);
     } catch (err) { onError(err.message); }
     finally { setSupplierBillItemsLoading(false); }
-  };
-
-  const loadSupplierCreditNotes = async (billId) => {
-    setSupplierCreditNotesBillId(billId);
-    setSupplierCreditNotes([]);
-    setSupplierCreditNotesLoading(true);
-    try {
-      const rows = await apiRequest(`/admin/procurement/supplier-bills/${billId}/credit-notes`);
-      setSupplierCreditNotes(Array.isArray(rows) ? rows : []);
-    } catch (err) { onError(err.message); }
-    finally { setSupplierCreditNotesLoading(false); }
-  };
-
-  const beginSupplierCreditNote = (bill) => {
-    const today = new Date();
-    setSupplierCreditNoteTarget(bill);
-    setSupplierCreditNoteForm({
-      creditNoteNumber: "",
-      issueDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
-      amount: String(bill.outstandingAmount),
-      reason: "",
-      supplierReturnId: "",
-    });
-    setSupplierCreditNotePassword("");
-    setSupplierCreditNotePayload(null);
-    pendingSupplierCreditNoteRecord.current = null;
-    sessionStorage.removeItem("nmk.pos.pending-supplier-credit-note.v1");
-  };
-
-  const submitSupplierCreditNote = async (event) => {
-    event.preventDefault();
-    if (staffRole !== "ADMIN" || !supplierCreditNoteTarget) { onError("Only an administrator can record supplier credit notes."); return; }
-    let payload = supplierCreditNotePayload;
-    if (!payload) {
-      const amount = Number(supplierCreditNoteForm.amount);
-      if (!supplierCreditNoteForm.creditNoteNumber.trim() || !supplierCreditNoteForm.issueDate || !supplierCreditNoteForm.reason.trim() || !Number.isFinite(amount) || amount <= 0) {
-        onError("Enter the supplier credit note number, date, amount and reason."); return;
-      }
-      payload = {
-        billId: supplierCreditNoteTarget.id,
-        supplierId: supplierCreditNoteTarget.supplierId,
-        creditNoteNumber: supplierCreditNoteForm.creditNoteNumber.trim(),
-        issueDate: supplierCreditNoteForm.issueDate,
-        amount,
-        reason: supplierCreditNoteForm.reason.trim(),
-        supplierReturnId: supplierCreditNoteForm.supplierReturnId ? Number(supplierCreditNoteForm.supplierReturnId) : null,
-        idempotencyKey: newIdempotencyKey(),
-      };
-      pendingSupplierCreditNoteRecord.current = payload;
-      setSupplierCreditNotePayload(payload);
-      savePendingOperation("nmk.pos.pending-supplier-credit-note.v1", payload);
-    }
-    setSupplierCreditNoteSaving(true);
-    onError("");
-    try {
-      const authorizationToken = await authorizePosAction("SUPPLIER_CREDIT_NOTE", supplierCreditNotePassword);
-      const saved = await apiRequest(`/admin/procurement/supplier-bills/${payload.billId}/credit-notes`, {
-        method: "POST",
-        body: JSON.stringify({
-          creditNoteNumber: payload.creditNoteNumber, issueDate: payload.issueDate,
-          amount: payload.amount, reason: payload.reason,
-          supplierReturnId: payload.supplierReturnId, idempotencyKey: payload.idempotencyKey,
-        }),
-        headers: { "X-Admin-Action-Authorization": authorizationToken },
-      });
-      pendingSupplierCreditNoteRecord.current = null;
-      setSupplierCreditNotePayload(null);
-      sessionStorage.removeItem("nmk.pos.pending-supplier-credit-note.v1");
-      setSupplierCreditNoteTarget(null);
-      setSupplierCreditNotePassword("");
-      await loadSupplierBills();
-      onNotice(`Supplier credit note ${saved.creditNoteNumber} recorded for ${money(saved.amount)}.`);
-    } catch (err) {
-      if (err.status === 400 || (err.status === 409 && String(err.message || "").toLowerCase().includes("credit note number"))) {
-        pendingSupplierCreditNoteRecord.current = null;
-        setSupplierCreditNotePayload(null);
-        sessionStorage.removeItem("nmk.pos.pending-supplier-credit-note.v1");
-      }
-      onError(`${err.message}${!err.status || err.status >= 500 || err.status === 409 ? " Retry the exact same credit note; its idempotency key is retained." : ""}`);
-    } finally { setSupplierCreditNoteSaving(false); }
   };
 
   const loadSupplierPayablesAging = useCallback(async () => {
@@ -2526,9 +2436,6 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   useEffect(() => {
     if (pendingSupplierPaymentRecord.current?.supplierId) {
       setSelectedSupplierId(String(pendingSupplierPaymentRecord.current.supplierId));
-    }
-    if (pendingSupplierCreditNoteRecord.current?.supplierId) {
-      setSelectedSupplierId(String(pendingSupplierCreditNoteRecord.current.supplierId));
     }
   }, []);
   useEffect(() => {
