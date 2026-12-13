@@ -9433,3 +9433,39 @@
     padding: 14px !important;
   }
 }
+
+
+/* Rendered in document.body so transformed POS panels cannot shift the dialog. */
+.pos-open-shift-confirm-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 20000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 20px !important;
+  overflow-y: auto !important;
+  background: rgba(15, 23, 42, .48) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.pos-open-shift-confirm-backdrop > .pos-procurement-modal {
+  flex: 0 1 560px !important;
+  width: min(560px, 100%) !important;
+  max-width: min(560px, 100%) !important;
+  max-height: calc(100dvh - 40px) !important;
+  margin: auto !important;
+}
+@media (max-width: 600px) {
+  .pos-open-shift-confirm-backdrop { padding: 14px !important; }
+  .pos-open-shift-confirm-backdrop > .pos-procurement-modal {
+    max-height: calc(100dvh - 28px) !important;
+  }
+}
