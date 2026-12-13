@@ -5932,7 +5932,7 @@ export default function PosTerminal() {
 
         {openShiftConfirmOpen && createPortal((
           <div className="pos-modal-backdrop pos-open-shift-confirm-backdrop" role="presentation">
-            <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-open-shift-confirm-title">
+            <section className="pos-procurement-modal pos-open-shift-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-open-shift-confirm-title">
               <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CASH REGISTER CONTROL</span><h2 id="pos-open-shift-confirm-title">Confirm opening cash</h2></div></div>
               <p>Count the physical notes and coins in the drawer. This amount becomes the opening float used in cash reconciliation.</p>
               <div className="pos-exchange-settlement">
