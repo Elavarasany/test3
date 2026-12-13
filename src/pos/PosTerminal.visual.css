@@ -9402,3 +9402,34 @@
   padding-left: 10px !important;
   padding-right: 10px !important;
 }
+
+
+/* Keep the opening-cash confirmation dialog centered in the viewport. */
+.pos-app .pos-modal-backdrop:has(> .pos-procurement-modal[aria-labelledby="pos-open-shift-confirm-title"]) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 3500 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  min-height: 100dvh !important;
+  padding: 20px !important;
+  overflow-y: auto !important;
+  background: rgba(15, 23, 42, .48) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.pos-app .pos-modal-backdrop:has(> .pos-procurement-modal[aria-labelledby="pos-open-shift-confirm-title"]) > .pos-procurement-modal {
+  flex: 0 1 560px !important;
+  width: min(560px, 100%) !important;
+  max-width: min(560px, 100%) !important;
+  max-height: min(88dvh, 720px) !important;
+  margin: auto !important;
+}
+@media (max-width: 600px) {
+  .pos-app .pos-modal-backdrop:has(> .pos-procurement-modal[aria-labelledby="pos-open-shift-confirm-title"]) {
+    padding: 14px !important;
+  }
+}
