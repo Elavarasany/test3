@@ -10033,3 +10033,50 @@
     padding-right: 14px !important;
   }
 }
+
+
+
+/* Supplier profile detail — neutral POS card treatment */
+.pos-supplier-details-backdrop {
+  background: rgba(15,23,42,.48) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.pos-supplier-details-modal {
+  border: 1px solid #dfe4eb !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 24px 70px rgba(15,23,42,.22) !important;
+}
+.pos-supplier-details-header {
+  padding: 18px 22px !important;
+  border-bottom: 1px solid #e8ebf0 !important;
+  background: #fff !important;
+}
+.pos-supplier-details-header h2 { color: #172033 !important; font-size: 20px !important; font-weight: 800 !important; }
+.pos-supplier-details-header p,
+.pos-supplier-details-header > div > span { color: #687386 !important; }
+.pos-supplier-details-body { padding: 20px 22px !important; }
+.pos-supplier-details-body h3 { color: #172033 !important; font-weight: 750 !important; }
+.pos-supplier-details-grid > div,
+.pos-supplier-details-bill {
+  border: 1px solid #e4e8ee !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.pos-supplier-details-grid small,
+.pos-supplier-details-bill small { color: #687386 !important; }
+.pos-supplier-details-grid strong,
+.pos-supplier-details-bill strong { color: #172033 !important; }
+.pos-supplier-details-bill-totals {
+  border-top: 1px solid #edf0f3 !important;
+  border-bottom: 1px solid #edf0f3 !important;
+  color: #596579 !important;
+}
+.pos-supplier-details-payments > div {
+  border-top: 1px solid #edf0f3 !important;
+}
+@media (max-width: 600px) {
+  .pos-supplier-details-header,
+  .pos-supplier-details-body { padding-left: 14px !important; padding-right: 14px !important; }
+}
