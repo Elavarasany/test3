@@ -13,7 +13,11 @@ const ADD = ["0.00", ...Array.from({ length: 12 }, (_, i) => "+" + ((i + 3) / 4)
 const blankEye = () => ({ sph: "", cyl: "", axis: "", add: "" });
 const blankReading = () => ({ sameForBothEyes: false, hasCylinder: true, right: blankEye(), left: blankEye() });
 const blankProfile = () => ({ oldPower: blankReading(), arPower: blankReading(), finalPower: blankReading() });
-const businessDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const businessDate = () => {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = type => parts.find(value => value.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
 const normalizeProfile = (value) => {
   const base = blankProfile();
   if (!value || typeof value !== "object") return base;
