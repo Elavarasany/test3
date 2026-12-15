@@ -4,6 +4,15 @@ import { apiRequest } from "../api";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
 const key = () => globalThis.crypto?.randomUUID?.() || `po-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const saleTypeFor = (item) => {
+  if (item.saleType) return item.saleType;
+  const category = String(item.category || "").trim().toLowerCase();
+  if (category === "contact lens" || category === "contact lenses") return "CONTACT_LENS";
+  if (category.includes("lens")) return "LENS_ONLY";
+  if (item.prescriptionType === "Frame Only") return "FRAME_ONLY";
+  if (category.includes("eyeglass") || category.includes("power sunglasses")) return "FRAME_AND_LENS";
+  return "STANDARD";
+};
 
 export default function PosPrescriptionOrdersPanel({
   locationId, shift, cart, customerName, customerPhone, discountAmount = 0, walletRedeemAmount = 0, walletCreditPercent = 0, onOrderCreated, onNotice, onError
@@ -67,7 +76,7 @@ export default function PosPrescriptionOrdersPanel({
       }] : [];
       payload = {
         expectedDeliveryDate: expectedDate || null,
-        displayItems: cart.map(item => ({ productName: item.productName, variantName: item.variantName, sku: item.sku, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, saleType: item.saleType, lensDetails: item.lensDetails, coatings: item.coatings })),
+        displayItems: cart.map(item => ({ productName: item.productName, variantName: item.variantName, sku: item.sku, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, saleType: saleTypeFor(item), lensDetails: item.lensDetails, coatings: item.coatings })),
         advancePayments,
         prescription: { items: cart.filter(item => item.prescription).map(item => ({
           productId: item.productId, variantId: item.variantId, prescription: item.prescription,
@@ -79,7 +88,7 @@ export default function PosPrescriptionOrdersPanel({
           discountAmount: Number(discountAmount || 0).toFixed(2), walletCreditPercent: Number(walletCreditPercent || 0).toFixed(2), idempotencyKey: key(),
           items: cart.map(item => ({
             productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
-            saleType: item.saleType || "STANDARD", prescriptionType: item.prescriptionType || null,
+            saleType: saleTypeFor(item), prescriptionType: item.prescriptionType || null,
             lensType: item.lensType || null, photochromic: item.photochromic ?? null,
             lensKind: item.lensKind || null, prescriptionFileName: item.prescriptionFileName || null,
             prescription: item.prescription || null, lensDetails: item.lensDetails || null,
