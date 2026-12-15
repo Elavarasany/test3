@@ -3165,3 +3165,51 @@
 .pos-invoice-eyecare-details > article {
   max-width: 100%;
 }
+
+
+/* Saved customer prescription comparison: AR-machine reading vs existing power. */
+.pos-customer-power-readings {
+  display: grid;
+  gap: 14px;
+}
+.pos-customer-power-reading {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #dfe7ef;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+.pos-customer-power-reading-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pos-customer-power-reading-heading h4 {
+  margin: 0 0 4px;
+  color: #20364d;
+  font-size: 13px;
+  font-weight: 850;
+}
+.pos-customer-power-reading-heading p {
+  margin: 0;
+  color: #7b8999;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.pos-customer-power-reading .pos-customer-profile-options {
+  padding-top: 1px;
+}
+.pos-customer-power-reading .pos-customer-eye-grid fieldset {
+  background: #fff;
+}
+@media (max-width: 640px) {
+  .pos-customer-power-reading {
+    padding: 12px;
+  }
+  .pos-customer-power-reading .pos-customer-eye-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
