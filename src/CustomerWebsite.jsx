@@ -2578,7 +2578,6 @@ export default function CustomerWebsite() {
   const [marketingOffer, setMarketingOffer] = useState(null);
   const [marketingBanners, setMarketingBanners] = useState([]);
   const [websiteImages, setWebsiteImages] = useState({});
-  const [logoFailed, setLogoFailed] = useState(false);
 
   // FILTERS
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -2835,11 +2834,6 @@ export default function CustomerWebsite() {
     setProducts((current) => current.map(applyCategoryImage));
     setCartReferenceProducts((current) => current.map(applyCategoryImage));
   }, [websiteImages]);
-
-  // A new logo link gets a fresh chance to load
-  useEffect(() => {
-    setLogoFailed(false);
-  }, [websiteImages.LOGO]);
 
   // FETCH MARKETING DATA (offer and banners load independently)
   useEffect(() => {
@@ -3582,15 +3576,11 @@ const cartTotal = cart.reduce(
       {/* HEADER */}
       <header className="header">
         <div className="header-container">
-          <a href="#home" className="logo" aria-label="NMK Opticals home">
-            {websiteImages.LOGO && !logoFailed ? (
-              <img
-                src={websiteImages.LOGO}
-                alt="NMK Opticals"
-                onError={() => setLogoFailed(true)}
-              />
-            ) : null}
-          </a>
+          <a
+            href="#home"
+            className="logo header-logo-placeholder"
+            aria-label="NMK Opticals home"
+          />
 
           <nav className="nav-menu" aria-label="Main">
             <a href="#home">Home</a>
