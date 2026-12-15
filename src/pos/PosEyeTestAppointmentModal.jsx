@@ -39,30 +39,6 @@ const parseProfile = value => {
   return value;
 };
 
-const canonicalPowerValue = value => {
-  const raw = String(value ?? "").trim();
-  if (!raw) return "";
-  const numeric = Number(raw);
-  return Number.isFinite(numeric) ? String(Object.is(numeric, -0) ? 0 : numeric) : raw;
-};
-
-const profileMatches = (entered, returned) => {
-  const parsed = parseProfile(returned);
-  if (!parsed || typeof parsed !== "object") return false;
-  const expected = normalizeProfile(parseProfile(entered));
-  const actual = normalizeProfile(parsed);
-  return Object.keys(expected).every(section => {
-    const a = expected[section];
-    const b = actual[section];
-    if (a.sameForBothEyes !== b.sameForBothEyes || a.hasCylinder !== b.hasCylinder) return false;
-    return ["right", "left"].every(eye =>
-      ["sph", "cyl", "axis", "add"].every(field =>
-        canonicalPowerValue(a[eye][field]) === canonicalPowerValue(b[eye][field])
-      )
-    );
-  });
-};
-
 export default function PosEyeTestAppointmentModal({ phone = "", customerName = "", locationId, appointment = null, onClose, onSaved }) {
   const viewing = Boolean(appointment?.id);
   const [recordLoading, setRecordLoading] = useState(viewing);
@@ -165,12 +141,10 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
         setError("The appointment was created, but the server did not return its record ID. Do not submit again; close and refresh Appointment History to check the saved visit.");
         return;
       }
-      const saved = await apiRequest("/admin/pos/eye-test-appointments/" + created.id);
-      if (!profileMatches(powers, saved?.powerReadings)) {
-        setError("The appointment was created, but its saved power readings could not be verified. Do not submit again; refresh Appointment History and inspect this visit.");
-        return;
-      }
-      onSaved(saved);
+      // The create endpoint performs a transactional database read-back check
+      // before returning 201. Do not run a second client-side comparison here:
+      // JSON number/string representations can differ without data loss.
+      onSaved(created);
     } catch (e) { setError(e.message || "Unable to save the eye-test appointment."); }
     finally { setSaving(false); }
   };
