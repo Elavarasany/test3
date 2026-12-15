@@ -121,8 +121,8 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
             <h3>Visitor details</h3>
             <div className="pos-inventory-fields">
               <label>Customer name<input value={name} onChange={e => setName(e.target.value)} maxLength={150} required disabled={editing} /></label>
-              <label>Mobile number<input value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} required /></label>
-              <label>Age (optional)<input value={age} onChange={e => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" maxLength={3} /></label>
+              <label>Mobile number<input value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} required disabled={editing} /></label>
+              <label>Age (optional)<input value={age} onChange={e => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" maxLength={3} disabled={editing} /></label>
               <label>Visit type<select value={type} onChange={e => setType(e.target.value)} disabled={editing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
               <label>Appointment date<input type="date" value={date} min={localDate()} onChange={e => setDate(e.target.value)} required disabled={editing} /></label>
               {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required disabled={editing} /></label>}
