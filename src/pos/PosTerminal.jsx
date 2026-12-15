@@ -3739,11 +3739,6 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
     setSaving(true);
     setError("");
     try {
-      const hasPower = ["arPower", "oldPower"].some(readingKey =>
-        ["right", "left"].some(eye =>
-          Object.values(profile.eyePower[readingKey][eye]).some(value => String(value || "").trim())
-        )
-      );
       await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone), {
         method: "PUT",
         body: JSON.stringify({
@@ -3752,7 +3747,7 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
           gender: profile.gender,
           profession: profile.profession,
           address: profile.address,
-          eyePowerProfile: hasPower ? JSON.stringify(profile.eyePower) : null,
+          eyePowerProfile: JSON.stringify(profile.eyePower),
           additionalDescription: profile.additionalDescription,
         }),
       });
