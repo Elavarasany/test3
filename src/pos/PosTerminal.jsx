@@ -3647,6 +3647,18 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
 function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   const emptyEye = { sph: "", cyl: "", axis: "", add: "" };
+  const createEyeReading = () => ({
+    sameForBothEyes: false,
+    hasCylinder: true,
+    right: { ...emptyEye },
+    left: { ...emptyEye },
+  });
+  const normalizeEyeReading = (saved = {}) => ({
+    sameForBothEyes: Boolean(saved?.sameForBothEyes),
+    hasCylinder: saved?.hasCylinder !== false,
+    right: { ...emptyEye, ...(saved?.right || {}) },
+    left: { ...emptyEye, ...(saved?.left || {}) },
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -3654,7 +3666,7 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [profile, setProfile] = useState({
     name: "", age: "", gender: "", profession: "", address: "", additionalDescription: "",
-    eyePower: { sameForBothEyes: false, hasCylinder: true, right: { ...emptyEye }, left: { ...emptyEye } },
+    eyePower: { arPower: createEyeReading(), oldPower: createEyeReading() },
   });
 
   useEffect(() => {
@@ -3664,16 +3676,20 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
       setError("");
       try {
         const data = await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone));
-        let eyePower = { sameForBothEyes: false, hasCylinder: true, right: { ...emptyEye }, left: { ...emptyEye } };
+        let eyePower = { arPower: createEyeReading(), oldPower: createEyeReading() };
         if (data.eyePowerProfile) {
           try {
             const saved = JSON.parse(data.eyePowerProfile);
-            eyePower = {
-              sameForBothEyes: Boolean(saved?.sameForBothEyes),
-              hasCylinder: saved?.hasCylinder !== false,
-              right: { ...emptyEye, ...(saved?.right || {}) },
-              left: { ...emptyEye, ...(saved?.left || {}) },
-            };
+            if (saved?.arPower || saved?.oldPower) {
+              eyePower = {
+                arPower: normalizeEyeReading(saved.arPower),
+                oldPower: normalizeEyeReading(saved.oldPower),
+              };
+            } else {
+              // Backward compatibility: the previous single saved profile represents
+              // the customer's existing prescription, not an AR-machine reading.
+              eyePower.oldPower = normalizeEyeReading(saved);
+            }
           } catch { /* Ignore legacy or malformed optional profile data. */ }
         }
         if (active) {
@@ -3701,16 +3717,18 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   }, [phone]);
 
   const update = (field, value) => setProfile(current => ({ ...current, [field]: value }));
-  const updateEye = (eye, field, value) => setProfile(current => {
-    const row = { ...current.eyePower[eye], [field]: value };
-    const next = { ...current.eyePower, [eye]: row };
-    if (current.eyePower.sameForBothEyes && eye === "right") next.left = { ...row };
-    return { ...current, eyePower: next };
+  const updateEye = (readingKey, eye, field, value) => setProfile(current => {
+    const reading = current.eyePower[readingKey];
+    const row = { ...reading[eye], [field]: value };
+    const nextReading = { ...reading, [eye]: row };
+    if (reading.sameForBothEyes && eye === "right") nextReading.left = { ...row };
+    return { ...current, eyePower: { ...current.eyePower, [readingKey]: nextReading } };
   });
-  const updateEyeOption = (field, value) => setProfile(current => {
-    const next = { ...current.eyePower, [field]: value };
-    if (field === "sameForBothEyes" && value) next.left = { ...next.right };
-    return { ...current, eyePower: next };
+  const updateEyeOption = (readingKey, field, value) => setProfile(current => {
+    const reading = current.eyePower[readingKey];
+    const nextReading = { ...reading, [field]: value };
+    if (field === "sameForBothEyes" && value) nextReading.left = { ...nextReading.right };
+    return { ...current, eyePower: { ...current.eyePower, [readingKey]: nextReading } };
   });
   const save = async (event) => {
     event.preventDefault();
@@ -3721,7 +3739,11 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
     setSaving(true);
     setError("");
     try {
-      const hasPower = ["right", "left"].some(eye => Object.values(profile.eyePower[eye]).some(value => String(value || "").trim()));
+      const hasPower = ["arPower", "oldPower"].some(readingKey =>
+        ["right", "left"].some(eye =>
+          Object.values(profile.eyePower[readingKey][eye]).some(value => String(value || "").trim())
+        )
+      );
       await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone), {
         method: "PUT",
         body: JSON.stringify({
@@ -3781,16 +3803,29 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
           </section>
 
           <section className="pos-customer-profile-section">
-            <div className="pos-customer-profile-section-heading"><span>02</span><div><h3>Saved eye-power profile</h3><p>Reusable customer reference. This does not change the prescription for the current sale.</p></div></div>
-            <div className="pos-customer-profile-options">
-              <label><input type="checkbox" checked={profile.eyePower.sameForBothEyes} disabled={!editing || saving} onChange={event => updateEyeOption("sameForBothEyes", event.target.checked)} /> Same power for both eyes</label>
-              <label><input type="checkbox" checked={profile.eyePower.hasCylinder} disabled={!editing || saving} onChange={event => updateEyeOption("hasCylinder", event.target.checked)} /> Include CYL and Axis</label>
-            </div>
-            <div className="pos-customer-eye-grid">
-              {["right", "left"].map(eye => <fieldset key={eye}>
-                <legend>{eye === "right" ? "RIGHT EYE" : "LEFT EYE"}</legend>
-                {["sph", ...(profile.eyePower.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={profile.eyePower[eye][field]} disabled={!editing || saving || (eye === "left" && profile.eyePower.sameForBothEyes)} onChange={event => updateEye(eye, field, event.target.value)} maxLength={20} placeholder="—" /></label>)}
-              </fieldset>)}
+            <div className="pos-customer-profile-section-heading"><span>02</span><div><h3>Saved eye-power profile</h3><p>Reusable customer reference. These readings do not change the prescription for the current sale.</p></div></div>
+            <div className="pos-customer-power-readings">
+              {[
+                { key: "arPower", title: "AR Power", description: "Reading measured using the AR (Auto Refractometer) machine." },
+                { key: "oldPower", title: "Old Power", description: "The customer's existing or previously prescribed eye power." },
+              ].map(readingInfo => {
+                const reading = profile.eyePower[readingInfo.key];
+                return <section className="pos-customer-power-reading" key={readingInfo.key} aria-label={readingInfo.title}>
+                  <div className="pos-customer-power-reading-heading">
+                    <div><h4>{readingInfo.title}</h4><p>{readingInfo.description}</p></div>
+                  </div>
+                  <div className="pos-customer-profile-options">
+                    <label><input type="checkbox" checked={reading.sameForBothEyes} disabled={!editing || saving} onChange={event => updateEyeOption(readingInfo.key, "sameForBothEyes", event.target.checked)} /> Same power for both eyes</label>
+                    <label><input type="checkbox" checked={reading.hasCylinder} disabled={!editing || saving} onChange={event => updateEyeOption(readingInfo.key, "hasCylinder", event.target.checked)} /> Include CYL and Axis</label>
+                  </div>
+                  <div className="pos-customer-eye-grid">
+                    {["right", "left"].map(eye => <fieldset key={eye}>
+                      <legend>{eye === "right" ? "RIGHT EYE" : "LEFT EYE"}</legend>
+                      {["sph", ...(reading.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={reading[eye][field]} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, field, event.target.value)} maxLength={20} placeholder="—" /></label>)}
+                    </fieldset>)}
+                  </div>
+                </section>;
+              })}
             </div>
           </section>
 
