@@ -3318,3 +3318,31 @@
 .pos-receipt-document .pos-receipt-table .pos-receipt-coating-row td:first-child {
   padding-left: 10px !important;
 }
+
+
+/* Prescription order tracking */
+
+.pos-prescription-orders { display: grid; gap: 18px; }
+.pos-prescription-create, .pos-prescription-payment, .pos-prescription-detail {
+  display: grid; gap: 14px; padding: 18px; border: 1px solid var(--pos-border, #e5e7eb);
+  border-radius: 14px; background: var(--pos-card, #fff);
+}
+.pos-prescription-create h3, .pos-prescription-detail h3, .pos-prescription-payment h4 { margin: 0; }
+.pos-prescription-create p, .pos-prescription-create small, .pos-prescription-payment p { margin: 5px 0 0; color: var(--pos-muted, #64748b); }
+.pos-prescription-create-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.pos-prescription-create-fields label, .pos-prescription-payment label { display: grid; gap: 6px; font-size: 12px; font-weight: 650; color: var(--pos-muted, #64748b); }
+.pos-prescription-create-fields input, .pos-prescription-create-fields select, .pos-prescription-payment input, .pos-prescription-payment select, .pos-prescription-filters input, .pos-prescription-filters select {
+  min-width: 0; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--pos-border, #dbe1e8);
+  border-radius: 9px; background: var(--pos-input, #fff); color: inherit; font: inherit;
+}
+.pos-prescription-filters { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.pos-prescription-filters label { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; }
+.pos-prescription-filters select { max-width: 230px; }
+.pos-prescription-payment { margin-top: 12px; }
+.pos-prescription-payment > label { max-width: 360px; margin: 8px 0; }
+.pos-prescription-detail > .pos-panel-heading { margin-top: 4px; }
+@media (max-width: 640px) {
+  .pos-prescription-create, .pos-prescription-payment, .pos-prescription-detail { padding: 12px; }
+  .pos-prescription-filters { display: grid; }
+  .pos-prescription-filters select { max-width: none; }
+}
