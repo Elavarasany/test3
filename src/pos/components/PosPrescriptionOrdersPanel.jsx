@@ -14,6 +14,28 @@ const saleTypeFor = (item) => {
   return "STANDARD";
 };
 
+function PowerSnapshotTable({ title, readings }) {
+  if (!readings) return null;
+  const normalized = readings.oldPower || readings.arPower || readings.finalPower
+    ? readings : { oldPower: readings };
+  const types = [
+    ["oldPower", "Old Power"], ["arPower", "AR Power"], ["finalPower", "Final Power"],
+  ];
+  const rows = types.flatMap(([key, label]) => ["right", "left"].map(eye => ({
+    key: key + "-" + eye, label, eye: eye === "right" ? "Right" : "Left",
+    ...(normalized[key]?.[eye] || {}),
+  }))).filter(row => [row.sph, row.cyl, row.axis, row.add].some(value => String(value ?? "").trim() !== ""));
+  if (!rows.length) return null;
+  return <section className="pos-prescription-snapshot">
+    <h4>{title}</h4>
+    <div className="pos-history-table-wrap"><table className="pos-history-table">
+      <thead><tr><th>Reading</th><th>Eye</th><th>SPH</th><th>CYL</th><th>Axis</th><th>ADD</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.key}><td><strong>{row.label}</strong></td><td>{row.eye}</td>
+        <td>{row.sph || "—"}</td><td>{row.cyl || "—"}</td><td>{row.axis || "—"}</td><td>{row.add || "—"}</td></tr>)}</tbody>
+    </table></div>
+  </section>;
+}
+
 export default function PosPrescriptionOrdersPanel({
   locationId, shift, cart, customerName, customerPhone, discountAmount = 0, walletRedeemAmount = 0, walletCreditPercent = 0, onOrderCreated, onNotice, onError
 }) {
@@ -208,6 +230,9 @@ export default function PosPrescriptionOrdersPanel({
 
   const items = selected?.items?.displayItems?.length ? selected.items.displayItems : (selected?.items?.checkout?.items || []);
   const payments = selected?.payments || [];
+  const customerPowerSnapshot = selected?.prescription?.customerPowerSnapshot || {};
+  const savedPowerProfile = customerPowerSnapshot.savedProfile;
+  const latestEyeTestPower = customerPowerSnapshot.latestEyeTest?.powerReadings;
 
   return <section className="pos-history-panel pos-prescription-orders">
     <div className="pos-panel-heading">
@@ -250,7 +275,9 @@ export default function PosPrescriptionOrdersPanel({
       <h4>Ordered items</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Variant / SKU</th><th>Quantity</th><th>Type</th><th>Lens / coating specifications</th></tr></thead><tbody>
         {items.map((item,i)=><tr key={i}><td><strong>{item.productName || item.productId}</strong><small>{item.category || ""}</small></td><td>{item.variantName || item.variantId}<small>{item.sku || ""}</small></td><td>{item.quantity}</td><td>{item.saleType || item.prescriptionType || "—"}</td><td>{[item.lensDetails?.brand, item.lensDetails?.material, item.lensDetails?.index].filter(Boolean).join(" · ") || "—"}<small>{(item.coatings || []).map(coating => [coating.type, coating.brand, coating.material, coating.index].filter(Boolean).join(" ")).join(", ") || "No coatings"}</small></td></tr>)}
       </tbody></table></div>
-      {selected.prescription && <section className="pos-prescription-snapshot"><h4>Prescription snapshot</h4><pre>{JSON.stringify(selected.prescription, null, 2)}</pre></section>}
+      <PowerSnapshotTable title="Saved customer power profile" readings={savedPowerProfile}/>
+      <PowerSnapshotTable title={"Latest eye-test readings" + (customerPowerSnapshot.latestEyeTest?.appointmentDate ? " · " + customerPowerSnapshot.latestEyeTest.appointmentDate : "")} readings={latestEyeTestPower}/>
+      {selected.prescription?.items?.length > 0 && <section className="pos-prescription-snapshot"><h4>Prescription confirmed for this order</h4><pre>{JSON.stringify(selected.prescription.items, null, 2)}</pre></section>}
       <h4>Status history</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>From</th><th>To</th><th>Note</th><th>Changed by</th><th>Date</th></tr></thead><tbody>
         {(selected.statusHistory || []).map((entry,i)=><tr key={i}><td>{entry.fromStatus || "—"}</td><td><strong>{entry.toStatus}</strong></td><td>{entry.note || "—"}</td><td>{entry.changedBy}</td><td>{entry.createdAt ? new Date(entry.createdAt).toLocaleString("en-IN") : "—"}</td></tr>)}
       </tbody></table></div>
