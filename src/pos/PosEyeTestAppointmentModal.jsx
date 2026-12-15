@@ -152,14 +152,17 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               </article>)}</div>
             </>}
             {!editing && historyLoading && <p className="pos-eye-test-history-hint">Checking previous eye-test records…</p>}
-            {selectedHistoryAppointment && <PosEyeTestAppointmentModal phone={mobile} customerName={name} locationId={locationId}
+            {selectedHistoryAppointment && <PosEyeTestAppointmentModal key={selectedHistoryAppointment.id} phone={mobile} customerName={name} locationId={locationId}
               appointment={selectedHistoryAppointment} onClose={() => setSelectedHistoryAppointment(null)}
-              onSaved={async () => {
+              onSaved={async saved => {
                 setSelectedHistoryAppointment(null);
+                const refreshedPhone = String(saved?.phone || mobile).replace(/\\D/g, "").slice(-10);
+                if (saved?.phone) setMobile(refreshedPhone);
+                if (saved?.customer_name || saved?.customerName) setName(saved.customer_name || saved.customerName);
                 try {
-                  const rows = await apiRequest("/admin/pos/eye-test-appointments?phone=" + encodeURIComponent(mobile));
+                  const rows = await apiRequest("/admin/pos/eye-test-appointments?phone=" + encodeURIComponent(refreshedPhone));
                   setHistory(Array.isArray(rows) ? rows : []);
-                } catch { /* The existing appointment remains saved; the list can be refreshed next time. */ }
+                } catch { /* The saved appointment remains available; the list can be refreshed next time. */ }
               }} />}
           </section>
 
