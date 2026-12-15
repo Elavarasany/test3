@@ -39,17 +39,25 @@ const parseProfile = value => {
   return value;
 };
 
+const canonicalPowerValue = value => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const numeric = Number(raw);
+  return Number.isFinite(numeric) ? String(Object.is(numeric, -0) ? 0 : numeric) : raw;
+};
+
 const profileMatches = (entered, returned) => {
-  if (!returned || typeof parseProfile(returned) !== "object") return false;
+  const parsed = parseProfile(returned);
+  if (!parsed || typeof parsed !== "object") return false;
   const expected = normalizeProfile(parseProfile(entered));
-  const actual = normalizeProfile(parseProfile(returned));
+  const actual = normalizeProfile(parsed);
   return Object.keys(expected).every(section => {
     const a = expected[section];
     const b = actual[section];
     if (a.sameForBothEyes !== b.sameForBothEyes || a.hasCylinder !== b.hasCylinder) return false;
     return ["right", "left"].every(eye =>
       ["sph", "cyl", "axis", "add"].every(field =>
-        String(a[eye][field] ?? "").trim() === String(b[eye][field] ?? "").trim()
+        canonicalPowerValue(a[eye][field]) === canonicalPowerValue(b[eye][field])
       )
     );
   });
@@ -152,12 +160,17 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     };
     setSaving(true);
     try {
-      const result = await apiRequest("/admin/pos/eye-test-appointments", { method: "POST", body: JSON.stringify(payload) });
-      if (!profileMatches(powers, result?.powerReadings)) {
-        setError("The server response does not match the readings you entered. The record was not confirmed; keep this window open and try again.");
+      const created = await apiRequest("/admin/pos/eye-test-appointments", { method: "POST", body: JSON.stringify(payload) });
+      if (!created?.id) {
+        setError("The appointment was created, but the server did not return its record ID. Do not submit again; close and refresh Appointment History to check the saved visit.");
         return;
       }
-      onSaved(result);
+      const saved = await apiRequest("/admin/pos/eye-test-appointments/" + created.id);
+      if (!profileMatches(powers, saved?.powerReadings)) {
+        setError("The appointment was created, but its saved power readings could not be verified. Do not submit again; refresh Appointment History and inspect this visit.");
+        return;
+      }
+      onSaved(saved);
     } catch (e) { setError(e.message || "Unable to save the eye-test appointment."); }
     finally { setSaving(false); }
   };
