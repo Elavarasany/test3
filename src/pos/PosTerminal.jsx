@@ -18,6 +18,7 @@ import ProcurementHistory from "./components/ProcurementHistory";
 import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS, POS_VARIANT_SIZES } from "./productCatalogConfig";
 import SupplierManagementPage from "../admin/SupplierManagementPage";
 import { expirePendingCheckoutIfNeeded } from "../admin/session";
+import PosEyeTestAppointmentModal from "./PosEyeTestAppointmentModal";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -3680,7 +3681,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   );
 }
 
-function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
+function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
   const emptyEye = { sph: "", cyl: "", axis: "", add: "" };
   const createEyeReading = () => ({
     sameForBothEyes: false,
@@ -3699,6 +3700,10 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   const [editing, setEditing] = useState(false);
   const [initialProfile, setInitialProfile] = useState(null);
   const [error, setError] = useState("");
+  const [eyeTestAppointments, setEyeTestAppointments] = useState([]);
+  const [eyeTestAppointmentsLoading, setEyeTestAppointmentsLoading] = useState(false);
+  const [eyeTestAppointmentsError, setEyeTestAppointmentsError] = useState("");
+  const [editingEyeTestAppointment, setEditingEyeTestAppointment] = useState(null);
   const [profile, setProfile] = useState({
     name: "", age: "", gender: "", profession: "", address: "", additionalDescription: "",
     eyePower: { oldPower: createEyeReading(), arPower: createEyeReading(), finalPower: createEyeReading() },
@@ -3751,6 +3756,20 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
     load();
     return () => { active = false; };
   }, [phone]);
+
+  const refreshEyeTestAppointments = async () => {
+    setEyeTestAppointmentsLoading(true);
+    setEyeTestAppointmentsError("");
+    try {
+      const rows = await apiRequest("/admin/pos/eye-test-appointments?phone=" + encodeURIComponent(phone));
+      setEyeTestAppointments(Array.isArray(rows) ? rows : []);
+    } catch (e) {
+      setEyeTestAppointmentsError(e.message || "Unable to load appointment history.");
+    } finally {
+      setEyeTestAppointmentsLoading(false);
+    }
+  };
+  useEffect(() => { refreshEyeTestAppointments(); }, [phone]);
 
   const update = (field, value) => setProfile(current => ({ ...current, [field]: value }));
   const updateEye = (readingKey, eye, field, value) => setProfile(current => {
@@ -3853,7 +3872,12 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
                   <div className="pos-customer-eye-grid">
                     {["right", "left"].map(eye => <fieldset key={eye}>
                       <legend>{eye === "right" ? "RIGHT EYE" : "LEFT EYE"}</legend>
-                      {["sph", ...(reading.hasCylinder ? ["cyl", "axis"] : []), "add"].map(field => <label key={field}>{field.toUpperCase()}<input value={reading[eye][field]} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, field, event.target.value)} maxLength={20} placeholder="—" /></label>)}
+                      <label>SPH<select value={reading[eye].sph} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, "sph", event.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+                      {reading.hasCylinder && <>
+                        <label>CYL<select value={reading[eye].cyl} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, "cyl", event.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+                        <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, "axis", event.target.value)} /></label>
+                      </>}
+                      <label>ADD<select value={reading[eye].add} disabled={!editing || saving || (eye === "left" && reading.sameForBothEyes)} onChange={event => updateEye(readingInfo.key, eye, "add", event.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
                     </fieldset>)}
                   </div>
                 </section>;
@@ -3861,8 +3885,21 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
             </div>
           </section>
 
+          <section className="pos-customer-profile-section pos-customer-eye-test-history">
+            <div className="pos-customer-profile-section-heading"><span>03</span><div><h3>Appointments History</h3><p>Offline eye-test visits and future appointments. These records are separate from sales and saved eye-power profile.</p></div></div>
+            {eyeTestAppointmentsLoading ? <p>Loading appointment history…</p> : eyeTestAppointmentsError ? <p className="pos-customer-profile-error">{eyeTestAppointmentsError}</p> : eyeTestAppointments.length === 0 ? <p>No offline eye-test appointments found for this mobile number.</p> :
+              <div className="pos-eye-test-history-list">{eyeTestAppointments.map(record => <article className="pos-eye-test-history-card" key={record.id}>
+                <div><strong>{record.appointment_type === "WALK_IN" ? "Walk-in eye test" : "Scheduled appointment"}</strong><span>{String(record.appointment_date || "").slice(0,10)} {record.appointment_time ? "· " + String(record.appointment_time).slice(0,5) : ""}</span></div>
+                <span className="pos-eye-test-status">{String(record.status || "").replaceAll("_", " ")}</span>
+                <p>{record.examiner ? "Examiner: " + record.examiner : "Examiner not recorded"}{record.remarks ? " · " + record.remarks : ""}</p>
+                <button type="button" className="pos-button secondary compact" onClick={() => setEditingEyeTestAppointment(record)}>View / Update examination</button>
+              </article>)}</div>}
+            {editingEyeTestAppointment && <PosEyeTestAppointmentModal phone={phone} customerName={profile.name} locationId={locationId} appointment={editingEyeTestAppointment}
+              onClose={() => setEditingEyeTestAppointment(null)} onSaved={() => { setEditingEyeTestAppointment(null); refreshEyeTestAppointments(); }} />}
+          </section>
+
           <section className="pos-customer-profile-section">
-            <div className="pos-customer-profile-section-heading"><span>03</span><div><h3>Additional notes</h3><p>Optional information about this customer</p></div></div>
+            <div className="pos-customer-profile-section-heading"><span>04</span><div><h3>Additional notes</h3><p>Optional information about this customer</p></div></div>
             <label className="pos-customer-profile-notes">Additional description<textarea rows="3" maxLength={2000} value={profile.additionalDescription} disabled={!editing || saving} onChange={event => update("additionalDescription", event.target.value)} placeholder="Add any relevant customer notes…" /></label>
           </section>
 
@@ -3979,6 +4016,7 @@ export default function PosTerminal() {
   const [powerItem, setPowerItem] = useState(null);
   const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
   const [customerDetailsOpen, setCustomerDetailsOpen] = useState(false);
+  const [eyeTestAppointmentOpen, setEyeTestAppointmentOpen] = useState(false);
   const [customerHistoryData, setCustomerHistoryData] = useState(null);
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
   const [customerHistoryError, setCustomerHistoryError] = useState("");
@@ -6057,6 +6095,7 @@ export default function PosTerminal() {
                     {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
                   </button>
                   <button type="button" className="pos-button secondary compact pos-customer-profile-open" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Add Customer Details</button>
+                  <button type="button" className="pos-button secondary compact" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test / Appointment</button>
                   {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
                   {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
@@ -6689,7 +6728,9 @@ export default function PosTerminal() {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
-      {customerDetailsOpen && <PosCustomerDetailsModal phone={customerPhone} onClose={() => setCustomerDetailsOpen(false)} onSaved={() => { setCustomerDetailsOpen(false); setNotice("Customer details saved against this mobile number."); }} />}
+      {customerDetailsOpen && <PosCustomerDetailsModal phone={customerPhone} locationId={locationId} onClose={() => setCustomerDetailsOpen(false)} onSaved={() => { setCustomerDetailsOpen(false); setNotice("Customer details saved against this mobile number."); }} />}
+      {eyeTestAppointmentOpen && <PosEyeTestAppointmentModal phone={customerPhone} customerName={customerName} locationId={locationId}
+        onClose={() => setEyeTestAppointmentOpen(false)} onSaved={() => { setEyeTestAppointmentOpen(false); setNotice("Eye-test appointment saved. No sale or customer ID was created."); }} />}
       {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
         onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
