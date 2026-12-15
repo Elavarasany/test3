@@ -1,0 +1,438 @@
+/* Dedicated styling for the Offline POS eye-test and appointment workflow. */
+.pos-eye-test-backdrop {
+  z-index: 1250;
+  padding: 18px;
+  background: rgba(12, 24, 41, .66);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.pos-eye-test-modal {
+  display: flex !important;
+  flex-direction: column;
+  width: min(1080px, calc(100vw - 36px));
+  max-width: 1080px;
+  max-height: min(94dvh, 960px);
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #dfe5ed;
+  border-radius: 18px;
+  background: #f7f9fc;
+  box-shadow: 0 30px 90px rgba(5, 18, 36, .34);
+}
+.pos-eye-test-modal > .pos-modal-toolbar {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  margin: 0;
+  padding: 23px 26px 19px;
+  border-bottom: 1px solid #e7ebf1;
+  background: #fff;
+}
+.pos-eye-test-modal .pos-eyebrow {
+  display: inline-flex;
+  margin-bottom: 5px;
+  color: #9a7740;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+.pos-eye-test-modal > .pos-modal-toolbar h2 {
+  margin: 0;
+  color: #172b45;
+  font-size: clamp(20px, 2.3vw, 25px);
+  font-weight: 850;
+  line-height: 1.25;
+}
+.pos-eye-test-modal > .pos-modal-toolbar p {
+  max-width: 700px;
+  margin: 7px 0 0;
+  color: #66758a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.pos-eye-test-modal > .pos-modal-toolbar .pos-icon-button {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #dce3ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #526176;
+}
+.pos-eye-test-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 18px 24px 0;
+  overscroll-behavior: contain;
+}
+.pos-eye-test-section {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 20px;
+  border: 1px solid #e1e7ef;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(22, 39, 62, .035);
+}
+.pos-eye-test-section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  color: #1b304b;
+  font-size: 15px;
+  font-weight: 850;
+}
+.pos-eye-test-section > h3::before {
+  width: 4px;
+  height: 18px;
+  border-radius: 5px;
+  background: #b9945b;
+  content: "";
+}
+.pos-eye-test-modal .pos-inventory-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 18px;
+}
+.pos-eye-test-modal .pos-inventory-fields label,
+.pos-eye-test-section > label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #43536a;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.pos-eye-test-modal .pos-inventory-fields input,
+.pos-eye-test-modal .pos-inventory-fields select,
+.pos-eye-test-section > label textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d6dee9;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #1d2d43;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.pos-eye-test-section > label textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.pos-eye-test-modal .pos-inventory-fields input::placeholder,
+.pos-eye-test-section > label textarea::placeholder {
+  color: #9aa6b5;
+}
+.pos-eye-test-modal .pos-inventory-fields input:focus,
+.pos-eye-test-modal .pos-inventory-fields select:focus,
+.pos-eye-test-section > label textarea:focus,
+.pos-eye-test-reading select:focus,
+.pos-eye-test-reading input:focus {
+  border-color: #a9854f;
+  box-shadow: 0 0 0 3px rgba(169, 133, 79, .14);
+}
+.pos-eye-test-modal input:disabled,
+.pos-eye-test-modal select:disabled {
+  cursor: not-allowed;
+  background: #f1f4f8;
+  color: #78869a;
+  opacity: 1;
+}
+.pos-eye-test-history-hint,
+.pos-eye-test-help {
+  margin: 14px 0 12px;
+  color: #65758b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.pos-eye-test-history-list {
+  display: grid;
+  gap: 9px;
+}
+.pos-eye-test-history-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 13px 14px;
+  border: 1px solid #e1e7ef;
+  border-radius: 11px;
+  background: #fbfcfe;
+}
+.pos-eye-test-history-card > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.pos-eye-test-history-card > div > strong {
+  color: #253b57;
+  font-size: 12px;
+}
+.pos-eye-test-history-card > div > span,
+.pos-eye-test-history-card p {
+  color: #77869a;
+  font-size: 11px;
+}
+.pos-eye-test-history-card p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.pos-eye-test-history-card > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.pos-eye-test-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid #e1e7ef;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #465a73;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.pos-eye-test-reading {
+  min-width: 0;
+  padding: 18px 0;
+  border-top: 1px solid #edf0f4;
+}
+.pos-eye-test-reading:first-of-type {
+  border-top: 0;
+  padding-top: 2px;
+}
+.pos-eye-test-reading > div:first-child h4 {
+  margin: 0 0 4px;
+  color: #263b56;
+  font-size: 14px;
+  font-weight: 850;
+}
+.pos-eye-test-reading > div:first-child p {
+  margin: 0 0 12px;
+  color: #8290a1;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.pos-eye-test-modal .pos-customer-profile-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+  margin: 10px 0 13px;
+}
+.pos-eye-test-modal .pos-customer-profile-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  background: #f9fafc;
+  color: #526176;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pos-eye-test-modal .pos-customer-profile-options input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #8c6a37;
+}
+.pos-eye-test-modal .pos-power-eye-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.pos-eye-test-modal .pos-power-eye-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #dfe6ef;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.pos-eye-test-modal .pos-power-eye-card h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e5eaf1;
+  color: #1f3652;
+  font-size: 12px;
+  font-weight: 850;
+}
+.pos-eye-test-modal .pos-power-eye-card label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #4d5d72;
+  font-size: 10px;
+  font-weight: 800;
+}
+.pos-eye-test-modal .pos-power-eye-card select,
+.pos-eye-test-modal .pos-power-eye-card input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #d7e0ea;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #20344d;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pos-eye-test-modal .pos-return-error {
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border: 1px solid #f0c9c5;
+  border-radius: 9px;
+  background: #fff4f2;
+  color: #a33d35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pos-eye-test-form .pos-modal-actions {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 74px;
+  margin: auto -24px 0;
+  padding: 13px 24px max(13px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e3e8ef;
+  background: rgba(255, 255, 255, .98);
+  box-shadow: 0 -7px 18px rgba(21, 39, 62, .055);
+  visibility: visible !important;
+}
+.pos-eye-test-form .pos-modal-actions .pos-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 132px;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 1;
+  visibility: visible !important;
+  cursor: pointer;
+}
+.pos-eye-test-form .pos-modal-actions .pos-button.secondary {
+  border-color: #d8e0e9;
+  background: #fff;
+  color: #42536a;
+}
+.pos-eye-test-form .pos-modal-actions .pos-button.primary {
+  border-color: #173653;
+  background: #173653;
+  color: #fff !important;
+  box-shadow: 0 4px 10px rgba(23, 54, 83, .18);
+}
+.pos-eye-test-form .pos-modal-actions .pos-button.primary:hover:not(:disabled) {
+  border-color: #254d70;
+  background: #254d70;
+}
+.pos-eye-test-form .pos-modal-actions .pos-button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+@media (max-width: 700px) {
+  .pos-eye-test-backdrop {
+    align-items: start;
+    padding: 8px;
+  }
+  .pos-eye-test-modal {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 14px;
+  }
+  .pos-eye-test-modal > .pos-modal-toolbar {
+    padding: 17px 16px 14px;
+  }
+  .pos-eye-test-modal > .pos-modal-toolbar p {
+    max-width: none;
+    font-size: 11px;
+  }
+  .pos-eye-test-form {
+    padding: 12px 12px 0;
+  }
+  .pos-eye-test-section {
+    margin-bottom: 11px;
+    padding: 14px;
+    border-radius: 11px;
+  }
+  .pos-eye-test-modal .pos-inventory-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .pos-eye-test-modal .pos-inventory-fields input,
+  .pos-eye-test-modal .pos-inventory-fields select {
+    min-height: 46px;
+  }
+  .pos-eye-test-modal .pos-power-eye-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .pos-eye-test-modal .pos-power-eye-card {
+    padding: 13px;
+  }
+  .pos-eye-test-form .pos-modal-actions {
+    margin-right: -12px;
+    margin-left: -12px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .pos-eye-test-form .pos-modal-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pos-eye-test-form .pos-modal-actions .pos-button {
+    min-width: 0;
+    width: 100%;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .pos-eye-test-history-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pos-eye-test-history-card > button {
+    grid-column: auto;
+    width: 100%;
+  }
+}
