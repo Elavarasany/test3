@@ -21,13 +21,38 @@ const businessDate = () => {
 const normalizeProfile = (value) => {
   const base = blankProfile();
   if (!value || typeof value !== "object") return base;
+
+  // Accept the API's camelCase field and legacy/raw database naming without
+  // dropping readings when a saved record comes from an older response shape.
+  const source = value.powerReadings || value.power_readings || value.readings || value;
+  const pick = (object, ...keys) => {
+    for (const key of keys) {
+      if (object?.[key] !== undefined && object?.[key] !== null) return object[key];
+    }
+    return undefined;
+  };
+  const normalizeEye = raw => {
+    const eye = raw && typeof raw === "object" ? raw : {};
+    return {
+      sph: pick(eye, "sph", "SPH", "sphere") ?? "",
+      cyl: pick(eye, "cyl", "CYL", "cylinder") ?? "",
+      axis: pick(eye, "axis", "AXIS") ?? "",
+      add: pick(eye, "add", "ADD", "addition") ?? "",
+    };
+  };
+
   for (const key of Object.keys(base)) {
-    const saved = value[key] || {};
+    const aliases = {
+      oldPower: ["oldPower", "old_power", "old"],
+      arPower: ["arPower", "ar_power", "ar"],
+      finalPower: ["finalPower", "final_power", "final"],
+    }[key];
+    const saved = pick(source, ...aliases) || {};
     base[key] = {
-      sameForBothEyes: Boolean(saved.sameForBothEyes),
-      hasCylinder: saved.hasCylinder !== false,
-      right: { ...blankEye(), ...(saved.right || {}) },
-      left: { ...blankEye(), ...(saved.left || {}) },
+      sameForBothEyes: Boolean(pick(saved, "sameForBothEyes", "same_for_both_eyes")),
+      hasCylinder: pick(saved, "hasCylinder", "has_cylinder") !== false,
+      right: normalizeEye(pick(saved, "right", "rightEye", "right_eye", "od")),
+      left: normalizeEye(pick(saved, "left", "leftEye", "left_eye", "os")),
     };
   }
   return base;
@@ -91,7 +116,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
         setAddress(saved?.address || "");
         setExaminer(saved?.examiner || "");
         setRemarks(saved?.remarks || "");
-        setPowers(normalizeProfile(parseProfile(saved?.powerReadings)));
+        setPowers(normalizeProfile(parseProfile(saved?.powerReadings ?? saved?.power_readings ?? saved?.readings)));
       })
       .catch(error => { if (active) setError(error.message || "Unable to load the saved eye-test details."); })
       .finally(() => { if (active) setRecordLoading(false); });
