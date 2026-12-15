@@ -3666,7 +3666,7 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [profile, setProfile] = useState({
     name: "", age: "", gender: "", profession: "", address: "", additionalDescription: "",
-    eyePower: { arPower: createEyeReading(), oldPower: createEyeReading() },
+    eyePower: { oldPower: createEyeReading(), arPower: createEyeReading(), finalPower: createEyeReading() },
   });
 
   useEffect(() => {
@@ -3676,14 +3676,15 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
       setError("");
       try {
         const data = await apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone));
-        let eyePower = { arPower: createEyeReading(), oldPower: createEyeReading() };
+        let eyePower = { oldPower: createEyeReading(), arPower: createEyeReading(), finalPower: createEyeReading() };
         if (data.eyePowerProfile) {
           try {
             const saved = JSON.parse(data.eyePowerProfile);
-            if (saved?.arPower || saved?.oldPower) {
+            if (saved?.arPower || saved?.oldPower || saved?.finalPower) {
               eyePower = {
-                arPower: normalizeEyeReading(saved.arPower),
                 oldPower: normalizeEyeReading(saved.oldPower),
+                arPower: normalizeEyeReading(saved.arPower),
+                finalPower: normalizeEyeReading(saved.finalPower),
               };
             } else {
               // Backward compatibility: the previous single saved profile represents
@@ -3801,8 +3802,9 @@ function PosCustomerDetailsModal({ phone, onClose, onSaved }) {
             <div className="pos-customer-profile-section-heading"><span>02</span><div><h3>Saved eye-power profile</h3><p>Reusable customer reference. These readings do not change the prescription for the current sale.</p></div></div>
             <div className="pos-customer-power-readings">
               {[
-                { key: "arPower", title: "AR Power", description: "Reading measured using the AR (Auto Refractometer) machine." },
                 { key: "oldPower", title: "Old Power", description: "The customer's existing or previously prescribed eye power." },
+                { key: "arPower", title: "AR Power", description: "Reading measured using the AR (Auto Refractometer) machine." },
+                { key: "finalPower", title: "Final Power", description: "The final prescription confirmed after checking and refining the readings." },
               ].map(readingInfo => {
                 const reading = profile.eyePower[readingInfo.key];
                 return <section className="pos-customer-power-reading" key={readingInfo.key} aria-label={readingInfo.title}>
