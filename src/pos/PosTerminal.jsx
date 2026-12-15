@@ -164,6 +164,12 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
  const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right"&&field!=="boxes")next.left={...next.left,[field]:value};return next;});
+ const parseSavedPowerReadings = value => {
+  if (typeof value === "string") {
+   try { return JSON.parse(value); } catch { return null; }
+  }
+  return value && typeof value === "object" ? value : null;
+ };
  const fetchFinalPower=async()=>{
   setError("");setFetchMessage("");
   const phone=String(customerPhone||"").replace(/\D/g,"");
@@ -174,9 +180,8 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    try{
     const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
     if(data?.eyePowerProfile){
-     try{const parsed=typeof data.eyePowerProfile==="string"?JSON.parse(data.eyePowerProfile):data.eyePowerProfile;
-      if(parsed?.finalPower)saved=parsed.finalPower;
-     }catch{ /* Invalid saved profile is handled as unavailable below. */ }
+     const parsed=parseSavedPowerReadings(data.eyePowerProfile);
+     if(parsed?.finalPower)saved=parsed.finalPower;
     }
    }catch{ /* Appointment-only visitors may not have a customer profile. */ }
    const hasReadingValues=reading=>{
@@ -185,8 +190,14 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    };
    try{
     const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
-    const latestWithFinalPower=(Array.isArray(appointments)?appointments:[]).find(record=>hasReadingValues(record?.powerReadings?.finalPower));
-    if(latestWithFinalPower){saved=latestWithFinalPower.powerReadings.finalPower;powerSource="latest eye-test appointment";}
+    const latestWithFinalPower=(Array.isArray(appointments)?appointments:[]).find(record=>{
+     const readings=parseSavedPowerReadings(record?.powerReadings);
+     return hasReadingValues(readings?.finalPower);
+    });
+    if(latestWithFinalPower){
+     saved=parseSavedPowerReadings(latestWithFinalPower.powerReadings)?.finalPower;
+     powerSource="latest eye-test appointment";
+    }
    }catch{ /* Keep the saved customer profile as a fallback when appointment history is unavailable. */ }
    const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
    const hasValues=hasReadingValues(saved);
@@ -588,7 +599,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
       .some(value => String(value || "").toLowerCase().includes(term))
   );
   const visibleAppointments = appointments.filter(record =>
-    !term || [record.customer_name, record.customerName, record.phone, record.examiner, record.status]
+    !term || [record.customer_name, record.customerName, record.phone, record.examiner]
       .some(value => String(value || "").toLowerCase().includes(term))
   );
   const toggleCustomerSort = (key) => setCustomerSort((current) => ({
@@ -763,7 +774,9 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           : appointmentsError ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{appointmentsError}</span><button type="button" className="pos-button secondary compact" onClick={()=>loadAppointments(0,false)}>Retry</button></div>
           : visibleAppointments.length===0 ? <div className="pos-empty-state"><ClipboardCheck/><strong>No eye-test appointments found</strong><span>Walk-in examinations and scheduled appointments will appear here independently of purchases.</span></div>
           : <div className="pos-eye-test-directory-list">{visibleAppointments.map(record=>{
-            const reading=record.powerReadings?.finalPower||{};
+            let savedReadings=record.powerReadings;
+            if(typeof savedReadings==="string"){try{savedReadings=JSON.parse(savedReadings);}catch{savedReadings=null;}}
+            const reading=savedReadings?.finalPower||{};
             const right=reading.right||{}, left=reading.left||{};
             const power=[right.sph&&"R "+right.sph,left.sph&&"L "+left.sph].filter(Boolean).join(" · ");
             const date=record.appointment_date?new Date(String(record.appointment_date).slice(0,10)+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"}):"Date not recorded";
@@ -771,7 +784,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
               <div className="pos-eye-test-directory-main"><div className="pos-eye-test-directory-avatar"><ClipboardCheck size={18}/></div>
                 <div><strong>{record.customer_name||record.customerName||"Visitor"}</strong><span>{record.phone||"No mobile number"} · {date}{record.appointment_time?" · "+String(record.appointment_time).slice(0,5):""}</span>
                   <small>{record.appointment_type==="WALK_IN"?"Walk-in eye test":"Scheduled appointment"} · {record.examiner?"Examiner: "+record.examiner:"Examiner not recorded"}{power?" · Final power: "+power:""}</small></div></div>
-              <div className="pos-eye-test-directory-actions"><span className="pos-eye-test-status">{String(record.status||"").replaceAll("_"," ")}</span>
+              <div className="pos-eye-test-directory-actions">
                 <button type="button" className="pos-button secondary compact" onClick={()=>setSelectedAppointment(record)}>View Details</button></div>
             </article>;
           })}</div>}
@@ -845,8 +858,8 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           </section>
         </div>
       ), document.body)}
-      {selectedAppointment && <PosEyeTestAppointmentModal key={selectedAppointment.id} phone={selectedAppointment.phone} customerName={selectedAppointment.customer_name || selectedAppointment.customerName || ""} locationId={locationId} appointment={selectedAppointment}
-        onClose={() => setSelectedAppointment(null)} onSaved={() => { setSelectedAppointment(null); loadAppointments(appointmentsPage.number, false); }} />}
+      {selectedAppointment && <PosEyeTestAppointmentModal key={selectedAppointment.id}
+        appointment={selectedAppointment} onClose={() => setSelectedAppointment(null)} />}
       {customerProfileOpen && <PosCustomerDetailsModal phone={customerProfilePhone} onClose={() => setCustomerProfileOpen(false)} onSaved={() => { setCustomerProfileOpen(false); loadRegisteredCustomers(registeredPage.number, false); }} />}
     </section>
   );
