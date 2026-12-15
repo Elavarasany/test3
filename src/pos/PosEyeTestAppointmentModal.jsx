@@ -120,12 +120,12 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
           <section className="pos-eye-test-section">
             <h3>Visitor details</h3>
             <div className="pos-inventory-fields">
-              <label>Customer name<input value={name} onChange={e => setName(e.target.value)} maxLength={150} required /></label>
+              <label>Customer name<input value={name} onChange={e => setName(e.target.value)} maxLength={150} required disabled={editing} /></label>
               <label>Mobile number<input value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} required /></label>
               <label>Age (optional)<input value={age} onChange={e => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" maxLength={3} /></label>
               <label>Visit type<select value={type} onChange={e => setType(e.target.value)} disabled={editing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
-              <label>Appointment date<input type="date" value={date} min={localDate()} onChange={e => setDate(e.target.value)} required /></label>
-              {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required /></label>}
+              <label>Appointment date<input type="date" value={date} min={localDate()} onChange={e => setDate(e.target.value)} required disabled={editing} /></label>
+              {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required disabled={editing} /></label>}
               <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" /></label>
               {editing && <label>Appointment status<select value={status} onChange={e => setStatus(e.target.value)}><option value="BOOKED">Booked</option><option value="CHECKED_IN">Checked in</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="NO_SHOW">No show</option></select></label>}
             </div>
