@@ -164,8 +164,8 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right"&&field!=="boxes")next.left={...next.left,[field]:value};return next;});
  const fetchFinalPower=async()=>{
   setError("");setFetchMessage("");
-  const phone=String(customerPhone||"").replace(/\\D/g,"");
-  if(!/^[6-9]\\d{9}$/.test(phone)){setError("Enter or select a valid customer mobile number before fetching Final Power.");return;}
+  const phone=String(customerPhone||"").replace(/\D/g,"");
+  if(!/^[6-9]\d{9}$/.test(phone)){setError("Enter or select a valid customer mobile number before fetching Final Power.");return;}
   setFetchingFinalPower(true);
   try{
    const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
