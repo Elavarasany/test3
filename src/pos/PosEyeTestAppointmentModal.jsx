@@ -92,7 +92,6 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
         setProfession(saved?.profession || "");
         setAddress(saved?.address || "");
         setType(saved?.appointment_type || saved?.appointmentType || "WALK_IN");
-        setDate(String(saved?.appointment_date || saved?.appointmentDate || "").slice(0, 10));
         setTime(String(saved?.appointment_time || saved?.appointmentTime || "").slice(0, 5));
         setExaminer(saved?.examiner || "");
         setRemarks(saved?.remarks || "");
