@@ -166,6 +166,9 @@ export default function PosPrescriptionOrdersPanel({
         {items.map((item,i)=><tr key={i}><td><strong>{item.productName || item.productId}</strong><small>{item.category || ""}</small></td><td>{item.variantName || item.variantId}<small>{item.sku || ""}</small></td><td>{item.quantity}</td><td>{item.saleType || item.prescriptionType || "—"}</td></tr>)}
       </tbody></table></div>
       {selected.prescription && <section className="pos-prescription-snapshot"><h4>Prescription snapshot</h4><pre>{JSON.stringify(selected.prescription, null, 2)}</pre></section>}
+      <h4>Status history</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>From</th><th>To</th><th>Note</th><th>Changed by</th><th>Date</th></tr></thead><tbody>
+        {(selected.statusHistory || []).map((entry,i)=><tr key={i}><td>{entry.fromStatus || "—"}</td><td><strong>{entry.toStatus}</strong></td><td>{entry.note || "—"}</td><td>{entry.changedBy}</td><td>{entry.createdAt ? new Date(entry.createdAt).toLocaleString("en-IN") : "—"}</td></tr>)}
+      </tbody></table></div>
       <h4>Payment history</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Type</th><th>Method</th><th>Amount</th><th>Reference</th><th>Date</th></tr></thead><tbody>
         {payments.map(p=><tr key={p.id}><td>{p.paymentType}</td><td>{p.paymentMethod}</td><td>{money(p.amount)}</td><td>{p.transactionReference || "—"}</td><td>{p.createdAt ? new Date(p.createdAt).toLocaleString("en-IN") : "—"}</td></tr>)}
       </tbody></table></div>
