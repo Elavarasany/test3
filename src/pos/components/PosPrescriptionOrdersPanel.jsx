@@ -74,11 +74,40 @@ export default function PosPrescriptionOrdersPanel({
         tenderedAmount: advance.toFixed(2), transactionReference: advanceReference || null,
         idempotencyKey: key(),
       }] : [];
+      const phone = String(customerPhone).replace(/\D/g, "");
+      let savedProfile = null;
+      let latestEyeTest = null;
+      const [profileResult, appointmentResult] = await Promise.allSettled([
+        apiRequest("/admin/pos/customers/profile?phone=" + encodeURIComponent(phone)),
+        apiRequest("/admin/pos/eye-test-appointments?phone=" + encodeURIComponent(phone)),
+      ]);
+      if (profileResult.status === "fulfilled" && profileResult.value?.eyePowerProfile) {
+        try { savedProfile = typeof profileResult.value.eyePowerProfile === "string"
+          ? JSON.parse(profileResult.value.eyePowerProfile) : profileResult.value.eyePowerProfile; }
+        catch { savedProfile = null; }
+      }
+      if (appointmentResult.status === "fulfilled" && Array.isArray(appointmentResult.value)) {
+        const records = appointmentResult.value;
+        const visit = records.find(record => {
+          try {
+            const readings = typeof record.powerReadings === "string" ? JSON.parse(record.powerReadings) : record.powerReadings;
+            return readings && (readings.oldPower || readings.arPower || readings.finalPower);
+          } catch { return false; }
+        });
+        if (visit) {
+          let readings = visit.powerReadings;
+          try { readings = typeof readings === "string" ? JSON.parse(readings) : readings; } catch { readings = null; }
+          latestEyeTest = readings ? {
+            appointmentId: visit.id, appointmentDate: visit.appointmentDate,
+            status: visit.status, visitType: visit.visitType, powerReadings: readings,
+          } : null;
+        }
+      }
       payload = {
         expectedDeliveryDate: expectedDate || null,
         displayItems: cart.map(item => ({ productName: item.productName, variantName: item.variantName, sku: item.sku, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, saleType: saleTypeFor(item), lensDetails: item.lensDetails, coatings: item.coatings })),
         advancePayments,
-        prescription: { items: cart.filter(item => item.prescription).map(item => ({
+        prescription: { customerPowerSnapshot: { savedProfile, latestEyeTest }, items: cart.filter(item => item.prescription).map(item => ({
           productId: item.productId, variantId: item.variantId, prescription: item.prescription,
           prescriptionType: item.prescriptionType || null,
         })) },
