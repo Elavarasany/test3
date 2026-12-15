@@ -845,7 +845,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           </section>
         </div>
       ), document.body)}
-      {selectedAppointment && <PosEyeTestAppointmentModal phone={selectedAppointment.phone} customerName={selectedAppointment.customer_name || selectedAppointment.customerName || ""} locationId={locationId} appointment={selectedAppointment}
+      {selectedAppointment && <PosEyeTestAppointmentModal key={selectedAppointment.id} phone={selectedAppointment.phone} customerName={selectedAppointment.customer_name || selectedAppointment.customerName || ""} locationId={locationId} appointment={selectedAppointment}
         onClose={() => setSelectedAppointment(null)} onSaved={() => { setSelectedAppointment(null); loadAppointments(appointmentsPage.number, false); }} />}
       {customerProfileOpen && <PosCustomerDetailsModal phone={customerProfilePhone} onClose={() => setCustomerProfileOpen(false)} onSaved={() => { setCustomerProfileOpen(false); loadRegisteredCustomers(registeredPage.number, false); }} />}
     </section>
