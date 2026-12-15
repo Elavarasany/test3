@@ -330,8 +330,18 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
  </div>;
 }
 
-function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandled }) {
+function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandled, locationId }) {
+  const [activeSection, setActiveSection] = useState("purchases");
   const [directorySearch, setDirectorySearch] = useState("");
+  const [registeredCustomers, setRegisteredCustomers] = useState([]);
+  const [registeredLoading, setRegisteredLoading] = useState(false);
+  const [registeredError, setRegisteredError] = useState("");
+  const [registeredPage, setRegisteredPage] = useState({ number: 0, last: true, totalElements: 0 });
+  const [appointments, setAppointments] = useState([]);
+  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
+  const [appointmentsError, setAppointmentsError] = useState("");
+  const [appointmentsPage, setAppointmentsPage] = useState({ number: 0, last: true, totalElements: 0 });
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [customerPeriod, setCustomerPeriod] = useState("ALL");
   const [customerSort, setCustomerSort] = useState({ key: null, direction: "desc" });
   const [customers, setCustomers] = useState([]);
@@ -377,7 +387,49 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
     }
   };
 
-  useEffect(() => { loadCustomers(); }, []);
+  const loadRegisteredCustomers = async (page = 0, append = false) => {
+    setRegisteredLoading(true);
+    setRegisteredError("");
+    try {
+      const data = await apiRequest("/admin/pos/customers/directory?page=" + page + "&size=100");
+      const rows = Array.isArray(data?.content) ? data.content : [];
+      setRegisteredCustomers(previous => append
+        ? [...previous, ...rows.filter(row => !previous.some(existing => existing.id === row.id))]
+        : rows);
+      setRegisteredPage({
+        number: Number(data?.number || 0),
+        last: Boolean(data?.last ?? true),
+        totalElements: Number(data?.totalElements || rows.length),
+      });
+    } catch (requestError) {
+      setRegisteredError(requestError.message || "Unable to load registered customers.");
+    } finally {
+      setRegisteredLoading(false);
+    }
+  };
+
+  const loadAppointments = async (page = 0, append = false) => {
+    setAppointmentsLoading(true);
+    setAppointmentsError("");
+    try {
+      const data = await apiRequest("/admin/pos/eye-test-appointments?page=" + page + "&size=50");
+      const rows = Array.isArray(data?.content) ? data.content : [];
+      setAppointments(previous => append
+        ? [...previous, ...rows.filter(row => !previous.some(existing => existing.id === row.id))]
+        : rows);
+      setAppointmentsPage({
+        number: Number(data?.number || 0),
+        last: Boolean(data?.last ?? true),
+        totalElements: Number(data?.totalElements || rows.length),
+      });
+    } catch (requestError) {
+      setAppointmentsError(requestError.message || "Unable to load eye-test appointment history.");
+    } finally {
+      setAppointmentsLoading(false);
+    }
+  };
+
+  useEffect(() => { loadCustomers(); loadRegisteredCustomers(); loadAppointments(); }, []);
 
   const loadCustomerHistoryPage = async (customer, channel, page, requestId) => {
     const phone = encodeURIComponent(customer.phone || customer.customerKey || "");
@@ -524,6 +576,14 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
     }
     return comparison * (direction === "asc" ? 1 : -1);
   });
+  const visibleRegisteredCustomers = registeredCustomers.filter(customer =>
+    !term || [customer.name, customer.phone, customer.email]
+      .some(value => String(value || "").toLowerCase().includes(term))
+  );
+  const visibleAppointments = appointments.filter(record =>
+    !term || [record.customer_name, record.customerName, record.phone, record.examiner, record.status]
+      .some(value => String(value || "").toLowerCase().includes(term))
+  );
   const toggleCustomerSort = (key) => setCustomerSort((current) => ({
     key,
     direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
@@ -608,76 +668,110 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
 
   return (
     <section className="pos-customer-terminal">
-      <div className="pos-panel-heading">
+      <div className="pos-panel-heading pos-customer-management-heading">
         <div>
           <span className="pos-eyebrow">CUSTOMER MANAGEMENT</span>
-          <h2>Customer Details Terminal</h2>
-          <p>Combined directory of customers from online orders and completed in-store POS sales.</p>
+          <h2>Customer Details</h2>
+          <p>Purchase activity, registered customer records and independent eye-test visits.</p>
         </div>
-        <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0, false)} disabled={loading}>
-          <RefreshCw size={15} className={loading ? "pos-spin" : ""} /> Refresh
+        <button type="button" className="pos-button secondary compact"
+          onClick={() => activeSection === "purchases" ? loadCustomers(0, false) : activeSection === "customers" ? loadRegisteredCustomers(0, false) : loadAppointments(0, false)}
+          disabled={loading || registeredLoading || appointmentsLoading}>
+          <RefreshCw size={15} className={loading || registeredLoading || appointmentsLoading ? "pos-spin" : ""} /> Refresh
         </button>
       </div>
-      <div className="pos-customer-directory">
+
+      <div className="pos-customer-management-nav" role="tablist" aria-label="Customer records">
+        <button type="button" role="tab" aria-selected={activeSection === "purchases"} className={activeSection === "purchases" ? "active" : ""}
+          onClick={() => setActiveSection("purchases")}><Receipt size={16}/> Purchases <span>{pageInfo.totalElements}</span></button>
+        <button type="button" role="tab" aria-selected={activeSection === "customers"} className={activeSection === "customers" ? "active" : ""}
+          onClick={() => setActiveSection("customers")}><UserRound size={16}/> Customers <span>{registeredPage.totalElements}</span></button>
+        <button type="button" role="tab" aria-selected={activeSection === "appointments"} className={activeSection === "appointments" ? "active" : ""}
+          onClick={() => setActiveSection("appointments")}><ClipboardCheck size={16}/> Appointments History <span>{appointmentsPage.totalElements}</span></button>
+      </div>
+
+      {activeSection === "purchases" && <div className="pos-customer-directory">
         <div className="pos-panel-heading">
-          <div><h3>All customers</h3><p>{customers.length} loaded of {pageInfo.totalElements} · Online and in-store</p></div>
+          <div><h3>Purchase customers</h3><p>{customers.length} loaded of {pageInfo.totalElements} · Customers with online orders or completed POS sales</p></div>
           <div className="pos-customer-directory-filters">
-            <select aria-label="Filter customers by purchase period" value={customerPeriod}
-              onChange={(event) => {
-                const nextPeriod = event.target.value;
-                setCustomerPeriod(nextPeriod);
-                loadCustomers(0, false, nextPeriod);
-              }}>
-              <option value="ALL">All Time</option>
-              <option value="WEEK">Last Week (7 Days)</option>
-              <option value="MONTH">Last 1 Month</option>
-              <option value="6MONTHS">Last 6 Months</option>
-              <option value="YEAR">Last 1 Year</option>
+            <select aria-label="Filter purchase customers by period" value={customerPeriod}
+              onChange={(event) => { const nextPeriod = event.target.value; setCustomerPeriod(nextPeriod); loadCustomers(0, false, nextPeriod); }}>
+              <option value="ALL">All Time</option><option value="WEEK">Last Week (7 Days)</option><option value="MONTH">Last 1 Month</option><option value="6MONTHS">Last 6 Months</option><option value="YEAR">Last 1 Year</option>
             </select>
-            <input aria-label="Filter customer directory" type="search" placeholder="Filter name, phone or email"
+            <input aria-label="Search purchase customers" type="search" placeholder="Search name, phone or email"
               value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} />
           </div>
         </div>
-        {loading && customers.length === 0 ? (
-          <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading customers…</span></div>
-        ) : error ? (
-          <div className="pos-alert error" role="alert"><AlertCircle size={16} /><span>{error}</span>
-            <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0, false)}>Retry</button></div>
-        ) : visibleCustomers.length === 0 ? (
-          <div className="pos-empty-state"><UserRound /><strong>No matching customers</strong><span>Customers with a valid mobile number appear here after an online order or completed POS sale.</span></div>
-        ) : (
-          <div className="pos-history-table-wrap">
-            <table className="pos-history-table pos-customer-directory-table">
-              <thead><tr>{customerSortHeader("Customer ID", "customerId")}{customerSortHeader("Customer", "customerName")}{customerSortHeader("Phone", "phone")}{customerSortHeader("Purchase mode", "channel")}{customerSortHeader("Online orders", "onlineOrders")}{customerSortHeader("POS sales", "inStoreSales")}{customerSortHeader("Total spent", "totalSpent")}{customerSortHeader("Pending balance", "pendingBalance")}{customerSortHeader("Wallet balance", "walletBalance")}<th>Action</th></tr></thead>
-              <tbody>{visibleCustomers.map((customer) => {
-                const mode = String(customer.channel || "").toUpperCase();
-                const label = mode === "BOTH" ? "Both" : mode === "ONLINE" ? "Online" : "Offline";
-                return <tr key={customer.id || customer.customerKey}>
-                  <td><strong className="pos-customer-id">{customer.customerId || "—"}</strong></td>
-                  <td><strong>{customer.customerName || "Customer"}</strong><small>{customer.email || "No email"}</small></td>
-                  <td>{customer.phone || "—"}</td>
-                  <td><span className={"pos-customer-mode " + label.toLowerCase()}>{label}</span></td>
-                  <td>{Number(customer.onlineOrders || 0)}</td>
-                  <td>{Number(customer.inStoreSales || 0)}</td>
-                  <td><strong>{money(customer.totalSpent)}</strong></td>
-                  <td><strong className={Number(customer.pendingBalance || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(customer.pendingBalance || 0)}</strong></td>
-                  <td><strong className="pos-customer-wallet-balance">{money(customer.walletBalance || 0)}</strong></td>
-                  <td><button type="button" className="pos-button secondary compact"
-                    onClick={() => openCustomerDetails(customer)}>View details</button></td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div>
-        )}
-        {!pageInfo.last && (
-          <div className="pos-pagination">
-            <span>{customers.length} of {pageInfo.totalElements} customers</span>
-            <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(pageInfo.number + 1, true)} disabled={loading}>
-              {loading ? "Loading…" : "Load more customers"}
-            </button>
-          </div>
-        )}
-      </div>
+        {loading && customers.length === 0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading purchase customers…</span></div>
+          : error ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span><button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(0,false)}>Retry</button></div>
+          : visibleCustomers.length === 0 ? <div className="pos-empty-state"><UserRound/><strong>No purchase customers found</strong><span>Customers appear here after an online order or completed POS sale.</span></div>
+          : <div className="pos-history-table-wrap"><table className="pos-history-table pos-customer-directory-table">
+            <thead><tr>{customerSortHeader("Customer ID","customerId")}{customerSortHeader("Customer","customerName")}{customerSortHeader("Phone","phone")}{customerSortHeader("Purchase mode","channel")}{customerSortHeader("Online orders","onlineOrders")}{customerSortHeader("POS sales","inStoreSales")}{customerSortHeader("Total spent","totalSpent")}{customerSortHeader("Pending balance","pendingBalance")}{customerSortHeader("Wallet balance","walletBalance")}<th>Action</th></tr></thead>
+            <tbody>{visibleCustomers.map(customer => {
+              const mode=String(customer.channel||"").toUpperCase();
+              const label=mode==="BOTH"?"Both":mode==="ONLINE"?"Online":"Offline";
+              return <tr key={customer.id||customer.customerKey}>
+                <td><strong className="pos-customer-id">{customer.customerId||"—"}</strong></td>
+                <td><strong>{customer.customerName||"Customer"}</strong><small>{customer.email||"No email"}</small></td>
+                <td>{customer.phone||"—"}</td>
+                <td><span className={"pos-customer-mode "+label.toLowerCase()}>{label}</span></td>
+                <td>{Number(customer.onlineOrders||0)}</td><td>{Number(customer.inStoreSales||0)}</td>
+                <td><strong>{money(customer.totalSpent)}</strong></td>
+                <td><strong className={Number(customer.pendingBalance||0)>0?"pos-customer-balance-due":""}>{money(customer.pendingBalance||0)}</strong></td>
+                <td><strong className="pos-customer-wallet-balance">{money(customer.walletBalance||0)}</strong></td>
+                <td><button type="button" className="pos-button secondary compact" onClick={() => openCustomerDetails(customer)}>View Details</button></td>
+              </tr>;
+            })}</tbody>
+          </table></div>}
+        {!pageInfo.last && <div className="pos-pagination"><span>{customers.length} of {pageInfo.totalElements} purchase customers</span>
+          <button type="button" className="pos-button secondary compact" onClick={() => loadCustomers(pageInfo.number+1,true)} disabled={loading}>{loading?"Loading…":"Load more"}</button></div>}
+      </div>}
+
+      {activeSection === "customers" && <div className="pos-customer-directory pos-registered-customer-section">
+        <div className="pos-panel-heading">
+          <div><h3>Registered Customers</h3><p>{registeredCustomers.length} loaded of {registeredPage.totalElements} customer records · Primary mobile number</p></div>
+          <input aria-label="Search registered customers" type="search" placeholder="Search customer name or mobile number"
+            value={directorySearch} onChange={event => setDirectorySearch(event.target.value)} />
+        </div>
+        {registeredLoading && registeredCustomers.length===0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading customer records…</span></div>
+          : registeredError ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{registeredError}</span><button type="button" className="pos-button secondary compact" onClick={()=>loadRegisteredCustomers(0,false)}>Retry</button></div>
+          : visibleRegisteredCustomers.length===0 ? <div className="pos-empty-state"><UserRound/><strong>No registered customers found</strong><span>Customer profiles with a saved name and primary mobile number appear here. Eye-test-only visitors are listed separately under Appointments History.</span></div>
+          : <div className="pos-registered-customer-list">{visibleRegisteredCustomers.map(customer=><article className="pos-registered-customer-row" key={customer.id}>
+            <div className="pos-registered-customer-avatar"><UserRound size={18}/></div>
+            <div className="pos-registered-customer-identity"><strong>{customer.name||"Unnamed customer"}</strong><span>{customer.phone||"No primary mobile number"}</span></div>
+            <button type="button" className="pos-button secondary compact" disabled={!customer.phone}
+              onClick={()=>openCustomerProfile({phone:customer.phone,customerName:customer.name})}>View Details</button>
+          </article>)}</div>}
+        {!registeredPage.last && <div className="pos-pagination"><span>{registeredCustomers.length} of {registeredPage.totalElements} customers</span>
+          <button type="button" className="pos-button secondary compact" onClick={()=>loadRegisteredCustomers(registeredPage.number+1,true)} disabled={registeredLoading}>{registeredLoading?"Loading…":"Load more customers"}</button></div>}
+      </div>}
+
+      {activeSection === "appointments" && <div className="pos-customer-directory pos-eye-test-directory">
+        <div className="pos-panel-heading">
+          <div><h3>Eye Test Appointments History</h3><p>{appointments.length} loaded of {appointmentsPage.totalElements} visits · Includes visitors with no customer ID and no purchases</p></div>
+          <input aria-label="Search eye-test visitors" type="search" placeholder="Search visitor name, mobile or examiner"
+            value={directorySearch} onChange={event=>setDirectorySearch(event.target.value)} />
+        </div>
+        {appointmentsLoading && appointments.length===0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading appointment history…</span></div>
+          : appointmentsError ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{appointmentsError}</span><button type="button" className="pos-button secondary compact" onClick={()=>loadAppointments(0,false)}>Retry</button></div>
+          : visibleAppointments.length===0 ? <div className="pos-empty-state"><ClipboardCheck/><strong>No eye-test appointments found</strong><span>Walk-in examinations and scheduled appointments will appear here independently of purchases.</span></div>
+          : <div className="pos-eye-test-directory-list">{visibleAppointments.map(record=>{
+            const reading=record.powerReadings?.finalPower||{};
+            const right=reading.right||{}, left=reading.left||{};
+            const power=[right.sph&&"R "+right.sph,left.sph&&"L "+left.sph].filter(Boolean).join(" · ");
+            const date=record.appointment_date?new Date(String(record.appointment_date).slice(0,10)+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"}):"Date not recorded";
+            return <article className="pos-eye-test-directory-row" key={record.id}>
+              <div className="pos-eye-test-directory-main"><div className="pos-eye-test-directory-avatar"><ClipboardCheck size={18}/></div>
+                <div><strong>{record.customer_name||record.customerName||"Visitor"}</strong><span>{record.phone||"No mobile number"} · {date}{record.appointment_time?" · "+String(record.appointment_time).slice(0,5):""}</span>
+                  <small>{record.appointment_type==="WALK_IN"?"Walk-in eye test":"Scheduled appointment"} · {record.examiner?"Examiner: "+record.examiner:"Examiner not recorded"}{power?" · Final power: "+power:""}</small></div></div>
+              <div className="pos-eye-test-directory-actions"><span className="pos-eye-test-status">{String(record.status||"").replaceAll("_"," ")}</span>
+                <button type="button" className="pos-button secondary compact" onClick={()=>setSelectedAppointment(record)}>View Details</button></div>
+            </article>;
+          })}</div>}
+        {!appointmentsPage.last && <div className="pos-pagination"><span>{appointments.length} of {appointmentsPage.totalElements} appointments</span>
+          <button type="button" className="pos-button secondary compact" onClick={()=>loadAppointments(appointmentsPage.number+1,true)} disabled={appointmentsLoading}>{appointmentsLoading?"Loading…":"Load more appointments"}</button></div>}
+      </div>}
+
       {selectedCustomer && createPortal((
         <div className="pos-modal-backdrop pos-customer-details-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeCustomerDetails();
@@ -687,7 +781,6 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
               <div><span className="pos-eyebrow">CUSTOMER PURCHASE RECORD</span>
                 <div className="pos-customer-details-title-row">
                   <h2 id="pos-customer-history-title">{selectedCustomer.customerName || "Customer"}</h2>
-                  <button type="button" className="pos-button secondary compact pos-customer-personal-details-top" onClick={() => openCustomerProfile(selectedCustomer)}>Personal Details</button>
                 </div>
                 <p>{selectedCustomer.phone || "No phone"} · {selectedCustomer.email || "No email"}</p></div>
               <button type="button" className="pos-icon-button" onClick={closeCustomerDetails} aria-label="Close customer details"><X /></button>
@@ -745,6 +838,8 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           </section>
         </div>
       ), document.body)}
+      {selectedAppointment && <PosEyeTestAppointmentModal phone={selectedAppointment.phone} customerName={selectedAppointment.customer_name || selectedAppointment.customerName || ""} locationId={locationId} appointment={selectedAppointment}
+        onClose={() => setSelectedAppointment(null)} onSaved={() => { setSelectedAppointment(null); loadAppointments(appointmentsPage.number, false); }} />}
       {customerProfileOpen && <PosCustomerDetailsModal phone={customerProfilePhone} onClose={() => setCustomerProfileOpen(false)} onSaved={() => setCustomerProfileOpen(false)} />}
     </section>
   );
@@ -5934,7 +6029,7 @@ export default function PosTerminal() {
           </div>
         ), document.body)}
 
-        {activeTab === "customers" && <PosCustomerTerminal initialCustomerPhone={customerDetailsLookupPhone} onInitialCustomerPhoneHandled={() => setCustomerDetailsLookupPhone("")} />}
+        {activeTab === "customers" && <PosCustomerTerminal initialCustomerPhone={customerDetailsLookupPhone} locationId={locationId} onInitialCustomerPhoneHandled={() => setCustomerDetailsLookupPhone("")} />}
 
         {activeTab === "checkout" && (
           <section className="pos-shift-panel">
