@@ -694,7 +694,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
         <button type="button" role="tab" aria-selected={activeSection === "customers"} className={activeSection === "customers" ? "active" : ""}
           onClick={() => setActiveSection("customers")}><UserRound size={16}/> Customers <span>{registeredPage.totalElements}</span></button>
         <button type="button" role="tab" aria-selected={activeSection === "appointments"} className={activeSection === "appointments" ? "active" : ""}
-          onClick={() => setActiveSection("appointments")}><ClipboardCheck size={16}/> Appointments History <span>{appointmentsPage.totalElements}</span></button>
+          onClick={() => { setActiveSection("appointments"); loadAppointments(0, false); }}><ClipboardCheck size={16}/> Appointments History <span>{appointmentsPage.totalElements}</span></button>
       </div>
 
       {activeSection === "purchases" && <div className="pos-customer-directory">
