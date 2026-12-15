@@ -20,6 +20,7 @@ import { POS_PRODUCT_CATEGORIES, POS_PRODUCT_GENDERS, POS_PRODUCT_SPECIFICATIONS
 import SupplierManagementPage from "../admin/SupplierManagementPage";
 import { expirePendingCheckoutIfNeeded } from "../admin/session";
 import PosEyeTestAppointmentModal from "./PosEyeTestAppointmentModal";
+import PosPrescriptionOrdersPanel from "./components/PosPrescriptionOrdersPanel";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -5979,6 +5980,7 @@ export default function PosTerminal() {
       </div>
         <nav className="pos-primary-nav" aria-label="POS main navigation">
           <button type="button" className={`pos-primary-link ${activeTab === "checkout" ? "active" : ""}`} aria-current={activeTab === "checkout" ? "page" : undefined} onClick={() => setActiveTab("checkout")}><ShoppingCart size={15} /><span>New sale</span></button>
+          <button type="button" className={`pos-primary-link ${activeTab === "prescription-orders" ? "active" : ""}`} aria-current={activeTab === "prescription-orders" ? "page" : undefined} onClick={() => setActiveTab("prescription-orders")}><PackageCheck size={15} /><span>Prescription orders</span></button>
           <button type="button" className={`pos-primary-link ${activeTab === "customers" ? "active" : ""}`} aria-current={activeTab === "customers" ? "page" : undefined} onClick={() => setActiveTab("customers")}><UserRound size={15} /><span>Customer details</span></button>
           {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "inventory" ? "active" : ""}`} aria-current={activeTab === "inventory" ? "page" : undefined} onClick={() => setActiveTab("inventory")}><Package size={15} /><span>Inventory</span></button>}
           {canManageInventory && <button type="button" className={`pos-primary-link ${activeTab === "supplier-management" ? "active" : ""}`} aria-current={activeTab === "supplier-management" ? "page" : undefined} onClick={() => setActiveTab("supplier-management")}><Truck size={15} /><span>Supplier Operations</span></button>}
@@ -6325,6 +6327,17 @@ export default function PosTerminal() {
               <p className="pos-secure-note">Prices and stock are verified by the server. Any unpaid balance is recorded against the customer's mobile number.</p>
             </aside>
           </div>
+        ) : activeTab === "prescription-orders" ? (
+          <PosPrescriptionOrdersPanel
+            locationId={locationId}
+            shift={shift}
+            cart={cart}
+            customerName={customerName}
+            customerPhone={customerPhone}
+            onOrderCreated={() => { setCart([]); setDiscountPercent(0); setWalletCreditPercent(0); setUseWalletBalance(false); }}
+            onNotice={setNotice}
+            onError={setError}
+          />
         ) : activeTab === "inventory" ? (
           <InventoryPanel locationId={locationId} catalog={catalog} staffRole={staffRole} onRefreshCatalog={loadCatalog} onNotice={setNotice} onError={setError} navHost={inventoryNavHost} inventoryReport={inventoryReport} inventoryReportLoading={inventoryReportLoading} inventoryReportMoreLoading={inventoryReportMoreLoading} loadInventoryReport={loadInventoryReport} loadMoreInventoryReportEntries={loadMoreInventoryReportEntries}  shift={shift} loadCurrentShift={loadCurrentShift} setLocationId={setLocationId} onOpenProductEditor={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" }); setProductModalOpen(true); }}  />
         ) : activeTab === "supplier-management" ? (
