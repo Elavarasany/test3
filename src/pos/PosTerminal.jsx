@@ -3792,6 +3792,10 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
     const reading = current.eyePower[readingKey];
     const nextReading = { ...reading, [field]: value };
     if (field === "sameForBothEyes" && value) nextReading.left = { ...nextReading.right };
+    if (field === "hasCylinder" && !value) {
+      nextReading.right = { ...nextReading.right, cyl: "", axis: "" };
+      nextReading.left = { ...nextReading.left, cyl: "", axis: "" };
+    }
     return { ...current, eyePower: { ...current.eyePower, [readingKey]: nextReading } };
   });
   const save = async (event) => {
