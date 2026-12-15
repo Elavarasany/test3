@@ -10080,3 +10080,19 @@
   .pos-supplier-details-header,
   .pos-supplier-details-body { padding-left: 14px !important; padding-right: 14px !important; }
 }
+
+/* Unified typography: match the New Sale terminal's native system font across POS sections and portal dialogs. */
+:root {
+  --pos-unified-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.pos-app,
+.pos-app *,
+.pos-modal-backdrop,
+.pos-modal-backdrop *,
+.pos-global-notifications,
+.pos-global-notifications *,
+.pos-cart-toast,
+.pos-cart-toast * {
+  font-family: var(--pos-unified-font) !important;
+}
