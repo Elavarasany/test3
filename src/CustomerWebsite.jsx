@@ -3644,8 +3644,8 @@ const cartTotal = cart.reduce(
 
           <div className="hero-image">
             <img
-              src="https://ruggine.co/cdn/shop/files/three-luxury-sunglasses-elegantly-arranged-on-warm-beige-cream-surface-beautiful-natural-shadows-pebbles-scattered-around-no-text-minimal-sophisticated-product-photography-timeless-ae.png?v=1771060870&width=2400"
-              alt="Premium eyewear collection arranged in a warm neutral studio"
+              src="https://images.wondershare.com/images2026/home/20260401/part-video-generation-video2-bg.jpg"
+              alt="Fashion model adjusting her tortoiseshell eyeglasses"
               loading="eager"
               fetchPriority="high"
               decoding="async"
