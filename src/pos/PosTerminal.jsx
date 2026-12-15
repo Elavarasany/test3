@@ -3978,7 +3978,7 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
           </section>
 
           <section className="pos-customer-profile-section">
-            <div className="pos-customer-profile-section-heading"><span>04</span><div><h3>Additional notes</h3><p>Optional information about this customer</p></div></div>
+            <div className="pos-customer-profile-section-heading"><span>03</span><div><h3>Additional notes</h3><p>Optional information about this customer</p></div></div>
             <label className="pos-customer-profile-notes">Additional description<textarea rows="3" maxLength={2000} value={profile.additionalDescription} disabled={!editing || saving} onChange={event => update("additionalDescription", event.target.value)} placeholder="Add any relevant customer notes…" /></label>
           </section>
 
