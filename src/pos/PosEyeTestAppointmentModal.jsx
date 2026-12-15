@@ -184,7 +184,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
                     <label>SPH<select value={reading[eye].sph} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "sph", e.target.value)}><option value="">Select SPH</option>{SPH.map(v => <option key={v}>{v}</option>)}</select></label>
                     {reading.hasCylinder && <>
                       <label>CYL<select value={reading[eye].cyl} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "cyl", e.target.value)}><option value="">No CYL</option>{CYL.map(v => <option key={v}>{v}</option>)}</select></label>
-                      <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "axis", e.target.value)} /></label>
+                      <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "axis", e.target.value)} /></label>
                     </>}
                     <label>ADD<select value={reading[eye].add} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "add", e.target.value)}><option value="">Select ADD</option>{ADD.map(v => <option key={v}>{v}</option>)}</select></label>
                   </div>)}
