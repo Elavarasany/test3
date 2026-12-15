@@ -3297,3 +3297,24 @@
   .pos-receipt-document .pos-invoice-store h1 { font-size: 14px; }
   .pos-receipt-document .pos-invoice-store p { font-size: 9px; }
 }
+
+
+/* Keep product and coating descriptions on the exact same first-column baseline. */
+.pos-receipt-document .pos-receipt-table td.pos-receipt-item-description {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  text-indent: 0 !important;
+}
+.pos-receipt-document .pos-receipt-table td.pos-receipt-item-description > .pos-invoice-item-name {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-indent: 0 !important;
+  transform: none !important;
+  align-items: flex-start;
+}
+.pos-receipt-document .pos-receipt-table .pos-receipt-coating-row td:first-child {
+  padding-left: 10px !important;
+}
