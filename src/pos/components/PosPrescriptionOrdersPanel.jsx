@@ -20,6 +20,12 @@ export default function PosPrescriptionOrdersPanel({
   const [advanceReference, setAdvanceReference] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("CASH");
   const [cancelReason, setCancelReason] = useState("");
+  const [pendingCreatePayload, setPendingCreatePayload] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("nmk.pos.pending-prescription-order.v1") || "null");
+      return saved?.username === (sessionStorage.getItem("adminUsername") || "") ? saved.payload || null : null;
+    } catch { return null; }
+  });
 
   const load = useCallback(async () => {
     if (!locationId) return;
@@ -39,21 +45,21 @@ export default function PosPrescriptionOrdersPanel({
   };
 
   const create = async () => {
-    if (!cart?.length) return onError("Add the eyeglasses or optical lens items to the New Sale cart first.");
-    if (Number(walletRedeemAmount) > 0) return onError("Remove wallet redemption before creating a pending order. Wallet redemption is applied when the final sale is completed at collection.");
-    if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\D/g, "")))
-      return onError("Enter the customer's name and valid 10-digit mobile number in the New Sale customer details.");
-    if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before creating a prescription order.");
-    const advance = Number(advanceAmount || 0);
-    if (!Number.isFinite(advance) || advance < 0) return onError("Enter a valid advance amount.");
-    setSaving(true);
-    try {
+    let payload = pendingCreatePayload;
+    if (!payload) {
+      if (!cart?.length) return onError("Add the eyeglasses or optical lens items to the New Sale cart first.");
+      if (Number(walletRedeemAmount) > 0) return onError("Remove wallet redemption before creating a pending order. Wallet redemption is applied when the final sale is completed at collection.");
+      if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\\D/g, "")))
+        return onError("Enter the customer's name and valid 10-digit mobile number in the New Sale customer details.");
+      if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before creating a prescription order.");
+      const advance = Number(advanceAmount || 0);
+      if (!Number.isFinite(advance) || advance < 0) return onError("Enter a valid advance amount.");
       const advancePayments = advance > 0 ? [{
         paymentMethod: advanceMethod, amount: advance.toFixed(2),
         tenderedAmount: advance.toFixed(2), transactionReference: advanceReference || null,
         idempotencyKey: key(),
       }] : [];
-      const payload = {
+      payload = {
         expectedDeliveryDate: expectedDate || null,
         displayItems: cart.map(item => ({ productName: item.productName, variantName: item.variantName, sku: item.sku, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, saleType: item.saleType, lensDetails: item.lensDetails, coatings: item.coatings })),
         advancePayments,
@@ -63,7 +69,7 @@ export default function PosPrescriptionOrdersPanel({
         })) },
         checkout: {
           locationId: Number(locationId), shiftId: Number(shift.id),
-          customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\D/g, ""),
+          customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\\D/g, ""),
           discountAmount: Number(discountAmount || 0).toFixed(2), idempotencyKey: key(),
           items: cart.map(item => ({
             productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
@@ -76,8 +82,17 @@ export default function PosPrescriptionOrdersPanel({
           payments: [],
         },
       };
+    }
+    setPendingCreatePayload(payload);
+    sessionStorage.setItem("nmk.pos.pending-prescription-order.v1", JSON.stringify({
+      username: sessionStorage.getItem("adminUsername") || "", payload,
+    }));
+    setSaving(true);
+    try {
       const created = await apiRequest("/admin/pos/prescription-orders", { method: "POST", body: JSON.stringify(payload) });
       setAdvanceAmount(""); setAdvanceReference(""); setExpectedDate("");
+      setPendingCreatePayload(null);
+      sessionStorage.removeItem("nmk.pos.pending-prescription-order.v1");
       onOrderCreated?.();
       onNotice("Prescription order " + created.order_number + " saved. No sale or stock deduction has been recorded yet.");
       await load(); setSelected(created);
