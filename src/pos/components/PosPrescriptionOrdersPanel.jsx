@@ -6,7 +6,7 @@ const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "cu
 const key = () => globalThis.crypto?.randomUUID?.() || `po-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function PosPrescriptionOrdersPanel({
-  locationId, shift, cart, customerName, customerPhone, onOrderCreated, onNotice, onError
+  locationId, shift, cart, customerName, customerPhone, discountAmount = 0, walletRedeemAmount = 0, onOrderCreated, onNotice, onError
 }) {
   const [rows, setRows] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -40,6 +40,7 @@ export default function PosPrescriptionOrdersPanel({
 
   const create = async () => {
     if (!cart?.length) return onError("Add the eyeglasses or optical lens items to the New Sale cart first.");
+    if (Number(walletRedeemAmount) > 0) return onError("Remove wallet redemption before creating a pending order. Wallet redemption is applied when the final sale is completed at collection.");
     if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\D/g, "")))
       return onError("Enter the customer's name and valid 10-digit mobile number in the New Sale customer details.");
     if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before creating a prescription order.");
@@ -63,7 +64,7 @@ export default function PosPrescriptionOrdersPanel({
         checkout: {
           locationId: Number(locationId), shiftId: Number(shift.id),
           customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\D/g, ""),
-          discountAmount: "0.00", idempotencyKey: key(),
+          discountAmount: Number(discountAmount || 0).toFixed(2), idempotencyKey: key(),
           items: cart.map(item => ({
             productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
             saleType: item.saleType || "STANDARD", prescriptionType: item.prescriptionType || null,
