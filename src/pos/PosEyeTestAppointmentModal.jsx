@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarDays, Save } from "lucide-react";
 import { apiRequest } from "./api";
+import "./PosEyeTestAppointment.css";
 
 const SPH = Array.from({ length: 161 }, (_, i) => {
   const value = (i - 80) / 4;
