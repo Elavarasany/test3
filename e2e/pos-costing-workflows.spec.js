@@ -162,6 +162,7 @@ test.describe("POS costing workflows", () => {
     await page.getByRole("button", { name: /Add to bill/i }).click();
     await page.getByPlaceholder("Customer name").fill("Test Customer");
     await page.getByPlaceholder("10-digit mobile number").fill("9876543210");
+    await page.getByRole("radio", { name: "No" }).check();
     const paymentInputs = page.locator(".pos-payment-inputs input[type=number]");
     await paymentInputs.nth(0).fill("100");
     await paymentInputs.nth(1).fill("100");
