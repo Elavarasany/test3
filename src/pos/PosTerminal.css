@@ -3494,3 +3494,43 @@
   .pos-receipt-document .pos-invoice-store h1 { font-size: 14px; }
   .pos-receipt-document .pos-invoice-store p { font-size: 9px; }
 }
+
+
+/* Invoice logo: increase its visible footprint to match the complete store-details block. */
+.pos-receipt-document .pos-invoice-brand {
+  align-items: stretch;
+  gap: 16px;
+}
+.pos-receipt-document .pos-invoice-logo-frame {
+  flex: 0 0 124px;
+  width: 124px;
+  height: 84px;
+  min-height: 84px;
+}
+.pos-receipt-document .pos-invoice-logo-frame .pos-receipt-logo-image {
+  width: 124px;
+  height: 84px;
+  max-width: 124px;
+  max-height: 84px;
+  object-fit: contain;
+}
+.pos-receipt-document .pos-invoice-store {
+  min-height: 84px;
+}
+@media (max-width: 620px) {
+  .pos-receipt-document .pos-invoice-logo-frame {
+    flex-basis: 104px;
+    width: 104px;
+    height: 76px;
+    min-height: 76px;
+  }
+  .pos-receipt-document .pos-invoice-logo-frame .pos-receipt-logo-image {
+    width: 104px;
+    height: 76px;
+    max-width: 104px;
+    max-height: 76px;
+  }
+  .pos-receipt-document .pos-invoice-store {
+    min-height: 76px;
+  }
+}
