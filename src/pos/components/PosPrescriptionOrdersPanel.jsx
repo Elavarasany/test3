@@ -102,7 +102,13 @@ export default function PosPrescriptionOrdersPanel({
       onOrderCreated?.();
       onNotice("Prescription order " + created.order_number + " saved. No sale or stock deduction has been recorded yet.");
       await load(); setSelected(created);
-    } catch (error) { onError(error.message); }
+    } catch (error) {
+      if (error.status && error.status < 500 && error.status !== 409) {
+        setPendingCreatePayload(null);
+        sessionStorage.removeItem("nmk.pos.pending-prescription-order.v1");
+      }
+      onError(error.message);
+    }
     finally { setSaving(false); }
   };
 
@@ -178,9 +184,10 @@ export default function PosPrescriptionOrdersPanel({
           <label>Advance amount (₹)<input type="number" min="0" step="0.01" value={advanceAmount} onChange={e=>setAdvanceAmount(e.target.value)} placeholder="0.00"/></label>
           <label>Advance method<select value={advanceMethod} onChange={e=>setAdvanceMethod(e.target.value)}><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
           <label>Transaction reference<input value={advanceReference} onChange={e=>setAdvanceReference(e.target.value)} placeholder="Optional"/></label>
-          <button type="button" className="pos-button primary" onClick={create} disabled={saving || !cart?.length}>{saving ? "Saving…" : "Create pending order"}</button>
+          <button type="button" className="pos-button primary" onClick={create} disabled={saving || (!cart?.length && !pendingCreatePayload)}>{saving ? "Saving…" : pendingCreatePayload ? "Retry saved order request" : "Create pending order"}</button>
         </div>
         <small>Creating an order does not complete a sale or deduct inventory. The current cart is retained for review.</small>
+        {pendingCreatePayload && <p className="pos-retry-note">An order request has an uncertain result. Retry the exact saved request; it uses the same idempotency key to prevent a duplicate order.</p>}
       </div>
       <div className="pos-prescription-filters">
         <label><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search order, customer or mobile"/></label>
