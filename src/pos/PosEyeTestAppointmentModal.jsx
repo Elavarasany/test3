@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, CalendarDays, Save } from "lucide-react";
+import { X, Save } from "lucide-react";
 import { apiRequest } from "./api";
 import "./PosEyeTestAppointment.css";
 
@@ -13,10 +13,7 @@ const ADD = ["0.00", ...Array.from({ length: 12 }, (_, i) => "+" + ((i + 3) / 4)
 const blankEye = () => ({ sph: "", cyl: "", axis: "", add: "" });
 const blankReading = () => ({ sameForBothEyes: false, hasCylinder: true, right: blankEye(), left: blankEye() });
 const blankProfile = () => ({ oldPower: blankReading(), arPower: blankReading(), finalPower: blankReading() });
-const localDate = () => {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-};
+const businessDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const normalizeProfile = (value) => {
   const base = blankProfile();
   if (!value || typeof value !== "object") return base;
@@ -45,8 +42,11 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
   const [name, setName] = useState(appointment?.customer_name || appointment?.customerName || customerName);
   const [mobile, setMobile] = useState(String(appointment?.phone || phone).replace(/\D/g, "").slice(-10));
   const [age, setAge] = useState(appointment?.age == null ? "" : String(appointment.age));
+  const [gender, setGender] = useState(appointment?.gender || "");
+  const [profession, setProfession] = useState(appointment?.profession || "");
+  const [address, setAddress] = useState(appointment?.address || "");
   const [type, setType] = useState(appointment?.appointment_type || appointment?.appointmentType || "WALK_IN");
-  const [date, setDate] = useState(String(appointment?.appointment_date || appointment?.appointmentDate || localDate()).slice(0, 10));
+  const [date] = useState(String(appointment?.appointment_date || appointment?.appointmentDate || businessDate()).slice(0, 10));
   const [time, setTime] = useState(String(appointment?.appointment_time || appointment?.appointmentTime || "").slice(0, 5));
   const [examiner, setExaminer] = useState(appointment?.examiner || "");
   const [remarks, setRemarks] = useState(appointment?.remarks || "");
@@ -84,6 +84,9 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
         setName(saved?.customer_name || saved?.customerName || "");
         setMobile(String(saved?.phone || "").replace(/\D/g, "").slice(-10));
         setAge(saved?.age == null ? "" : String(saved.age));
+        setGender(saved?.gender || "");
+        setProfession(saved?.profession || "");
+        setAddress(saved?.address || "");
         setType(saved?.appointment_type || saved?.appointmentType || "WALK_IN");
         setDate(String(saved?.appointment_date || saved?.appointmentDate || "").slice(0, 10));
         setTime(String(saved?.appointment_time || saved?.appointmentTime || "").slice(0, 5));
@@ -126,10 +129,11 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     if (!/^[6-9][0-9]{9}$/.test(cleanPhone)) { setError("Enter a valid 10-digit Indian mobile number."); return; }
     if (age && (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120)) { setError("Age must be between 1 and 120."); return; }
     if (!locationId || Number(locationId) <= 0) { setError("Select an active POS location first."); return; }
-    if (type === "SCHEDULED" && (!date || !time)) { setError("Choose the scheduled appointment date and time."); return; }
+    if (type === "SCHEDULED" && !time) { setError("Choose a future appointment time."); return; }
     if (type === "WALK_IN" && !hasFinalPower) { setError("Enter at least the Final Power before saving a walk-in eye test."); return; }
     const payload = {
       customerName: name.trim(), phone: cleanPhone, age: age || null,
+      gender: gender || null, profession: profession.trim() || null, address: address.trim() || null,
       appointmentType: type, appointmentDate: date, appointmentTime: time || null,
       locationId: Number(locationId), examiner: examiner.trim(), remarks: remarks.trim(),
       powerReadings: powers,
@@ -166,10 +170,12 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               <label>Customer name<input value={name} onChange={e => setName(e.target.value)} maxLength={150} required disabled={viewing} /></label>
               <label>Mobile number<input value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} required disabled={viewing} /></label>
               <label>Age (optional)<input value={age} onChange={e => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" maxLength={3} disabled={viewing} /></label>
-              <label>Visit type<select value={type} onChange={e => { setType(e.target.value); if (e.target.value === "WALK_IN") { setDate(localDate()); setTime(""); } }} disabled={viewing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
-              <label>Appointment date<input type="date" value={date} min={localDate()} onChange={e => setDate(e.target.value)} required disabled={viewing || type === "WALK_IN"} /></label>
+              <label>Gender<select value={gender} onChange={e => setGender(e.target.value)} disabled={viewing}><option value="">Not specified</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
+              <label>Profession / field<input list="pos-appointment-professions" value={profession} onChange={e => setProfession(e.target.value)} maxLength={100} placeholder="Enter profession" disabled={viewing} /><datalist id="pos-appointment-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
+              <label>Visit type<select value={type} onChange={e => { setType(e.target.value); if (e.target.value === "WALK_IN") setTime(""); }} disabled={viewing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
               {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required disabled={viewing} /></label>}
               <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" disabled={viewing} /></label>
+              <label className="pos-eye-test-visitor-address">Address<textarea value={address} onChange={e => setAddress(e.target.value)} rows={2} maxLength={1000} placeholder="Customer address (optional)" disabled={viewing} /></label>
             </div>
             {!viewing && history.length > 0 && <>
               <p className="pos-eye-test-history-hint">Previous eye-test records found for this mobile number: {history.length}. Each visit remains a separate record. Open a previous visit to review its saved details and power readings.</p>
