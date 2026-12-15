@@ -113,6 +113,7 @@
 }
 .pos-eye-test-modal .pos-inventory-fields input,
 .pos-eye-test-modal .pos-inventory-fields select,
+.pos-eye-test-modal .pos-inventory-fields textarea,
 .pos-eye-test-section > label textarea {
   box-sizing: border-box;
   width: 100%;
@@ -129,17 +130,20 @@
   font-weight: 550;
   transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
 }
-.pos-eye-test-section > label textarea {
+.pos-eye-test-section > label textarea,
+.pos-eye-test-modal .pos-inventory-fields textarea {
   min-height: 96px;
   resize: vertical;
   line-height: 1.5;
 }
 .pos-eye-test-modal .pos-inventory-fields input::placeholder,
+.pos-eye-test-modal .pos-inventory-fields textarea::placeholder,
 .pos-eye-test-section > label textarea::placeholder {
   color: #9aa6b5;
 }
 .pos-eye-test-modal .pos-inventory-fields input:focus,
 .pos-eye-test-modal .pos-inventory-fields select:focus,
+.pos-eye-test-modal .pos-inventory-fields textarea:focus,
 .pos-eye-test-section > label textarea:focus,
 .pos-eye-test-reading select:focus,
 .pos-eye-test-reading input:focus {
