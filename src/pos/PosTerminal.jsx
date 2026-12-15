@@ -178,7 +178,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    }
    const hasReadingValues=reading=>{
     const right={...POS_EMPTY_EYE,...(reading?.right||{})},left={...POS_EMPTY_EYE,...(reading?.left||{})};
-    return [right,left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
+    return [right,left].some(row=>String(row.sph??"").trim()!=="");
    };
    try{
     const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
