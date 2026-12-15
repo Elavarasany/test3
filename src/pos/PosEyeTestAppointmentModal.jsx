@@ -167,7 +167,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
       <section className="pos-procurement-modal pos-eye-test-modal" role="dialog" aria-modal="true" aria-labelledby="pos-eye-test-title">
         <div className="pos-modal-toolbar">
           <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{viewing ? "Appointment details" : "New eye-test appointment"}</h2>
-            <p>{viewing ? (!viewing ? "Update the readings for this visit. Earlier visits remain unchanged." : "Review the saved visitor details and all power readings for this visit.") : "Walk-in examinations and future appointments are stored without creating a sale or customer ID."}</p>
+            <p>{viewing ? "Read-only record of the visitor details and power readings saved for this visit." : "Walk-in examinations and future appointments are stored without creating a sale or customer ID."}</p>
           </div>
           <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close"><X /></button>
         </div>
