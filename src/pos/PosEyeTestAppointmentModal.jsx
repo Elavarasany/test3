@@ -187,13 +187,33 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
 
           <section className="pos-eye-test-section">
             <h3>Power examination</h3>
-            <p className="pos-eye-test-help">Each visit keeps its own Old Power, AR Power and Final Power. SPH: −20.00 to +20.00; CYL: −6.00 to 0.00; ADD: 0.00 to +3.50; all in 0.25 steps. Axis: 0–180.</p>
+            {!viewing && <p className="pos-eye-test-help">Each visit keeps its own Old Power, AR Power and Final Power. SPH: −20.00 to +20.00; CYL: −6.00 to 0.00; ADD: 0.00 to +3.50; all in 0.25 steps. Axis: 0–180.</p>}
             {[
               { key: "oldPower", title: "Old Power", desc: "Customer's existing prescription." },
               { key: "arPower", title: "AR Power", desc: "Auto Refractometer reading." },
               { key: "finalPower", title: "Final Power", desc: "Optometrist-confirmed final prescription." },
             ].map(section => {
               const reading = powers[section.key];
+              if (viewing) return <div className="pos-eye-test-reading pos-eye-test-reading-compact" key={section.key}>
+                <div className="pos-eye-test-compact-heading">
+                  <h4>{section.title}</h4>
+                  <span>{reading.sameForBothEyes ? "Same for both eyes" : "Separate eye readings"} · {reading.hasCylinder ? "CYL included" : "No CYL"}</span>
+                </div>
+                <div className="pos-eye-test-table-wrap">
+                  <table className="pos-eye-test-power-table">
+                    <thead><tr><th>Eye</th><th>SPH</th><th>CYL</th><th>Axis</th><th>ADD</th></tr></thead>
+                    <tbody>{["right", "left"].map(eye => {
+                      const row = reading[eye];
+                      const shown = value => value === "" || value == null ? "—" : value;
+                      return <tr key={eye}>
+                        <th scope="row">{eye === "right" ? "Right" : "Left"}</th>
+                        <td>{shown(row.sph)}</td><td>{reading.hasCylinder ? shown(row.cyl) : "—"}</td>
+                        <td>{reading.hasCylinder ? shown(row.axis) : "—"}</td><td>{shown(row.add)}</td>
+                      </tr>;
+                    })}</tbody>
+                  </table>
+                </div>
+              </div>;
               return <div className="pos-eye-test-reading" key={section.key}>
                 <div><h4>{section.title}</h4><p>{section.desc}</p></div>
                 <div className="pos-customer-profile-options">
@@ -203,12 +223,12 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
                 <div className="pos-power-eye-grid">
                   {["right", "left"].map(eye => <div className="pos-power-eye-card" key={eye}>
                     <h3>{eye === "right" ? "Right eye" : "Left eye"}</h3>
-                    <label>SPH<select value={reading[eye].sph} disabled={viewing || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "sph", e.target.value)}><option value="">Select SPH</option>{SPH.map(v => <option key={v}>{v}</option>)}</select></label>
+                    <label>SPH<select value={reading[eye].sph} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "sph", e.target.value)}><option value="">Select SPH</option>{SPH.map(v => <option key={v}>{v}</option>)}</select></label>
                     {reading.hasCylinder && <>
-                      <label>CYL<select value={reading[eye].cyl} disabled={viewing || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "cyl", e.target.value)}><option value="">No CYL</option>{CYL.map(v => <option key={v}>{v}</option>)}</select></label>
-                      <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={viewing || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "axis", e.target.value)} /></label>
+                      <label>CYL<select value={reading[eye].cyl} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "cyl", e.target.value)}><option value="">No CYL</option>{CYL.map(v => <option key={v}>{v}</option>)}</select></label>
+                      <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "axis", e.target.value)} /></label>
                     </>}
-                    <label>ADD<select value={reading[eye].add} disabled={viewing || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "add", e.target.value)}><option value="">Select ADD</option>{ADD.map(v => <option key={v}>{v}</option>)}</select></label>
+                    <label>ADD<select value={reading[eye].add} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "add", e.target.value)}><option value="">Select ADD</option>{ADD.map(v => <option key={v}>{v}</option>)}</select></label>
                   </div>)}
                 </div>
               </div>;
