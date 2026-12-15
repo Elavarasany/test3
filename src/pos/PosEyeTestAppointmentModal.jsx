@@ -34,6 +34,8 @@ const normalizeProfile = (value) => {
 
 export default function PosEyeTestAppointmentModal({ phone = "", customerName = "", locationId, appointment = null, onClose, onSaved }) {
   const editing = Boolean(appointment?.id);
+  const [editMode, setEditMode] = useState(!editing);
+  const canEdit = !editing || editMode;
   const [name, setName] = useState(appointment?.customer_name || appointment?.customerName || customerName);
   const [mobile, setMobile] = useState(String(appointment?.phone || phone).replace(/\D/g, "").slice(-10));
   const [age, setAge] = useState(appointment?.age == null ? "" : String(appointment.age));
@@ -108,6 +110,12 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
       const result = editing
         ? await apiRequest("/admin/pos/eye-test-appointments/" + appointment.id, { method: "PUT", body: JSON.stringify(payload) })
         : await apiRequest("/admin/pos/eye-test-appointments", { method: "POST", body: JSON.stringify(payload) });
+      const savedReadings = normalizeProfile(result?.powerReadings);
+      if (JSON.stringify(savedReadings) !== JSON.stringify(normalizeProfile(powers))) {
+        setError("The server response does not match the readings you entered. The record was not confirmed; keep this window open and try again.");
+        setEditMode(true);
+        return;
+      }
       onSaved(result);
     } catch (e) { setError(e.message || "Unable to save the eye-test appointment."); }
     finally { setSaving(false); }
@@ -117,8 +125,8 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     <div className="pos-modal-backdrop pos-eye-test-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(); }}>
       <section className="pos-procurement-modal pos-eye-test-modal" role="dialog" aria-modal="true" aria-labelledby="pos-eye-test-title">
         <div className="pos-modal-toolbar">
-          <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{editing ? "Update examination" : "New eye-test appointment"}</h2>
-            <p>{editing ? "Update the readings for this visit. Earlier visits remain unchanged." : "Walk-in examinations and future appointments are stored without creating a sale or customer ID."}</p>
+          <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{editing ? (canEdit ? "Edit examination" : "Appointment details") : "New eye-test appointment"}</h2>
+            <p>{editing ? (canEdit ? "Update the readings for this visit. Earlier visits remain unchanged." : "Review the saved visitor details and all power readings for this visit.") : "Walk-in examinations and future appointments are stored without creating a sale or customer ID."}</p>
           </div>
           <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close"><X /></button>
         </div>
@@ -132,8 +140,8 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               <label>Visit type<select value={type} onChange={e => { setType(e.target.value); if (e.target.value === "WALK_IN") { setDate(localDate()); setTime(""); } }} disabled={editing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
               <label>Appointment date<input type="date" value={date} min={localDate()} onChange={e => setDate(e.target.value)} required disabled={editing || type === "WALK_IN"} /></label>
               {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required disabled={editing} /></label>}
-              <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" /></label>
-              {editing && <label>Appointment status<select value={status} onChange={e => setStatus(e.target.value)}><option value="BOOKED">Booked</option><option value="CHECKED_IN">Checked in</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="NO_SHOW">No show</option></select></label>}
+              <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" disabled={!canEdit} /></label>
+              {editing && <label>Appointment status<select value={status} onChange={e => setStatus(e.target.value)} disabled={!canEdit}><option value="BOOKED">Booked</option><option value="CHECKED_IN">Checked in</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="NO_SHOW">No show</option></select></label>}
             </div>
             {!editing && history.length > 0 && <>
               <p className="pos-eye-test-history-hint">Previous eye-test records found for this mobile number: {history.length}. Each visit remains a separate record. Open a booked visit when the customer arrives to enter or update the examination.</p>
@@ -167,18 +175,18 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               return <div className="pos-eye-test-reading" key={section.key}>
                 <div><h4>{section.title}</h4><p>{section.desc}</p></div>
                 <div className="pos-customer-profile-options">
-                  <label><input type="checkbox" checked={reading.sameForBothEyes} onChange={e => updateOption(section.key, "sameForBothEyes", e.target.checked)} /> Same power for both eyes</label>
-                  <label><input type="checkbox" checked={reading.hasCylinder} onChange={e => updateOption(section.key, "hasCylinder", e.target.checked)} /> Include CYL and Axis</label>
+                  <label><input type="checkbox" checked={reading.sameForBothEyes} disabled={!canEdit} onChange={e => updateOption(section.key, "sameForBothEyes", e.target.checked)} /> Same power for both eyes</label>
+                  <label><input type="checkbox" checked={reading.hasCylinder} disabled={!canEdit} onChange={e => updateOption(section.key, "hasCylinder", e.target.checked)} /> Include CYL and Axis</label>
                 </div>
                 <div className="pos-power-eye-grid">
                   {["right", "left"].map(eye => <div className="pos-power-eye-card" key={eye}>
                     <h3>{eye === "right" ? "Right eye" : "Left eye"}</h3>
-                    <label>SPH<select value={reading[eye].sph} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "sph", e.target.value)}><option value="">Select SPH</option>{SPH.map(v => <option key={v}>{v}</option>)}</select></label>
+                    <label>SPH<select value={reading[eye].sph} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "sph", e.target.value)}><option value="">Select SPH</option>{SPH.map(v => <option key={v}>{v}</option>)}</select></label>
                     {reading.hasCylinder && <>
-                      <label>CYL<select value={reading[eye].cyl} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "cyl", e.target.value)}><option value="">No CYL</option>{CYL.map(v => <option key={v}>{v}</option>)}</select></label>
+                      <label>CYL<select value={reading[eye].cyl} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "cyl", e.target.value)}><option value="">No CYL</option>{CYL.map(v => <option key={v}>{v}</option>)}</select></label>
                       <label>Axis (0–180)<input type="number" min="0" max="180" step="1" value={reading[eye].axis} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "axis", e.target.value)} /></label>
                     </>}
-                    <label>ADD<select value={reading[eye].add} disabled={eye === "left" && reading.sameForBothEyes} onChange={e => updateEye(section.key, eye, "add", e.target.value)}><option value="">Select ADD</option>{ADD.map(v => <option key={v}>{v}</option>)}</select></label>
+                    <label>ADD<select value={reading[eye].add} disabled={!canEdit || (eye === "left" && reading.sameForBothEyes)} onChange={e => updateEye(section.key, eye, "add", e.target.value)}><option value="">Select ADD</option>{ADD.map(v => <option key={v}>{v}</option>)}</select></label>
                   </div>)}
                 </div>
               </div>;
@@ -186,12 +194,14 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
           </section>
           <section className="pos-eye-test-section">
             <h3>Notes</h3>
-            <label>Remarks<textarea value={remarks} onChange={e => setRemarks(e.target.value)} rows={3} maxLength={2000} placeholder="Optional examination notes…" /></label>
+            <label>Remarks<textarea value={remarks} onChange={e => setRemarks(e.target.value)} disabled={!canEdit} rows={3} maxLength={2000} placeholder="Optional examination notes…" /></label>
           </section>
           {error && <p className="pos-return-error" role="alert">{error}</p>}
           <div className="pos-modal-actions">
-            <button type="button" className="pos-button secondary" onClick={onClose} disabled={saving}>Cancel</button>
-            <button type="submit" className="pos-button primary" disabled={saving}><Save size={16}/>{saving ? "Saving…" : editing ? "Save examination" : type === "WALK_IN" ? "Save walk-in eye test" : "Book appointment"}</button>
+            <button type="button" className="pos-button secondary" onClick={onClose} disabled={saving}>Close</button>
+            {editing && !canEdit
+              ? <button type="button" className="pos-button primary" onClick={() => setEditMode(true)}><Save size={16}/>Edit details</button>
+              : <button type="submit" className="pos-button primary" disabled={saving}><Save size={16}/>{saving ? "Saving…" : editing ? "Save examination" : type === "WALK_IN" ? "Save walk-in eye test" : "Book appointment"}</button>}
           </div>
         </form>
       </section>
