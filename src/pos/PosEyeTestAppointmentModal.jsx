@@ -76,6 +76,10 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     const reading = current[section];
     const next = { ...reading, [field]: value };
     if (field === "sameForBothEyes" && value) next.left = { ...next.right };
+    if (field === "hasCylinder" && !value) {
+      next.right = { ...next.right, cyl: "", axis: "" };
+      next.left = { ...next.left, cyl: "", axis: "" };
+    }
     return { ...current, [section]: next };
   });
 
