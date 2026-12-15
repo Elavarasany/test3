@@ -48,9 +48,10 @@ export async function apiRequest(path, options = {}) {
     throw error;
   }
   if (!response.ok) {
-    const error = new Error(response.status >= 500
+    const serverMessage = data?.message || data?.error;
+    const error = new Error(serverMessage || (response.status >= 500
       ? "The server could not complete this request. Refresh the affected data and retry only after checking whether the operation already succeeded."
-      : (data?.message || data?.error || `Request failed (${response.status})`));
+      : `Request failed (${response.status})`));
     error.status = response.status;
     error.requestId = response.headers.get("X-Request-Id") || data?.requestId || null;
     throw error;
