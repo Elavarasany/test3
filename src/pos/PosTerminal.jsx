@@ -198,7 +198,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
      saved=parseSavedPowerReadings(latestWithFinalPower.powerReadings)?.finalPower;
      powerSource="latest eye-test appointment";
     }
-   }catch{ /* Keep the saved customer profile as a fallback when appointment history is unavailable. */ }
+   }catch{ /* Keep the saved customer profile as a fallback when eye-test history is unavailable. */ }
    const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
    const hasValues=hasReadingValues(saved);
    if(!saved||!hasValues)throw new Error("No saved Final Power found in this customer's record or eye-test history.");
@@ -285,7 +285,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
      <div className="pos-power-mode"><button type="button" className={mode==="manual"?"active":""} onClick={()=>setMode("manual")}>Enter manually</button><button type="button" className={mode==="image"?"active":""} onClick={()=>setMode("image")}>Upload prescription</button></div>
      {mode==="manual"?<>
       <div className="pos-power-options"><label><input type="checkbox" checked={same} onChange={e=>{setSame(e.target.checked);if(e.target.checked)setManual(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label><label><input type="checkbox" checked={cylinder} onChange={e=>setCylinder(e.target.checked)}/> Include CYL and Axis</label></div>
-      <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching Final Power…</>:<><RefreshCw size={15}/> Fetch Final Power</>}</button><span>Copies the latest saved Final Power from the customer record or appointment history.</span></div>
+      <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching Final Power…</>:<><RefreshCw size={15}/> Fetch Final Power</>}</button><span>Copies the latest saved Final Power from the customer record or eye-test history.</span></div>
       {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
       <div className="pos-power-eye-grid">{["right","left"].map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
        <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -326,9 +326,9 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
    </div>
    {loading?<div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading purchases and prescriptions…</span></div>:<>
     {error&&<div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span></div>}
-    <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) · {appointments.length} eye-test visit(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online · {appointments.length} appointments</span></div>
-    {!records.length && !appointments.length?<div className="pos-empty-state"><History/><strong>No purchase or appointment history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:<>
-     {appointments.length>0&&<section className="pos-customer-history-list"><h3>Eye-test appointment history</h3>{appointments.map(visit=>{const rx=visit.powerReadings?.finalPower||{};return <article className="pos-customer-history-record" key={"appointment-"+visit.id}>
+    <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) · {appointments.length} eye-test visit(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online · {appointments.length} eye-test visits</span></div>
+    {!records.length && !appointments.length?<div className="pos-empty-state"><History/><strong>No purchase or eye-test history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:<>
+     {appointments.length>0&&<section className="pos-customer-history-list"><h3>Eye-test eye-test history</h3>{appointments.map(visit=>{const rx=visit.powerReadings?.finalPower||{};return <article className="pos-customer-history-record" key={"appointment-"+visit.id}>
       <div className="pos-customer-history-record-head"><div><span className="pos-history-source">EYE TEST</span><strong>{visit.customer_name||visit.customerName||visit.name||"Visitor"}</strong><small>{visit.appointment_date||visit.appointmentDate||"—"} {visit.appointment_time||visit.appointmentTime||""} · {visit.status||visit.appointment_type||"—"}</small></div><strong>Final Power</strong></div>
       <div className="pos-customer-history-power">{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}{!eyeText(rx,"right")&&!eyeText(rx,"left")&&<span>No Final Power recorded</span>}</div>
      </article>;})}</section>}
@@ -441,7 +441,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
         totalElements: Number(data?.totalElements || rows.length),
       });
     } catch (requestError) {
-      setAppointmentsError(requestError.message || "Unable to load eye-test appointment history.");
+      setAppointmentsError(requestError.message || "Unable to load eye-test eye-test history.");
     } finally {
       setAppointmentsLoading(false);
     }
@@ -704,8 +704,8 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           onClick={() => setActiveSection("purchases")}><Receipt size={16}/> Purchases <span>{pageInfo.totalElements}</span></button>
         <button type="button" role="tab" aria-selected={activeSection === "customers"} className={activeSection === "customers" ? "active" : ""}
           onClick={() => setActiveSection("customers")}><UserRound size={16}/> Customers <span>{registeredPage.totalElements}</span></button>
-        <button type="button" role="tab" aria-selected={activeSection === "appointments"} className={activeSection === "appointments" ? "active" : ""}
-          onClick={() => { setActiveSection("appointments"); loadAppointments(0, false); }}><ClipboardCheck size={16}/> Appointments History <span>{appointmentsPage.totalElements}</span></button>
+        <button type="button" role="tab" aria-selected={activeSection === "eye-test visits"} className={activeSection === "eye-test visits" ? "active" : ""}
+          onClick={() => { setActiveSection("eye-test visits"); loadAppointments(0, false); }}><ClipboardCheck size={16}/> Eye Test History <span>{appointmentsPage.totalElements}</span></button>
       </div>
 
       {activeSection === "purchases" && <div className="pos-customer-directory">
@@ -753,7 +753,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
         </div>
         {registeredLoading && registeredCustomers.length===0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading customer records…</span></div>
           : registeredError ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{registeredError}</span><button type="button" className="pos-button secondary compact" onClick={()=>loadRegisteredCustomers(0,false)}>Retry</button></div>
-          : visibleRegisteredCustomers.length===0 ? <div className="pos-empty-state"><UserRound/><strong>No registered customers found</strong><span>Customer profiles with a saved name and primary mobile number appear here. Eye-test-only visitors are listed separately under Appointments History.</span></div>
+          : visibleRegisteredCustomers.length===0 ? <div className="pos-empty-state"><UserRound/><strong>No registered customers found</strong><span>Customer profiles with a saved name and primary mobile number appear here. Eye-test-only visitors are listed separately under Eye Test History.</span></div>
           : <div className="pos-registered-customer-list">{visibleRegisteredCustomers.map(customer=><article className="pos-registered-customer-row" key={customer.id}>
             <div className="pos-registered-customer-avatar"><UserRound size={18}/></div>
             <div className="pos-registered-customer-identity"><strong>{customer.name||"Unnamed customer"}</strong><span>{customer.phone||"No primary mobile number"}</span></div>
@@ -764,15 +764,15 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           <button type="button" className="pos-button secondary compact" onClick={()=>loadRegisteredCustomers(registeredPage.number+1,true)} disabled={registeredLoading}>{registeredLoading?"Loading…":"Load more customers"}</button></div>}
       </div>}
 
-      {activeSection === "appointments" && <div className="pos-customer-directory pos-eye-test-directory">
+      {activeSection === "eye-test visits" && <div className="pos-customer-directory pos-eye-test-directory">
         <div className="pos-panel-heading">
-          <div><h3>Eye Test Appointments History</h3><p>{appointments.length} loaded of {appointmentsPage.totalElements} visits · Includes visitors with no customer ID and no purchases</p></div>
+          <div><h3>Eye Test Eye Test History</h3><p>{appointments.length} loaded of {appointmentsPage.totalElements} visits · Includes visitors with no customer ID and no purchases</p></div>
           <input aria-label="Search eye-test visitors" type="search" placeholder="Search visitor name, mobile or examiner"
             value={directorySearch} onChange={event=>setDirectorySearch(event.target.value)} />
         </div>
-        {appointmentsLoading && appointments.length===0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading appointment history…</span></div>
+        {appointmentsLoading && appointments.length===0 ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading eye-test history…</span></div>
           : appointmentsError ? <div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{appointmentsError}</span><button type="button" className="pos-button secondary compact" onClick={()=>loadAppointments(0,false)}>Retry</button></div>
-          : visibleAppointments.length===0 ? <div className="pos-empty-state"><ClipboardCheck/><strong>No eye-test appointments found</strong><span>Walk-in examinations and scheduled appointments will appear here independently of purchases.</span></div>
+          : visibleAppointments.length===0 ? <div className="pos-empty-state"><ClipboardCheck/><strong>No eye-test records found</strong><span>Eye-test visits appear here independently of purchases.</span></div>
           : <div className="pos-eye-test-directory-list">{visibleAppointments.map(record=>{
             let savedReadings=record.powerReadings;
             if(typeof savedReadings==="string"){try{savedReadings=JSON.parse(savedReadings);}catch{savedReadings=null;}}
@@ -783,12 +783,12 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
             return <article className="pos-eye-test-directory-row" key={record.id}>
               <div className="pos-eye-test-directory-main"><div className="pos-eye-test-directory-avatar"><ClipboardCheck size={18}/></div>
                 <div><strong>{record.customer_name||record.customerName||"Visitor"}</strong><span>{record.phone||"No mobile number"} · {date}{record.appointment_time?" · "+String(record.appointment_time).slice(0,5):""}</span>
-                  <small>{record.appointment_type==="WALK_IN"?"Walk-in eye test":"Scheduled appointment"} · {record.examiner?"Examiner: "+record.examiner:"Examiner not recorded"}{power?" · Final power: "+power:""}</small></div></div>
+                  <small>{record.appointment_type==="WALK_IN"?"Eye test":"Eye test"} · {record.examiner?"Examiner: "+record.examiner:"Examiner not recorded"}{power?" · Final power: "+power:""}</small></div></div>
               <div className="pos-eye-test-directory-actions">
                 <button type="button" className="pos-button secondary compact" onClick={()=>setSelectedAppointment(record)}>View Details</button></div>
             </article>;
           })}</div>}
-        {!appointmentsPage.last && <div className="pos-pagination"><span>{appointments.length} of {appointmentsPage.totalElements} appointments</span>
+        {!appointmentsPage.last && <div className="pos-pagination"><span>{appointments.length} of {appointmentsPage.totalElements} eye-test visits</span>
           <button type="button" className="pos-button secondary compact" onClick={()=>loadAppointments(appointmentsPage.number+1,true)} disabled={appointmentsLoading}>{appointmentsLoading?"Loading…":"Load more appointments"}</button></div>}
       </div>}
 
@@ -5567,7 +5567,7 @@ export default function PosTerminal() {
     const errors = [];
     if (posResult.status === "rejected") errors.push("POS history could not be loaded: " + (posResult.reason?.message || "request failed"));
     if (onlineResult.status === "rejected") errors.push("Online order history could not be loaded: " + (onlineResult.reason?.message || "request failed"));
-    if (appointmentResult.status === "rejected") errors.push("Eye-test appointment history could not be loaded: " + (appointmentResult.reason?.message || "request failed"));
+    if (appointmentResult.status === "rejected") errors.push("Eye-test eye-test history could not be loaded: " + (appointmentResult.reason?.message || "request failed"));
     setCustomerHistoryError(errors.join(" · "));
     const latestName = [...(posSales.content || []), ...(onlineOrders.content || []), ...appointments].find((r) => r.customerName || r.customer_name || r.name)?.customerName || appointments.find((r) => r.customer_name || r.name)?.customer_name;
     if (latestName && !customerName.trim()) setCustomerName(latestName);
@@ -6172,7 +6172,7 @@ export default function PosTerminal() {
               <div className="pos-panel-heading">
                 <div><h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2></div>
                 <div className="pos-bill-heading-actions">
-                  <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test / Appointment</button>
+                  <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test</button>
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
                   </button>
@@ -6840,7 +6840,7 @@ export default function PosTerminal() {
       }} />}
       {customerDetailsOpen && <PosCustomerDetailsModal phone={customerPhone} locationId={locationId} onClose={() => setCustomerDetailsOpen(false)} onSaved={() => { setCustomerDetailsOpen(false); setNotice("Customer details saved against this mobile number."); }} />}
       {eyeTestAppointmentOpen && <PosEyeTestAppointmentModal phone={customerPhone} customerName={customerName} locationId={locationId}
-        onClose={() => setEyeTestAppointmentOpen(false)} onSaved={() => { setEyeTestAppointmentOpen(false); setNotice("Eye-test appointment saved. No sale or customer ID was created."); }} />}
+        onClose={() => setEyeTestAppointmentOpen(false)} onSaved={() => { setEyeTestAppointmentOpen(false); setNotice("Eye test saved. No sale or customer ID was created."); }} />}
       {customerHistoryOpen && <PosCustomerHistoryModal phone={customerHistoryPhone} data={customerHistoryData}
         loading={customerHistoryLoading} error={customerHistoryError} onClose={() => setCustomerHistoryOpen(false)}
         onUseCustomer={(name) => { setCustomerName(name); setCustomerPhone(customerHistoryPhone); setActiveTab("checkout"); setCustomerHistoryOpen(false); }} />}
