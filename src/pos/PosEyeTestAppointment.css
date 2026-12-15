@@ -111,6 +111,9 @@
   font-weight: 750;
   line-height: 1.35;
 }
+.pos-eye-test-visitor-address {
+  grid-column: 1 / -1;
+}
 .pos-eye-test-modal .pos-inventory-fields input,
 .pos-eye-test-modal .pos-inventory-fields select,
 .pos-eye-test-modal .pos-inventory-fields textarea,
