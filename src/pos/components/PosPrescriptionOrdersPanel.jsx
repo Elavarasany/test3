@@ -49,7 +49,7 @@ export default function PosPrescriptionOrdersPanel({
     if (!payload) {
       if (!cart?.length) return onError("Add the eyeglasses or optical lens items to the New Sale cart first.");
       if (Number(walletRedeemAmount) > 0) return onError("Remove wallet redemption before creating a pending order. Wallet redemption is applied when the final sale is completed at collection.");
-      if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\\D/g, "")))
+      if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\D/g, "")))
         return onError("Enter the customer's name and valid 10-digit mobile number in the New Sale customer details.");
       if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before creating a prescription order.");
       const advance = Number(advanceAmount || 0);
@@ -69,7 +69,7 @@ export default function PosPrescriptionOrdersPanel({
         })) },
         checkout: {
           locationId: Number(locationId), shiftId: Number(shift.id),
-          customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\\D/g, ""),
+          customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\D/g, ""),
           discountAmount: Number(discountAmount || 0).toFixed(2), idempotencyKey: key(),
           items: cart.map(item => ({
             productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
