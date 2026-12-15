@@ -1176,11 +1176,11 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
                   const quantity = Number(item.quantity || 0);
                   return <Fragment key={item.id || `${item.variantId}-${index}`}>
                     <tr>
-                      <td><div className="pos-invoice-item-name"><strong>{item.productName}</strong><span>{item.sku || "—"}</span></div></td>
+                      <td className="pos-receipt-item-description"><div className="pos-invoice-item-name"><strong>{item.productName}</strong><span>{item.sku || "—"}</span></div></td>
                       <td>{item.category || "—"}</td><td>{quantity}</td><td>{money(frameUnitPrice)}</td><td>{money(frameUnitPrice * quantity)}</td>
                     </tr>
                     {coatings.map((coating, coatingIndex) => <tr className="pos-receipt-coating-row" key={`coating-${coatingIndex}`}>
-                      <td><div className="pos-invoice-item-name"><strong>{coating.type || "Coating"}</strong><span>{[coating.brand && `Lens brand: ${coating.brand}`, coating.material && `Material: ${coating.material}`, coating.index && `Index: ${coating.index}`].filter(Boolean).join(" · ")}</span></div></td>
+                      <td className="pos-receipt-item-description"><div className="pos-invoice-item-name"><strong>{coating.type || "Coating"}</strong><span>{[coating.brand && `Lens brand: ${coating.brand}`, coating.material && `Material: ${coating.material}`, coating.index && `Index: ${coating.index}`].filter(Boolean).join(" · ")}</span></div></td>
                       <td>Coating</td><td>{quantity}</td><td>{money(coating.price)}</td><td>{money(Number(coating.price || 0) * quantity)}</td>
                     </tr>)}
                   </Fragment>;
