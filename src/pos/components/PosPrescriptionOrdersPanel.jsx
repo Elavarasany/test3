@@ -54,6 +54,7 @@ export default function PosPrescriptionOrdersPanel({
       }] : [];
       const payload = {
         expectedDeliveryDate: expectedDate || null,
+        displayItems: cart.map(item => ({ productName: item.productName, variantName: item.variantName, sku: item.sku, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, saleType: item.saleType, lensDetails: item.lensDetails, coatings: item.coatings })),
         advancePayments,
         prescription: { items: cart.filter(item => item.prescription).map(item => ({
           productId: item.productId, variantId: item.variantId, prescription: item.prescription,
@@ -121,7 +122,7 @@ export default function PosPrescriptionOrdersPanel({
     action("/deliver", { shiftId: Number(shift.id), payments }, "Delivered");
   };
 
-  const items = selected?.items?.checkout?.items || [];
+  const items = selected?.items?.displayItems?.length ? selected.items.displayItems : (selected?.items?.checkout?.items || []);
   const payments = selected?.payments || [];
 
   return <section className="pos-history-panel pos-prescription-orders">
@@ -159,10 +160,11 @@ export default function PosPrescriptionOrdersPanel({
     </> : <div className="pos-prescription-detail">
       <button type="button" className="pos-button secondary compact" onClick={()=>setSelected(null)}>← Back to orders</button>
       <div className="pos-panel-heading"><div><h3>{selected.order_number}</h3><p>{selected.customer_name} · {selected.customer_phone}</p></div><span className="pos-stock-status low">{selected.status?.replaceAll("_"," ")}</span></div>
-      <div className="pos-report-summary"><article><span>Order total</span><strong>{money(selected.grand_total)}</strong></article><article><span>Advance paid</span><strong>{money(selected.advance_total)}</strong></article><article><span>Balance due</span><strong>{money(selected.balance_due)}</strong></article></div>
-      <h4>Ordered items</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product ID</th><th>Variant ID</th><th>Quantity</th><th>Prescription type</th></tr></thead><tbody>
-        {items.map((item,i)=><tr key={i}><td>{item.productId}</td><td>{item.variantId}</td><td>{item.quantity}</td><td>{item.prescriptionType || "—"}</td></tr>)}
+      <div className="pos-report-summary"><article><span>Order total</span><strong>{money(selected.grand_total)}</strong></article><article><span>{selected.status === "DELIVERED" ? "Paid total" : "Advance paid"}</span><strong>{money(selected.advance_total)}</strong></article><article><span>Balance due</span><strong>{money(selected.balance_due)}</strong></article></div>
+      <h4>Ordered items</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product</th><th>Variant / SKU</th><th>Quantity</th><th>Type</th></tr></thead><tbody>
+        {items.map((item,i)=><tr key={i}><td><strong>{item.productName || item.productId}</strong><small>{item.category || ""}</small></td><td>{item.variantName || item.variantId}<small>{item.sku || ""}</small></td><td>{item.quantity}</td><td>{item.saleType || item.prescriptionType || "—"}</td></tr>)}
       </tbody></table></div>
+      {selected.prescription && <section className="pos-prescription-snapshot"><h4>Prescription snapshot</h4><pre>{JSON.stringify(selected.prescription, null, 2)}</pre></section>}
       <h4>Payment history</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Type</th><th>Method</th><th>Amount</th><th>Reference</th><th>Date</th></tr></thead><tbody>
         {payments.map(p=><tr key={p.id}><td>{p.paymentType}</td><td>{p.paymentMethod}</td><td>{money(p.amount)}</td><td>{p.transactionReference || "—"}</td><td>{p.createdAt ? new Date(p.createdAt).toLocaleString("en-IN") : "—"}</td></tr>)}
       </tbody></table></div>
@@ -181,7 +183,7 @@ export default function PosPrescriptionOrdersPanel({
           <button type="button" className="pos-button primary" disabled={saving} onClick={deliver}><CheckCircle2 size={15}/> Complete sale and mark delivered</button>
         </div>}
         <div className="pos-prescription-payment"><h4>Cancel order</h4><label>Reason<input value={cancelReason} onChange={e=>setCancelReason(e.target.value)} placeholder="Required cancellation reason"/></label>
-          <button type="button" className="pos-button danger" disabled={saving || !cancelReason.trim()} onClick={()=>action("/cancel",{reason:cancelReason,shiftId:shift?.id || null},"Order cancelled and refund records created.")}>Cancel order</button></div>
+          <button type="button" className="pos-button danger" disabled={saving || !cancelReason.trim()} onClick={()=>action("/cancel",{reason:cancelReason,shiftId:shift?.id || null},"Order cancelled. Cash refunds are posted to the drawer; non-cash refunds require separate processor handling.")}>Cancel order</button></div>
       </>}
       {selected.status==="DELIVERED" && selected.sale_id && <p className="pos-retry-note">Final POS sale ID: {selected.sale_id}. The final invoice is available in Sales History.</p>}
       {saving && <p className="pos-retry-note">Saving order update…</p>}
