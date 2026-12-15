@@ -300,7 +300,6 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
  const posSales=data?.posSales?.content||[],onlineOrders=data?.onlineOrders?.content||[],appointments=data?.appointments||[];
  const records=[...posSales.map(s=>({source:"POS",id:s.id,title:s.invoiceNumber||"POS sale #"+s.id,date:s.createdAt,amount:s.grandTotal,status:s.status,customerName:s.customerName,items:s.items||[]})),
   ...onlineOrders.map(o=>({source:"Online",id:o.id,title:"Online order #"+o.id,date:o.orderDate,amount:o.totalAmount,status:o.orderStatus,customerName:o.customerName,items:o.items||[]}))].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
- const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=["SPH "+(row.sph||"—")];if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);return (eye==="right"?"Right: ":"Left: ")+values.join(" · ");};
  const customerName=records.find(r=>r.customerName)?.customerName||"";
  const openFile=async(record,item)=>{const key=record.source+"-"+record.id+"-"+item.id;if(links[key])return;setFileLoading(key);setFileError("");
   try{const path=record.source==="POS"?"/admin/pos/sales/"+record.id+"/items/"+item.id+"/prescription":"/admin/orders/"+record.id+"/items/"+item.id+"/prescription";
@@ -317,7 +316,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
     <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) · {appointments.length} eye-test visit(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online · {appointments.length} appointments</span></div>
     {!records.length && !appointments.length?<div className="pos-empty-state"><History/><strong>No purchase or appointment history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:<>
      {appointments.length>0&&<section className="pos-customer-history-list"><h3>Eye-test appointment history</h3>{appointments.map(visit=>{const rx=visit.powerReadings?.finalPower||{};return <article className="pos-customer-history-record" key={"appointment-"+visit.id}>
-      <div className="pos-customer-history-record-head"><div><span className="pos-history-source">EYE TEST</span><strong>{visit.name||visit.customerName||"Visitor"}</strong><small>{visit.appointment_date||visit.appointmentDate||"—"} {visit.appointment_time||visit.appointmentTime||""} · {visit.status||visit.appointment_type||"—"}</small></div><strong>Final Power</strong></div>
+      <div className="pos-customer-history-record-head"><div><span className="pos-history-source">EYE TEST</span><strong>{visit.customer_name||visit.customerName||visit.name||"Visitor"}</strong><small>{visit.appointment_date||visit.appointmentDate||"—"} {visit.appointment_time||visit.appointmentTime||""} · {visit.status||visit.appointment_type||"—"}</small></div><strong>Final Power</strong></div>
       <div className="pos-customer-history-power">{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}{!eyeText(rx,"right")&&!eyeText(rx,"left")&&<span>No Final Power recorded</span>}</div>
      </article>;})}</section>}
      {records.length>0&&<div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
@@ -5518,8 +5517,9 @@ export default function PosTerminal() {
           ...results.slice(0, 2).filter((result) => result.status === "fulfilled")
             .flatMap((result) => result.value?.content || []),
           ...appointmentRows,
-        ].find((record) => String(record.customerName || record.name || "").trim())?.customerName
-          || appointmentRows.find((record) => String(record.name || "").trim())?.name;
+        ].find((record) => String(record.customerName || record.customer_name || record.name || "").trim())?.customerName
+          || appointmentRows.find((record) => String(record.customer_name || record.customerName || record.name || "").trim())?.customer_name
+          || appointmentRows.find((record) => String(record.customerName || record.name || "").trim())?.customerName;
         if (latestName && !customerName.trim()) setCustomerName(latestName.trim());
         setCustomerHistoryAvailable(true);
         setCustomerHistoryLookupStatus("found");
@@ -5554,7 +5554,7 @@ export default function PosTerminal() {
     if (onlineResult.status === "rejected") errors.push("Online order history could not be loaded: " + (onlineResult.reason?.message || "request failed"));
     if (appointmentResult.status === "rejected") errors.push("Eye-test appointment history could not be loaded: " + (appointmentResult.reason?.message || "request failed"));
     setCustomerHistoryError(errors.join(" · "));
-    const latestName = [...(posSales.content || []), ...(onlineOrders.content || [])].find((r) => r.customerName)?.customerName;
+    const latestName = [...(posSales.content || []), ...(onlineOrders.content || []), ...appointments].find((r) => r.customerName || r.customer_name || r.name)?.customerName || appointments.find((r) => r.customer_name || r.name)?.customer_name;
     if (latestName && !customerName.trim()) setCustomerName(latestName);
     setCustomerHistoryLoading(false);
   };
