@@ -3223,3 +3223,126 @@
   .pos-eye-test-heading-action { min-height:32px; padding:0 8px !important; font-size:10px !important; }
   .pos-panel-heading { gap:7px; }
 }
+
+
+/* Reference-matched compact NMK Opticals invoice masthead. */
+.pos-receipt-document .pos-invoice-masthead {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.pos-receipt-document .pos-invoice-title {
+  margin: 0 0 13px;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1.5px;
+  text-align: center;
+}
+.pos-receipt-document .pos-invoice-header-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.pos-receipt-document .pos-invoice-masthead > .pos-invoice-header-row > .pos-receipt-logo-image {
+  display: block;
+  width: 64px;
+  height: 64px;
+  max-width: 64px;
+  object-fit: contain;
+  justify-self: start;
+  align-self: center;
+}
+.pos-receipt-document .pos-invoice-store {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+.pos-receipt-document .pos-invoice-store h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.2px;
+}
+.pos-receipt-document .pos-invoice-store p {
+  margin: 0;
+  color: #334155;
+  font-size: 10px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pos-receipt-document .pos-invoice-store .pos-invoice-store-name {
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 650;
+}
+.pos-receipt-document .pos-invoice-reference {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 145px;
+  text-align: right;
+}
+.pos-receipt-document .pos-invoice-reference > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.pos-receipt-document .pos-invoice-reference span {
+  color: #475569;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: .7px;
+}
+.pos-receipt-document .pos-invoice-reference strong {
+  color: #0f172a;
+  font-family: "Red Hat Mono", monospace;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pos-receipt-document .pos-invoice-reference > div:last-child strong {
+  color: #334155;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+}
+@media (max-width: 620px) {
+  .pos-receipt-document .pos-invoice-header-row {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pos-receipt-document .pos-invoice-masthead > .pos-invoice-header-row > .pos-receipt-logo-image {
+    width: 52px;
+    height: 58px;
+    max-width: 52px;
+  }
+  .pos-receipt-document .pos-invoice-reference {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    min-width: 0;
+    padding-top: 8px;
+    border-top: 1px solid #eef2f6;
+    text-align: left;
+  }
+  .pos-receipt-document .pos-invoice-reference > div {
+    align-items: flex-start;
+  }
+}
