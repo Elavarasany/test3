@@ -2900,19 +2900,19 @@
 }
 .pos-invoice-masthead {
   display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
-  align-items:start;
-  gap:24px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px;
+  align-items:center;
+  gap:20px;
   padding-bottom:24px;
   border-bottom:1px solid #dfe3e9;
 }
 .pos-invoice-masthead > .pos-receipt-logo-image {
   display:block;
-  width:auto;
-  height:96px;
-  max-width:150px;
+  width:100%;
+  height:140px;
+  max-width:220px;
   object-fit:contain;
-  flex-shrink:0;
+  justify-self:center;
   align-self:center;
   background:transparent;
 }
@@ -3141,7 +3141,7 @@
   .pos-receipt-document { width:100%; min-height:0; padding:18px 14px; gap:22px; }
   .pos-invoice-main,.pos-invoice-lower { gap:22px; }
   .pos-invoice-masthead { grid-template-columns:1fr; gap:12px; }
-  .pos-invoice-masthead > .pos-receipt-logo-image { height:96px; max-width:100%; justify-self:start; align-self:center; }
+  .pos-invoice-masthead > .pos-receipt-logo-image { width:100%; height:120px; max-width:220px; justify-self:start; align-self:center; }
   .pos-invoice-store h1 { font-size:26px; }
   .pos-invoice-store p { font-size:12px; }
   .pos-invoice-reference { display:grid; grid-template-columns:1fr 1fr; text-align:left; }
