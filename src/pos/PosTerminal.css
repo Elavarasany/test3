@@ -3247,7 +3247,8 @@
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  column-gap: 24px;
+  row-gap: 12px;
   width: 100%;
 }
 .pos-receipt-document .pos-invoice-masthead > .pos-invoice-header-row > .pos-receipt-logo-image {
