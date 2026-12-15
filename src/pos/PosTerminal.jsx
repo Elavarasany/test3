@@ -1133,7 +1133,7 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
         <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">SALE COMPLETED</span><h2 id="pos-receipt-title">Invoice preview</h2></div><button className="pos-icon-button" type="button" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)} aria-label="Close receipt"><X /></button></div>
         <div className="pos-receipt-print pos-receipt-document" ref={receiptElementRef}>
           <div className="pos-invoice-main">
-            <header className="pos-invoice-masthead">
+            <header className="pos-invoice-masthead" aria-label="Invoice header">
               <p className="pos-invoice-title">SALES INVOICE</p>
               <div className="pos-invoice-header-row">
                 <div className="pos-invoice-brand">
