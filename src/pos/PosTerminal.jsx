@@ -297,9 +297,10 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
 
 function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer}) {
  const [links,setLinks]=useState({}),[fileLoading,setFileLoading]=useState(""),[fileError,setFileError]=useState("");
- const posSales=data?.posSales?.content||[],onlineOrders=data?.onlineOrders?.content||[];
+ const posSales=data?.posSales?.content||[],onlineOrders=data?.onlineOrders?.content||[],appointments=data?.appointments||[];
  const records=[...posSales.map(s=>({source:"POS",id:s.id,title:s.invoiceNumber||"POS sale #"+s.id,date:s.createdAt,amount:s.grandTotal,status:s.status,customerName:s.customerName,items:s.items||[]})),
   ...onlineOrders.map(o=>({source:"Online",id:o.id,title:"Online order #"+o.id,date:o.orderDate,amount:o.totalAmount,status:o.orderStatus,customerName:o.customerName,items:o.items||[]}))].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+ const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=["SPH "+(row.sph||"—")];if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);return (eye==="right"?"Right: ":"Left: ")+values.join(" · ");};
  const customerName=records.find(r=>r.customerName)?.customerName||"";
  const openFile=async(record,item)=>{const key=record.source+"-"+record.id+"-"+item.id;if(links[key])return;setFileLoading(key);setFileError("");
   try{const path=record.source==="POS"?"/admin/pos/sales/"+record.id+"/items/"+item.id+"/prescription":"/admin/orders/"+record.id+"/items/"+item.id+"/prescription";
@@ -313,9 +314,13 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
    </div>
    {loading?<div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading purchases and prescriptions…</span></div>:<>
     {error&&<div className="pos-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span></div>}
-    <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online</span></div>
-    {!records.length?<div className="pos-empty-state"><History/><strong>No purchase history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:
-     <div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
+    <div className="pos-customer-history-summary"><strong>{records.length} purchase(s) · {appointments.length} eye-test visit(s) found</strong><span>{posSales.length} POS · {onlineOrders.length} online · {appointments.length} appointments</span></div>
+    {!records.length && !appointments.length?<div className="pos-empty-state"><History/><strong>No purchase or appointment history found</strong><span>Check the mobile number or continue as a new customer.</span></div>:<>
+     {appointments.length>0&&<section className="pos-customer-history-list"><h3>Eye-test appointment history</h3>{appointments.map(visit=>{const rx=visit.powerReadings?.finalPower||{};return <article className="pos-customer-history-record" key={"appointment-"+visit.id}>
+      <div className="pos-customer-history-record-head"><div><span className="pos-history-source">EYE TEST</span><strong>{visit.name||visit.customerName||"Visitor"}</strong><small>{visit.appointment_date||visit.appointmentDate||"—"} {visit.appointment_time||visit.appointmentTime||""} · {visit.status||visit.appointment_type||"—"}</small></div><strong>Final Power</strong></div>
+      <div className="pos-customer-history-power">{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}{!eyeText(rx,"right")&&!eyeText(rx,"left")&&<span>No Final Power recorded</span>}</div>
+     </article>;})}</section>}
+     {records.length>0&&<div className="pos-customer-history-list">{records.map(record=><article className="pos-customer-history-record" key={record.source+"-"+record.id}>
       <div className="pos-customer-history-record-head"><div><span className="pos-history-source">{record.source}</span><strong>{record.title}</strong><small>{record.date?new Date(record.date).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—"} · {record.status||"—"}</small></div><strong>{money(record.amount)}</strong></div>
       {record.items.map(item=>{const rx=item.prescription,key=record.source+"-"+record.id+"-"+item.id;return <div className="pos-customer-history-item" key={item.id}>
        <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.saleType==="STANDARD"?"Standard item":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
@@ -324,6 +329,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
        </>:rx?<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
       </div>;})}
      </article>)}</div>}
+    </>}
     {fileError&&<p className="pos-return-error" role="alert">{fileError}</p>}
    </>}
   </section>
@@ -5497,16 +5503,23 @@ export default function PosTerminal() {
       const results = await Promise.allSettled([
         apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=1"),
         apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=1"),
+        apiRequest("/admin/pos/eye-test-appointments?phone=" + query),
       ]);
       if (requestId !== customerHistoryLookupRef.current) return;
-      const hasHistory = results.some((result) => result.status === "fulfilled" &&
+      const appointmentRows = results[2].status === "fulfilled" && Array.isArray(results[2].value)
+        ? results[2].value : [];
+      const hasPurchaseHistory = results.slice(0, 2).some((result) => result.status === "fulfilled" &&
         (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
-      const hasLookupFailure = results.some((result) => result.status === "rejected");
+      const hasAppointmentHistory = appointmentRows.length > 0;
+      const hasHistory = hasPurchaseHistory || hasAppointmentHistory;
+      const hasLookupFailure = results.every((result) => result.status === "rejected");
       if (hasHistory) {
-        const latestName = results
-          .filter((result) => result.status === "fulfilled")
-          .flatMap((result) => result.value?.content || [])
-          .find((record) => String(record.customerName || "").trim())?.customerName;
+        const latestName = [
+          ...results.slice(0, 2).filter((result) => result.status === "fulfilled")
+            .flatMap((result) => result.value?.content || []),
+          ...appointmentRows,
+        ].find((record) => String(record.customerName || record.name || "").trim())?.customerName
+          || appointmentRows.find((record) => String(record.name || "").trim())?.name;
         if (latestName && !customerName.trim()) setCustomerName(latestName.trim());
         setCustomerHistoryAvailable(true);
         setCustomerHistoryLookupStatus("found");
@@ -5527,16 +5540,19 @@ export default function PosTerminal() {
     setCustomerHistoryPhone(phoneValue.trim());
     setCustomerHistoryOpen(true); setCustomerHistoryLoading(true); setCustomerHistoryError(""); setCustomerHistoryData(null);
     const query = encodeURIComponent(phoneValue.trim());
-    const [posResult, onlineResult] = await Promise.allSettled([
+    const [posResult, onlineResult, appointmentResult] = await Promise.allSettled([
       apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=50"),
       apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=50"),
+      apiRequest("/admin/pos/eye-test-appointments?phone=" + query),
     ]);
     const posSales = posResult.status === "fulfilled" ? posResult.value : { content: [] };
     const onlineOrders = onlineResult.status === "fulfilled" ? onlineResult.value : { content: [] };
-    setCustomerHistoryData({ posSales, onlineOrders });
+    const appointments = appointmentResult.status === "fulfilled" && Array.isArray(appointmentResult.value) ? appointmentResult.value : [];
+    setCustomerHistoryData({ posSales, onlineOrders, appointments });
     const errors = [];
     if (posResult.status === "rejected") errors.push("POS history could not be loaded: " + (posResult.reason?.message || "request failed"));
     if (onlineResult.status === "rejected") errors.push("Online order history could not be loaded: " + (onlineResult.reason?.message || "request failed"));
+    if (appointmentResult.status === "rejected") errors.push("Eye-test appointment history could not be loaded: " + (appointmentResult.reason?.message || "request failed"));
     setCustomerHistoryError(errors.join(" · "));
     const latestName = [...(posSales.content || []), ...(onlineOrders.content || [])].find((r) => r.customerName)?.customerName;
     if (latestName && !customerName.trim()) setCustomerName(latestName);
