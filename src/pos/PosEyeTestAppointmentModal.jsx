@@ -52,6 +52,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
   const [error, setError] = useState("");
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [selectedHistoryAppointment, setSelectedHistoryAppointment] = useState(null);
 
   useEffect(() => {
     if (editing || !/^([6-9][0-9]{9})$/.test(mobile)) { setHistory([]); return; }
@@ -129,8 +130,24 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" /></label>
               {editing && <label>Appointment status<select value={status} onChange={e => setStatus(e.target.value)}><option value="BOOKED">Booked</option><option value="CHECKED_IN">Checked in</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="NO_SHOW">No show</option></select></label>}
             </div>
-            {!editing && history.length > 0 && <p className="pos-eye-test-history-hint">Previous eye-test records found for this mobile number: {history.length}. This visit will be saved as a separate record.</p>}
+            {!editing && history.length > 0 && <>
+              <p className="pos-eye-test-history-hint">Previous eye-test records found for this mobile number: {history.length}. Each visit remains a separate record. Open a booked visit when the customer arrives to enter or update the examination.</p>
+              <div className="pos-eye-test-history-list">{history.map(row => <article className="pos-eye-test-history-card" key={row.id}>
+                <div><strong>{row.appointment_type === "WALK_IN" ? "Walk-in eye test" : "Scheduled appointment"}</strong><span>{String(row.appointment_date || "").slice(0,10)} {row.appointment_time ? "· " + String(row.appointment_time).slice(0,5) : ""}</span></div>
+                <span className="pos-eye-test-status">{String(row.status || "").replaceAll("_", " ")}</span>
+                <button type="button" className="pos-button secondary compact" onClick={() => setSelectedHistoryAppointment(row)}>Open / update this visit</button>
+              </article>)}</div>
+            </>}
             {!editing && historyLoading && <p className="pos-eye-test-history-hint">Checking previous eye-test records…</p>}
+            {selectedHistoryAppointment && <PosEyeTestAppointmentModal phone={mobile} customerName={name} locationId={locationId}
+              appointment={selectedHistoryAppointment} onClose={() => setSelectedHistoryAppointment(null)}
+              onSaved={async () => {
+                setSelectedHistoryAppointment(null);
+                try {
+                  const rows = await apiRequest("/admin/pos/eye-test-appointments?phone=" + encodeURIComponent(mobile));
+                  setHistory(Array.isArray(rows) ? rows : []);
+                } catch { /* The existing appointment remains saved; the list can be refreshed next time. */ }
+              }} />}
           </section>
 
           <section className="pos-eye-test-section">
