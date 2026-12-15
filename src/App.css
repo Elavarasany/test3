@@ -4662,3 +4662,21 @@ body {
   color: var(--muted);
   font-size: 12px;
 }
+
+
+/* Keep the customer-site header logo slot intentionally blank. */
+.website .header .header-logo-placeholder {
+  display: block;
+  flex: 0 0 125px;
+  width: 125px;
+  height: 65px;
+  min-width: 125px;
+  min-height: 65px;
+  background: transparent;
+}
+.website .header .header-logo-placeholder img,
+.website .header .header-logo-placeholder::before,
+.website .header .header-logo-placeholder::after {
+  display: none !important;
+  content: none !important;
+}
