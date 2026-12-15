@@ -49,9 +49,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
   const [gender, setGender] = useState(appointment?.gender || "");
   const [profession, setProfession] = useState(appointment?.profession || "");
   const [address, setAddress] = useState(appointment?.address || "");
-  const [type, setType] = useState(appointment?.appointment_type || appointment?.appointmentType || "WALK_IN");
   const [date] = useState(String(appointment?.appointment_date || appointment?.appointmentDate || businessDate()).slice(0, 10));
-  const [time, setTime] = useState(String(appointment?.appointment_time || appointment?.appointmentTime || "").slice(0, 5));
   const [examiner, setExaminer] = useState(appointment?.examiner || "");
   const [remarks, setRemarks] = useState(appointment?.remarks || "");
   const [powers, setPowers] = useState(() => {
@@ -91,13 +89,11 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
         setGender(saved?.gender || "");
         setProfession(saved?.profession || "");
         setAddress(saved?.address || "");
-        setType(saved?.appointment_type || saved?.appointmentType || "WALK_IN");
-        setTime(String(saved?.appointment_time || saved?.appointmentTime || "").slice(0, 5));
         setExaminer(saved?.examiner || "");
         setRemarks(saved?.remarks || "");
         setPowers(normalizeProfile(parseProfile(saved?.powerReadings)));
       })
-      .catch(error => { if (active) setError(error.message || "Unable to load the saved appointment details."); })
+      .catch(error => { if (active) setError(error.message || "Unable to load the saved eye-test details."); })
       .finally(() => { if (active) setRecordLoading(false); });
     return () => { active = false; };
   }, [appointment?.id, viewing]);
@@ -132,12 +128,11 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     if (!/^[6-9][0-9]{9}$/.test(cleanPhone)) { setError("Enter a valid 10-digit Indian mobile number."); return; }
     if (age && (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120)) { setError("Age must be between 1 and 120."); return; }
     if (!locationId || Number(locationId) <= 0) { setError("Select an active POS location first."); return; }
-    if (type === "SCHEDULED" && !time) { setError("Choose a future appointment time."); return; }
-    if (type === "WALK_IN" && !hasFinalPower) { setError("Enter at least the Final Power before saving a walk-in eye test."); return; }
+    if (!hasFinalPower) { setError("Enter at least the Final Power before saving this eye test."); return; }
     const payload = {
       customerName: name.trim(), phone: cleanPhone, age: age || null,
       gender: gender || null, profession: profession.trim() || null, address: address.trim() || null,
-      appointmentType: type, appointmentDate: date, appointmentTime: time || null,
+      appointmentType: "WALK_IN", appointmentDate: date, appointmentTime: null,
       locationId: Number(locationId), examiner: examiner.trim(), remarks: remarks.trim(),
       powerReadings: powers,
     };
@@ -145,7 +140,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     try {
       const created = await apiRequest("/admin/pos/eye-test-appointments", { method: "POST", body: JSON.stringify(payload) });
       if (!created?.id) {
-        setError("The appointment was created, but the server did not return its record ID. Do not submit again; close and refresh Appointment History to check the saved visit.");
+        setError("The eye test was saved, but the server did not return its record ID. Do not submit again; refresh Eye Test History to check the saved visit.");
         return;
       }
       // The create endpoint performs a transactional database read-back check
@@ -160,13 +155,13 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
     <div className="pos-modal-backdrop pos-eye-test-backdrop" role="presentation" onMouseDown={e => { e.stopPropagation(); if (e.target === e.currentTarget && !saving) onClose(); }} onClick={e => e.stopPropagation()}>
       <section className="pos-procurement-modal pos-eye-test-modal" role="dialog" aria-modal="true" aria-labelledby="pos-eye-test-title">
         <div className="pos-modal-toolbar">
-          <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{viewing ? "Appointment details" : "New eye-test appointment"}</h2>
-            <p>{viewing ? "Read-only record of the visitor details and power readings saved for this visit." : "Walk-in examinations and future appointments are stored without creating a sale or customer ID."}</p>
+          <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{viewing ? "Eye-test details" : "New eye test"}</h2>
+            <p>{viewing ? "Read-only record of the visitor details and power readings saved for this visit." : "Record an eye examination and its power readings. This does not create a sale or customer ID."}</p>
           </div>
           <button type="button" className="pos-icon-button" onClick={onClose} disabled={saving} aria-label="Close"><X /></button>
         </div>
         <form onSubmit={save} className="pos-eye-test-form">
-          {recordLoading && <p className="pos-eye-test-history-hint">Loading saved appointment details…</p>}
+          {recordLoading && <p className="pos-eye-test-history-hint">Loading saved eye-test details…</p>}
           <section className="pos-eye-test-section">
             <h3>Visitor details</h3>
             <div className="pos-inventory-fields">
@@ -175,15 +170,13 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
               <label>Age (optional)<input value={age} onChange={e => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" maxLength={3} disabled={viewing} /></label>
               <label>Gender<select value={gender} onChange={e => setGender(e.target.value)} disabled={viewing}><option value="">Not specified</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
               <label>Profession / field<input list="pos-appointment-professions" value={profession} onChange={e => setProfession(e.target.value)} maxLength={100} placeholder="Enter profession" disabled={viewing} /><datalist id="pos-appointment-professions"><option value="Medical" /><option value="IT" /><option value="Education" /><option value="Business" /><option value="Government" /><option value="Student" /><option value="Other" /></datalist></label>
-              <label>Visit type<select value={type} onChange={e => { setType(e.target.value); if (e.target.value === "WALK_IN") setTime(""); }} disabled={viewing}><option value="WALK_IN">Walk-in eye test</option><option value="SCHEDULED">Future appointment</option></select></label>
-              {type === "SCHEDULED" && <label>Appointment time<input type="time" value={time} onChange={e => setTime(e.target.value)} required disabled={viewing} /></label>}
               <label>Optometrist / Examiner<input value={examiner} onChange={e => setExaminer(e.target.value)} maxLength={150} placeholder="Examiner name (optional)" disabled={viewing} /></label>
               <label className="pos-eye-test-visitor-address">Address<textarea value={address} onChange={e => setAddress(e.target.value)} rows={2} maxLength={1000} placeholder="Customer address (optional)" disabled={viewing} /></label>
             </div>
             {!viewing && history.length > 0 && <>
-              <p className="pos-eye-test-history-hint">Previous eye-test records found for this mobile number: {history.length}. Each visit remains a separate record. Open a previous visit to review its saved details and power readings.</p>
+              <p className="pos-eye-test-history-hint">Previous eye-test visits found for this mobile number: {history.length}. Each visit remains a separate record. Open a previous visit to review its saved details and power readings.</p>
               <div className="pos-eye-test-history-list">{history.map(row => <article className="pos-eye-test-history-card" key={row.id}>
-                <div><strong>{row.appointment_type === "WALK_IN" ? "Walk-in eye test" : "Scheduled appointment"}</strong><span>{String(row.appointment_date || "").slice(0,10)} {row.appointment_time ? "· " + String(row.appointment_time).slice(0,5) : ""}</span></div>
+                <div><strong>Eye test</strong><span>{String(row.appointment_date || "").slice(0,10)}</span></div>
                 <button type="button" className="pos-button secondary compact" onClick={() => setSelectedHistoryAppointment(row)}>View details</button>
               </article>)}</div>
             </>}
@@ -229,7 +222,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
           <div className="pos-modal-actions">
             <button type="button" className="pos-button secondary" onClick={onClose} disabled={saving}>Close</button>
             {!viewing && <button type="submit" className="pos-button primary" disabled={saving}>
-              <Save size={16}/>{saving ? "Saving…" : type === "WALK_IN" ? "Save walk-in eye test" : "Book appointment"}
+              <Save size={16}/>{saving ? "Saving…" : "Save eye test"}
             </button>}
           </div>
         </form>
