@@ -170,15 +170,24 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
   setFetchingFinalPower(true);
   try{
    const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
-   let saved=null;
+   let saved=null, powerSource="customer record";
    if(data?.eyePowerProfile){
     try{const parsed=typeof data.eyePowerProfile==="string"?JSON.parse(data.eyePowerProfile):data.eyePowerProfile;
      if(parsed?.finalPower)saved=parsed.finalPower;
     }catch{ /* Invalid saved profile is handled as unavailable below. */ }
    }
+   const hasReadingValues=reading=>{
+    const right={...POS_EMPTY_EYE,...(reading?.right||{})},left={...POS_EMPTY_EYE,...(reading?.left||{})};
+    return [right,left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
+   };
+   try{
+    const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
+    const latestWithFinalPower=(Array.isArray(appointments)?appointments:[]).find(record=>hasReadingValues(record?.powerReadings?.finalPower));
+    if(latestWithFinalPower){saved=latestWithFinalPower.powerReadings.finalPower;powerSource="latest eye-test appointment";}
+   }catch{ /* Keep the saved customer profile as a fallback when appointment history is unavailable. */ }
    const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
-   const hasValues=[right,left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
-   if(!saved||!hasValues)throw new Error("No saved Final Power found for this customer. Add Final Power in Customer Record first.");
+   const hasValues=hasReadingValues(saved);
+   if(!saved||!hasValues)throw new Error("No saved Final Power found in this customer's record or eye-test history.");
    const hasCurrentValues=[manual.right,manual.left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
    if(hasCurrentValues&&!window.confirm("Replace the power details currently entered for this sale with the customer's saved Final Power?"))return;
    const samePower=Boolean(saved.sameForBothEyes);
@@ -189,9 +198,9 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    setCylinder(saved.hasCylinder!==false);
    setMode("manual");
    const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
-   setFetchMessage(hasAdd&&!addition
-    ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription."
-    :"Final Power fetched into the checkout prescription. Review the values before confirming.");
+   setFetchMessage((hasAdd&&!addition
+    ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription. "
+    :"Final Power fetched into the checkout prescription. ")+"Source: "+powerSource+". Review the values before confirming.");
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
  };
