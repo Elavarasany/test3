@@ -6336,6 +6336,7 @@ export default function PosTerminal() {
             customerPhone={customerPhone}
             discountAmount={discountValue}
             walletRedeemAmount={walletRedeemAmount}
+            walletCreditPercent={walletCreditPercent}
             onOrderCreated={() => { setCart([]); setDiscountPercent(0); setWalletCreditPercent(0); setUseWalletBalance(false); }}
             onNotice={setNotice}
             onError={setError}
