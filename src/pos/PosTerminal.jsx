@@ -170,13 +170,15 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
   if(!/^[6-9]\d{9}$/.test(phone)){setError("Enter or select a valid customer mobile number before fetching Final Power.");return;}
   setFetchingFinalPower(true);
   try{
-   const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
    let saved=null, powerSource="customer record";
-   if(data?.eyePowerProfile){
-    try{const parsed=typeof data.eyePowerProfile==="string"?JSON.parse(data.eyePowerProfile):data.eyePowerProfile;
-     if(parsed?.finalPower)saved=parsed.finalPower;
-    }catch{ /* Invalid saved profile is handled as unavailable below. */ }
-   }
+   try{
+    const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
+    if(data?.eyePowerProfile){
+     try{const parsed=typeof data.eyePowerProfile==="string"?JSON.parse(data.eyePowerProfile):data.eyePowerProfile;
+      if(parsed?.finalPower)saved=parsed.finalPower;
+     }catch{ /* Invalid saved profile is handled as unavailable below. */ }
+    }
+   }catch{ /* Appointment-only visitors may not have a customer profile. */ }
    const hasReadingValues=reading=>{
     const right={...POS_EMPTY_EYE,...(reading?.right||{})},left={...POS_EMPTY_EYE,...(reading?.left||{})};
     return [right,left].some(row=>String(row.sph??"").trim()!=="");
@@ -5511,7 +5513,7 @@ export default function PosTerminal() {
         (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
       const hasAppointmentHistory = appointmentRows.length > 0;
       const hasHistory = hasPurchaseHistory || hasAppointmentHistory;
-      const hasLookupFailure = results.every((result) => result.status === "rejected");
+      const hasLookupFailure = results.some((result) => result.status === "rejected");
       if (hasHistory) {
         const latestName = [
           ...results.slice(0, 2).filter((result) => result.status === "fulfilled")
