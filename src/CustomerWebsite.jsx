@@ -3643,16 +3643,16 @@ const cartTotal = cart.reduce(
           </div>
 
           <div className="hero-image">
-            {websiteImages.HERO && (
-              <img
-                src={websiteImages.HERO}
-                alt="Premium eyewear collection"
-                decoding="async"
-                onError={(event) => {
-                  event.currentTarget.style.visibility = "hidden";
-                }}
-              />
-            )}
+            <img
+              src="https://ruggine.co/cdn/shop/files/three-luxury-sunglasses-elegantly-arranged-on-warm-beige-cream-surface-beautiful-natural-shadows-pebbles-scattered-around-no-text-minimal-sophisticated-product-photography-timeless-ae.png?v=1771060870&width=2400"
+              alt="Premium eyewear collection arranged in a warm neutral studio"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              onError={(event) => {
+                event.currentTarget.style.visibility = "hidden";
+              }}
+            />
           </div>
 
           <MarketingBanners banners={marketingBanners} placement="HOME_HERO" />
