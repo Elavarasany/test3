@@ -704,7 +704,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           onClick={() => setActiveSection("purchases")}><Receipt size={16}/> Purchases <span>{pageInfo.totalElements}</span></button>
         <button type="button" role="tab" aria-selected={activeSection === "customers"} className={activeSection === "customers" ? "active" : ""}
           onClick={() => setActiveSection("customers")}><UserRound size={16}/> Customers <span>{registeredPage.totalElements}</span></button>
-        <button type="button" role="tab" aria-selected={activeSection === "eye-test visits"} className={activeSection === "eye-test visits" ? "active" : ""}
+        <button type="button" role="tab" aria-selected={activeSection === "appointments"} className={activeSection === "appointments" ? "active" : ""}
           onClick={() => { setActiveSection("appointments"); loadAppointments(0, false); }}><ClipboardCheck size={16}/> Eye Test History <span>{appointmentsPage.totalElements}</span></button>
       </div>
 
@@ -764,7 +764,7 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
           <button type="button" className="pos-button secondary compact" onClick={()=>loadRegisteredCustomers(registeredPage.number+1,true)} disabled={registeredLoading}>{registeredLoading?"Loading…":"Load more customers"}</button></div>}
       </div>}
 
-      {activeSection === "eye-test visits" && <div className="pos-customer-directory pos-eye-test-directory">
+      {activeSection === "appointments" && <div className="pos-customer-directory pos-eye-test-directory">
         <div className="pos-panel-heading">
           <div><h3>Eye Test History</h3><p>{appointments.length} loaded of {appointmentsPage.totalElements} visits · Includes visitors with no customer ID and no purchases</p></div>
           <input aria-label="Search eye-test visitors" type="search" placeholder="Search visitor name, mobile or examiner"
