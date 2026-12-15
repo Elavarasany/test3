@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, Clock3, PackageCheck, RefreshCw, Search } from "lucide-react";
+import { apiRequest } from "../api";
+
+const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
+const key = () => globalThis.crypto?.randomUUID?.() || `po-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+export default function PosPrescriptionOrdersPanel({
+  locationId, shift, cart, customerName, customerPhone, onOrderCreated, onNotice, onError
+}) {
+  const [rows, setRows] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [status, setStatus] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [expectedDate, setExpectedDate] = useState("");
+  const [advanceAmount, setAdvanceAmount] = useState("");
+  const [advanceMethod, setAdvanceMethod] = useState("CASH");
+  const [advanceReference, setAdvanceReference] = useState("");
+  const [deliveryMethod, setDeliveryMethod] = useState("CASH");
+  const [cancelReason, setCancelReason] = useState("");
+
+  const load = useCallback(async () => {
+    if (!locationId) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ locationId: String(locationId), status, search });
+      setRows(await apiRequest("/admin/pos/prescription-orders?" + params.toString()));
+    } catch (error) { onError(error.message); }
+    finally { setLoading(false); }
+  }, [locationId, status, search, onError]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const open = async (id) => {
+    try { setSelected(await apiRequest("/admin/pos/prescription-orders/" + id)); }
+    catch (error) { onError(error.message); }
+  };
+
+  const create = async () => {
+    if (!cart?.length) return onError("Add the eyeglasses or optical lens items to the New Sale cart first.");
+    if (!customerName?.trim() || !/^[6-9][0-9]{9}$/.test(String(customerPhone || "").replace(/\D/g, "")))
+      return onError("Enter the customer's name and valid 10-digit mobile number in the New Sale customer details.");
+    if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before creating a prescription order.");
+    const advance = Number(advanceAmount || 0);
+    if (!Number.isFinite(advance) || advance < 0) return onError("Enter a valid advance amount.");
+    setSaving(true);
+    try {
+      const advancePayments = advance > 0 ? [{
+        paymentMethod: advanceMethod, amount: advance.toFixed(2),
+        tenderedAmount: advance.toFixed(2), transactionReference: advanceReference || null,
+        idempotencyKey: key(),
+      }] : [];
+      const payload = {
+        expectedDeliveryDate: expectedDate || null,
+        advancePayments,
+        prescription: { items: cart.filter(item => item.prescription).map(item => ({
+          productId: item.productId, variantId: item.variantId, prescription: item.prescription,
+          prescriptionType: item.prescriptionType || null,
+        })) },
+        checkout: {
+          locationId: Number(locationId), shiftId: Number(shift.id),
+          customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\D/g, ""),
+          discountAmount: "0.00", idempotencyKey: key(),
+          items: cart.map(item => ({
+            productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
+            saleType: item.saleType || "STANDARD", prescriptionType: item.prescriptionType || null,
+            lensType: item.lensType || null, photochromic: item.photochromic ?? null,
+            lensKind: item.lensKind || null, prescriptionFileName: item.prescriptionFileName || null,
+            prescription: item.prescription || null, lensDetails: item.lensDetails || null,
+            coatings: item.coatings || [],
+          })),
+          payments: [],
+        },
+      };
+      const created = await apiRequest("/admin/pos/prescription-orders", { method: "POST", body: JSON.stringify(payload) });
+      setAdvanceAmount(""); setAdvanceReference(""); setExpectedDate("");
+      onOrderCreated?.();
+      onNotice("Prescription order " + created.order_number + " saved. No sale or stock deduction has been recorded yet.");
+      await load(); setSelected(created);
+    } catch (error) { onError(error.message); }
+    finally { setSaving(false); }
+  };
+
+  const action = async (path, body, success) => {
+    if (!selected?.id) return;
+    setSaving(true);
+    try {
+      const result = await apiRequest("/admin/pos/prescription-orders/" + selected.id + path, {
+        method: "POST", body: JSON.stringify(body),
+      });
+      if (path === "/deliver") {
+        onNotice("Final POS invoice " + result.sale.invoiceNumber + " created. Order delivered.");
+        setSelected(null);
+      } else {
+        setSelected(result);
+        onNotice(success);
+      }
+      await load();
+    } catch (error) { onError(error.message); }
+    finally { setSaving(false); }
+  };
+
+  const addAdvance = () => {
+    const amount = Number(advanceAmount);
+    if (!Number.isFinite(amount) || amount <= 0) return onError("Enter an advance amount greater than zero.");
+    if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before collecting an advance.");
+    action("/payments", {
+      shiftId: Number(shift.id), paymentMethod: advanceMethod, amount: amount.toFixed(2),
+      tenderedAmount: amount.toFixed(2), transactionReference: advanceReference || null, idempotencyKey: key(),
+    }, "Advance payment recorded.");
+    setAdvanceAmount(""); setAdvanceReference("");
+  };
+
+  const deliver = () => {
+    if (!shift?.id || shift.status !== "OPEN") return onError("Open your cashier shift before completing delivery.");
+    const due = Number(selected.balance_due || 0);
+    const payments = due > 0 ? [{ paymentMethod: deliveryMethod, amount: due.toFixed(2),
+      tenderedAmount: due.toFixed(2), idempotencyKey: key(), transactionReference: null }] : [];
+    action("/deliver", { shiftId: Number(shift.id), payments }, "Delivered");
+  };
+
+  const items = selected?.items?.checkout?.items || [];
+  const payments = selected?.payments || [];
+
+  return <section className="pos-history-panel pos-prescription-orders">
+    <div className="pos-panel-heading">
+      <div><h2>Prescription orders</h2><p>Track made-to-order eyeglasses and optical lenses. Advance payments are not completed sales.</p></div>
+      <button type="button" className="pos-button secondary compact" onClick={load} disabled={loading}><RefreshCw size={15} className={loading ? "pos-spin" : ""}/> Refresh</button>
+    </div>
+    {!selected ? <>
+      <div className="pos-prescription-create">
+        <div><h3>Create from current New Sale cart</h3><p>{cart?.length || 0} item line(s) · Customer: {customerName || "Not selected"} · {customerPhone || "No mobile"}</p></div>
+        <div className="pos-prescription-create-fields">
+          <label>Expected delivery<input type="date" min={new Date().toISOString().slice(0,10)} value={expectedDate} onChange={e=>setExpectedDate(e.target.value)}/></label>
+          <label>Advance amount (₹)<input type="number" min="0" step="0.01" value={advanceAmount} onChange={e=>setAdvanceAmount(e.target.value)} placeholder="0.00"/></label>
+          <label>Advance method<select value={advanceMethod} onChange={e=>setAdvanceMethod(e.target.value)}><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
+          <label>Transaction reference<input value={advanceReference} onChange={e=>setAdvanceReference(e.target.value)} placeholder="Optional"/></label>
+          <button type="button" className="pos-button primary" onClick={create} disabled={saving || !cart?.length}>{saving ? "Saving…" : "Create pending order"}</button>
+        </div>
+        <small>Creating an order does not complete a sale or deduct inventory. The current cart is retained for review.</small>
+      </div>
+      <div className="pos-prescription-filters">
+        <label><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search order, customer or mobile"/></label>
+        <select value={status} onChange={e=>setStatus(e.target.value)}>
+          <option value="ALL">All statuses</option><option value="PENDING">Pending</option>
+          <option value="READY_FOR_DELIVERY">Ready for delivery</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option>
+        </select>
+      </div>
+      {loading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading prescription orders…</div>
+        : !rows.length ? <div className="pos-empty-state"><Clock3/><strong>No prescription orders</strong><span>Create an order from a New Sale cart when a customer pays an advance.</span></div>
+        : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Order / Customer</th><th>Expected</th><th>Total</th><th>Advance</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody>
+          {rows.map(row=><tr key={row.id}><td><strong>{row.orderNumber}</strong><small>{row.customerName} · {row.customerPhone}</small></td>
+            <td>{row.expectedDeliveryDate || "—"}</td><td>{money(row.grandTotal)}</td><td>{money(row.advanceTotal)}</td><td><strong>{money(row.balanceDue)}</strong></td>
+            <td><span className={"pos-stock-status " + (row.status==="DELIVERED"?"healthy":row.status==="CANCELLED"?"":"low")}>{row.status.replaceAll("_"," ")}</span></td>
+            <td><button className="pos-button secondary compact" type="button" onClick={()=>open(row.id)}>View details</button></td></tr>)}
+        </tbody></table></div>}
+    </> : <div className="pos-prescription-detail">
+      <button type="button" className="pos-button secondary compact" onClick={()=>setSelected(null)}>← Back to orders</button>
+      <div className="pos-panel-heading"><div><h3>{selected.order_number}</h3><p>{selected.customer_name} · {selected.customer_phone}</p></div><span className="pos-stock-status low">{selected.status?.replaceAll("_"," ")}</span></div>
+      <div className="pos-report-summary"><article><span>Order total</span><strong>{money(selected.grand_total)}</strong></article><article><span>Advance paid</span><strong>{money(selected.advance_total)}</strong></article><article><span>Balance due</span><strong>{money(selected.balance_due)}</strong></article></div>
+      <h4>Ordered items</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Product ID</th><th>Variant ID</th><th>Quantity</th><th>Prescription type</th></tr></thead><tbody>
+        {items.map((item,i)=><tr key={i}><td>{item.productId}</td><td>{item.variantId}</td><td>{item.quantity}</td><td>{item.prescriptionType || "—"}</td></tr>)}
+      </tbody></table></div>
+      <h4>Payment history</h4><div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr><th>Type</th><th>Method</th><th>Amount</th><th>Reference</th><th>Date</th></tr></thead><tbody>
+        {payments.map(p=><tr key={p.id}><td>{p.paymentType}</td><td>{p.paymentMethod}</td><td>{money(p.amount)}</td><td>{p.transactionReference || "—"}</td><td>{p.createdAt ? new Date(p.createdAt).toLocaleString("en-IN") : "—"}</td></tr>)}
+      </tbody></table></div>
+      {["PENDING","READY_FOR_DELIVERY"].includes(selected.status) && <>
+        {selected.status==="PENDING" && <button className="pos-button primary" type="button" disabled={saving} onClick={()=>action("/ready",{},"Order marked ready for delivery.")}><PackageCheck size={15}/> Mark ready for delivery</button>}
+        <div className="pos-prescription-payment">
+          <h4>Collect another advance</h4><div className="pos-prescription-create-fields">
+            <label>Amount<input type="number" min="0.01" step="0.01" value={advanceAmount} onChange={e=>setAdvanceAmount(e.target.value)}/></label>
+            <label>Method<select value={advanceMethod} onChange={e=>setAdvanceMethod(e.target.value)}><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
+            <label>Reference<input value={advanceReference} onChange={e=>setAdvanceReference(e.target.value)}/></label>
+            <button type="button" className="pos-button secondary" disabled={saving} onClick={addAdvance}>Record advance</button>
+          </div>
+        </div>
+        {selected.status==="READY_FOR_DELIVERY" && <div className="pos-prescription-payment"><h4>Complete delivery</h4><p>Collect remaining {money(selected.balance_due)}. The final POS sale and stock deduction happen now.</p>
+          <label>Payment method<select value={deliveryMethod} onChange={e=>setDeliveryMethod(e.target.value)}><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
+          <button type="button" className="pos-button primary" disabled={saving} onClick={deliver}><CheckCircle2 size={15}/> Complete sale and mark delivered</button>
+        </div>}
+        <div className="pos-prescription-payment"><h4>Cancel order</h4><label>Reason<input value={cancelReason} onChange={e=>setCancelReason(e.target.value)} placeholder="Required cancellation reason"/></label>
+          <button type="button" className="pos-button danger" disabled={saving || !cancelReason.trim()} onClick={()=>action("/cancel",{reason:cancelReason,shiftId:shift?.id || null},"Order cancelled and refund records created.")}>Cancel order</button></div>
+      </>}
+      {selected.status==="DELIVERED" && selected.sale_id && <p className="pos-retry-note">Final POS sale ID: {selected.sale_id}. The final invoice is available in Sales History.</p>}
+      {saving && <p className="pos-retry-note">Saving order update…</p>}
+    </div>}
+  </section>;
+}
