@@ -122,7 +122,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
   };
 
   return createPortal(
-    <div className="pos-modal-backdrop pos-eye-test-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(); }}>
+    <div className="pos-modal-backdrop pos-eye-test-backdrop" role="presentation" onMouseDown={e => { e.stopPropagation(); if (e.target === e.currentTarget && !saving) onClose(); }} onClick={e => e.stopPropagation()}>
       <section className="pos-procurement-modal pos-eye-test-modal" role="dialog" aria-modal="true" aria-labelledby="pos-eye-test-title">
         <div className="pos-modal-toolbar">
           <div><span className="pos-eyebrow">OFFLINE POS · EYE TEST</span><h2 id="pos-eye-test-title">{editing ? (canEdit ? "Edit examination" : "Appointment details") : "New eye-test appointment"}</h2>
