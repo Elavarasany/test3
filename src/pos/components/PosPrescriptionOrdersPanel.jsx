@@ -6,7 +6,7 @@ const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "cu
 const key = () => globalThis.crypto?.randomUUID?.() || `po-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function PosPrescriptionOrdersPanel({
-  locationId, shift, cart, customerName, customerPhone, discountAmount = 0, walletRedeemAmount = 0, onOrderCreated, onNotice, onError
+  locationId, shift, cart, customerName, customerPhone, discountAmount = 0, walletRedeemAmount = 0, walletCreditPercent = 0, onOrderCreated, onNotice, onError
 }) {
   const [rows, setRows] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -76,7 +76,7 @@ export default function PosPrescriptionOrdersPanel({
         checkout: {
           locationId: Number(locationId), shiftId: Number(shift.id),
           customerName: customerName.trim(), customerPhone: String(customerPhone).replace(/\D/g, ""),
-          discountAmount: Number(discountAmount || 0).toFixed(2), idempotencyKey: key(),
+          discountAmount: Number(discountAmount || 0).toFixed(2), walletCreditPercent: Number(walletCreditPercent || 0).toFixed(2), idempotencyKey: key(),
           items: cart.map(item => ({
             productId: Number(item.productId), variantId: Number(item.variantId), quantity: Number(item.quantity),
             saleType: item.saleType || "STANDARD", prescriptionType: item.prescriptionType || null,
