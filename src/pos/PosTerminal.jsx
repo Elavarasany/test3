@@ -136,7 +136,7 @@ const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
 const isPosPowerCategory=(value)=>{const c=String(value||"").trim().toLowerCase();return c==="eyeglasses"||c==="computer glasses"||c==="power sunglasses"||c==="optical lenses"||c==="optical lens"||c==="contact lenses"||c==="contact lens";};
 const isPosPowerProduct=(item)=>isPosPowerCategory(item?.category);
 
-function PosPowerDetailsModal({item,onClose,onSave}) {
+function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const category=String(item.category||"").toLowerCase(),contact=category.includes("contact lens"),lensOnlyProduct=category.includes("lens")&&!contact,powerSunglasses=category.includes("power sunglasses"),old=item.prescription||{};
  const [powerType,setPowerType]=useState(item.prescriptionType||(contact?"Contact Lens":"Single Vision"));
  const [step,setStep]=useState(1);
@@ -157,10 +157,43 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
  const [contactRx,setContactRx]=useState({right:{...POS_EMPTY_CONTACT,...(old.right||{}),boxes:String(old.right?.boxes||1)},left:{...POS_EMPTY_CONTACT,...(old.left||{}),boxes:String(old.left?.boxes||1)}});
  const [asset,setAsset]=useState(old.mode==="image"?old:null),[fileName,setFileName]=useState(old.imageName||"");
  const [consent,setConsent]=useState(Boolean(item.prescription)),[uploading,setUploading]=useState(false),[error,setError]=useState("");
+ const [fetchingFinalPower,setFetchingFinalPower]=useState(false),[fetchMessage,setFetchMessage]=useState("");
  const addition=powerType==="Progressive"||powerType==="Bifocal";
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
  const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right"&&field!=="boxes")next.left={...next.left,[field]:value};return next;});
+ const fetchFinalPower=async()=>{
+  setError("");setFetchMessage("");
+  const phone=String(customerPhone||"").replace(/\\D/g,"");
+  if(!/^[6-9]\\d{9}$/.test(phone)){setError("Enter or select a valid customer mobile number before fetching Final Power.");return;}
+  setFetchingFinalPower(true);
+  try{
+   const data=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
+   let saved=null;
+   if(data?.eyePowerProfile){
+    try{const parsed=typeof data.eyePowerProfile==="string"?JSON.parse(data.eyePowerProfile):data.eyePowerProfile;
+     if(parsed?.finalPower)saved=parsed.finalPower;
+    }catch{ /* Invalid saved profile is handled as unavailable below. */ }
+   }
+   const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
+   const hasValues=[right,left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
+   if(!saved||!hasValues)throw new Error("No saved Final Power found for this customer. Add Final Power in Customer Record first.");
+   const hasCurrentValues=[manual.right,manual.left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
+   if(hasCurrentValues&&!window.confirm("Replace the power details currently entered for this sale with the customer's saved Final Power?"))return;
+   const samePower=Boolean(saved.sameForBothEyes);
+   const mappedRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),add:String(right.add||"")};
+   const mappedLeft=samePower?{...mappedRight}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),add:String(left.add||"")};
+   setManual({right:mappedRight,left:mappedLeft});
+   setSame(samePower);
+   setCylinder(saved.hasCylinder!==false);
+   setMode("manual");
+   const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
+   setFetchMessage(hasAdd&&!addition
+    ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription."
+    :"Final Power fetched into the checkout prescription. Review the values before confirming.");
+  }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
+  finally{setFetchingFinalPower(false);}
+ };
  const upload=async(event)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;
   if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Only JPG, PNG, WEBP or PDF files are allowed.");return;}
   if(file.size>5*1024*1024){setError("The prescription file must be smaller than 5 MB.");return;}
@@ -228,6 +261,8 @@ function PosPowerDetailsModal({item,onClose,onSave}) {
      <div className="pos-power-mode"><button type="button" className={mode==="manual"?"active":""} onClick={()=>setMode("manual")}>Enter manually</button><button type="button" className={mode==="image"?"active":""} onClick={()=>setMode("image")}>Upload prescription</button></div>
      {mode==="manual"?<>
       <div className="pos-power-options"><label><input type="checkbox" checked={same} onChange={e=>{setSame(e.target.checked);if(e.target.checked)setManual(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label><label><input type="checkbox" checked={cylinder} onChange={e=>setCylinder(e.target.checked)}/> Include CYL and Axis</label></div>
+      <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching Final Power…</>:<><RefreshCw size={15}/> Fetch Final Power</>}</button><span>Copies the saved Final Power from this customer record.</span></div>
+      {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
       <div className="pos-power-eye-grid">{["right","left"].map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
        <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        {cylinder&&<><label>CYL<select value={manual[e].cyl} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"cyl",ev.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -6650,7 +6685,7 @@ export default function PosTerminal() {
         </section>
       </div>}
 
-      {powerItem && <PosPowerDetailsModal item={powerItem} onClose={() => setPowerItem(null)} onSave={(details) => {
+      {powerItem && <PosPowerDetailsModal item={powerItem} customerPhone={customerPhone} onClose={() => setPowerItem(null)} onSave={(details) => {
         setCart((current) => current.map((line) => line.variantId === powerItem.variantId ? { ...line, ...details } : line));
         setPowerItem(null); setError(""); setNotice("Power details saved to this sale item.");
       }} />}
