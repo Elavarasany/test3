@@ -188,17 +188,19 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     const right={...POS_EMPTY_EYE,...(reading?.right||{})},left={...POS_EMPTY_EYE,...(reading?.left||{})};
     return [right,left].some(row=>String(row.sph??"").trim()!=="");
    };
-   try{
-    const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
-    const latestWithFinalPower=(Array.isArray(appointments)?appointments:[]).find(record=>{
-     const readings=parseSavedPowerReadings(record?.powerReadings);
-     return hasReadingValues(readings?.finalPower);
-    });
-    if(latestWithFinalPower){
-     saved=parseSavedPowerReadings(latestWithFinalPower.powerReadings)?.finalPower;
-     powerSource="latest eye-test appointment";
-    }
-   }catch{ /* Keep the saved customer profile as a fallback when eye-test history is unavailable. */ }
+   if(!saved||!hasReadingValues(saved)){
+    try{
+     const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
+     const latestWithFinalPower=(Array.isArray(appointments)?appointments:[]).find(record=>{
+      const readings=parseSavedPowerReadings(record?.powerReadings);
+      return hasReadingValues(readings?.finalPower);
+     });
+     if(latestWithFinalPower){
+      saved=parseSavedPowerReadings(latestWithFinalPower.powerReadings)?.finalPower;
+      powerSource="latest eye-test history";
+     }
+    }catch{ /* No usable customer profile or eye-test history was available. */ }
+   }
    const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
    const hasValues=hasReadingValues(saved);
    if(!saved||!hasValues)throw new Error("No saved Final Power found in this customer's record or eye-test history.");
