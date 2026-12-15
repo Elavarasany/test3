@@ -26,6 +26,12 @@ export default function PosPrescriptionOrdersPanel({
       return saved?.username === (sessionStorage.getItem("adminUsername") || "") ? saved.payload || null : null;
     } catch { return null; }
   });
+  const [pendingAction, setPendingAction] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("nmk.pos.pending-prescription-action.v1") || "null");
+      return saved?.username === (sessionStorage.getItem("adminUsername") || "") ? saved : null;
+    } catch { return null; }
+  });
 
   const load = useCallback(async () => {
     if (!locationId) return;
@@ -102,11 +108,23 @@ export default function PosPrescriptionOrdersPanel({
 
   const action = async (path, body, success) => {
     if (!selected?.id) return;
+    let operation = pendingAction;
+    if (operation && (operation.orderId !== selected.id || operation.path !== path)) {
+      return onError("A previous order action has an uncertain result. Retry that same action or refresh the order before starting another.");
+    }
+    if (!operation) operation = {
+      username: sessionStorage.getItem("adminUsername") || "",
+      orderId: selected.id, path, body,
+    };
+    setPendingAction(operation);
+    sessionStorage.setItem("nmk.pos.pending-prescription-action.v1", JSON.stringify(operation));
     setSaving(true);
     try {
       const result = await apiRequest("/admin/pos/prescription-orders/" + selected.id + path, {
-        method: "POST", body: JSON.stringify(body),
+        method: "POST", body: JSON.stringify(operation.body),
       });
+      setPendingAction(null);
+      sessionStorage.removeItem("nmk.pos.pending-prescription-action.v1");
       if (path === "/deliver") {
         onNotice("Final POS invoice " + result.sale.invoiceNumber + " created. Order delivered.");
         setSelected(null);
@@ -115,7 +133,13 @@ export default function PosPrescriptionOrdersPanel({
         onNotice(success);
       }
       await load();
-    } catch (error) { onError(error.message); }
+    } catch (error) {
+      if (error.status && error.status < 500 && error.status !== 409) {
+        setPendingAction(null);
+        sessionStorage.removeItem("nmk.pos.pending-prescription-action.v1");
+      }
+      onError(error.message);
+    }
     finally { setSaving(false); }
   };
 
