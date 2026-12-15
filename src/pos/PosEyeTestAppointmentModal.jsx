@@ -32,6 +32,29 @@ const normalizeProfile = (value) => {
   return base;
 };
 
+const parseProfile = value => {
+  if (typeof value === "string") {
+    try { return JSON.parse(value); } catch { return null; }
+  }
+  return value;
+};
+
+const profileMatches = (entered, returned) => {
+  if (!returned || typeof parseProfile(returned) !== "object") return false;
+  const expected = normalizeProfile(parseProfile(entered));
+  const actual = normalizeProfile(parseProfile(returned));
+  return Object.keys(expected).every(section => {
+    const a = expected[section];
+    const b = actual[section];
+    if (a.sameForBothEyes !== b.sameForBothEyes || a.hasCylinder !== b.hasCylinder) return false;
+    return ["right", "left"].every(eye =>
+      ["sph", "cyl", "axis", "add"].every(field =>
+        String(a[eye][field] ?? "").trim() === String(b[eye][field] ?? "").trim()
+      )
+    );
+  });
+};
+
 export default function PosEyeTestAppointmentModal({ phone = "", customerName = "", locationId, appointment = null, onClose, onSaved }) {
   const editing = Boolean(appointment?.id);
   const [editMode, setEditMode] = useState(!editing);
@@ -110,8 +133,7 @@ export default function PosEyeTestAppointmentModal({ phone = "", customerName = 
       const result = editing
         ? await apiRequest("/admin/pos/eye-test-appointments/" + appointment.id, { method: "PUT", body: JSON.stringify(payload) })
         : await apiRequest("/admin/pos/eye-test-appointments", { method: "POST", body: JSON.stringify(payload) });
-      const savedReadings = normalizeProfile(result?.powerReadings);
-      if (JSON.stringify(savedReadings) !== JSON.stringify(normalizeProfile(powers))) {
+      if (!profileMatches(powers, result?.powerReadings)) {
         setError("The server response does not match the readings you entered. The record was not confirmed; keep this window open and try again.");
         setEditMode(true);
         return;
