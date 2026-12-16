@@ -1157,3 +1157,87 @@
     padding: 0 11px;
   }
 }
+
+
+/* Variant chooser floats above the product picker without changing its row layout. */
+.supplier-variant-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 7005;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, .34);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.supplier-variant-dialog {
+  display: flex;
+  width: min(620px, 100%);
+  max-height: min(680px, calc(100dvh - 48px));
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dce2ea;
+  border-radius: 14px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 28px 90px rgba(15, 23, 42, .32);
+  animation: supplier-variant-dialog-in .16s ease-out;
+}
+@keyframes supplier-variant-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.supplier-variant-dialog > header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px 17px;
+  border-bottom: 1px solid #e8ebf0;
+  background: #f8f9fb;
+}
+.supplier-variant-dialog > header h2 { margin: 4px 0 0; color: #172033; font-size: 19px; font-weight: 800; }
+.supplier-variant-dialog > header p { margin: 5px 0 0; color: #687386; font-size: 11px; }
+.supplier-variant-dialog-eyebrow { color: #64748b; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.supplier-variant-dialog > header > button {
+  display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center;
+  border: 1px solid #d8dee7; border-radius: 8px; background: #fff; color: #344054; cursor: pointer;
+}
+.supplier-variant-dialog > header > button:hover { border-color: #172033; color: #172033; background: #f1f4f8; }
+.supplier-variant-dialog-body { min-height: 0; padding: 10px 18px; overflow: auto; overscroll-behavior: contain; }
+.supplier-variant-dialog-empty { padding: 28px 12px; color: #687386; text-align: center; font-size: 12px; }
+.supplier-variant-dialog-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 15px 4px; border-bottom: 1px solid #edf0f3;
+}
+.supplier-variant-dialog-row:last-child { border-bottom: 0; }
+.supplier-variant-dialog-details { display: grid; min-width: 0; gap: 4px; }
+.supplier-variant-dialog-details > strong { color: #172033; font-size: 13px; font-weight: 800; }
+.supplier-variant-dialog-details > span { color: #687386; font-size: 11px; overflow-wrap: anywhere; }
+.supplier-variant-dialog-details .supplier-variant-dialog-price { color: #344054; font-weight: 700; }
+.supplier-variant-dialog-stock { display: flex; flex-wrap: wrap; gap: 7px 15px; margin-top: 5px; color: #687386; font-size: 10px; }
+.supplier-variant-dialog-stock b { color: #172033; font-variant-numeric: tabular-nums; }
+.supplier-variant-dialog-row .supplier-picker-add-receipt-button {
+  display: inline-flex; min-width: 142px; min-height: 38px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 13px; border: 1px solid #172b49; border-radius: 8px; background: #172b49; color: #fff;
+  font-size: 11px; font-weight: 750; cursor: pointer; transition: background .16s ease, transform .16s ease;
+}
+.supplier-variant-dialog-row .supplier-picker-add-receipt-button:hover:not(:disabled) { transform: translateY(-1px); background: #263d5d; }
+.supplier-variant-dialog-row .supplier-picker-add-receipt-button:disabled { border-color: #d7dde5; background: #eef1f5; color: #647084; cursor: not-allowed; }
+.supplier-variant-dialog > footer {
+  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 20px; border-top: 1px solid #e8ebf0; background: #f8f9fb; color: #687386; font-size: 11px;
+}
+.supplier-variant-dialog > footer button { min-height: 34px; padding: 0 14px; border: 1px solid #d7dde6; border-radius: 7px; background: #fff; color: #344054; font-size: 11px; font-weight: 700; cursor: pointer; }
+@media (max-width: 600px) {
+  .supplier-variant-dialog-overlay { padding: 12px; }
+  .supplier-variant-dialog { max-height: calc(100dvh - 24px); border-radius: 11px; }
+  .supplier-variant-dialog > header { padding: 16px; }
+  .supplier-variant-dialog-body { padding: 8px 13px; }
+  .supplier-variant-dialog-row { align-items: stretch; flex-direction: column; gap: 12px; padding: 14px 2px; }
+  .supplier-variant-dialog-row .supplier-picker-add-receipt-button { width: 100%; }
+  .supplier-variant-dialog > footer { padding: 11px 14px; }
+}
