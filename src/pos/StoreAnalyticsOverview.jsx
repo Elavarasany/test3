@@ -66,7 +66,16 @@ function SalesTrend({ rows }) {
   </article>;
 }
 
-export default function StoreAnalyticsOverview({ locationId, from, to, onFromChange, onToChange, salesReport, costingReport, customerSummary, reportLoading, onRefresh, inventoryReport, inventoryReportLoading, onLoadInventory }) {\n  const [lowStockRows, setLowStockRows] = useState(null);\n  useEffect(() => {\n    let current = true;\n    if (!locationId) { setLowStockRows([]); return () => { current = false; }; }\n    apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`)\n      .then((rows) => { if (current) setLowStockRows(Array.isArray(rows) ? rows : []); })\n      .catch(() => { if (current) setLowStockRows(null); });\n    return () => { current = false; };\n  }, [locationId]);
+export default function StoreAnalyticsOverview({ locationId, from, to, onFromChange, onToChange, salesReport, costingReport, customerSummary, reportLoading, onRefresh, inventoryReport, inventoryReportLoading, onLoadInventory }) {
+  const [lowStockRows, setLowStockRows] = useState(null);
+  useEffect(() => {
+    let current = true;
+    if (!locationId) { setLowStockRows([]); return () => { current = false; }; }
+    apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`)
+      .then((rows) => { if (current) setLowStockRows(Array.isArray(rows) ? rows : []); })
+      .catch(() => { if (current) setLowStockRows(null); });
+    return () => { current = false; };
+  }, [locationId]);
   const posSales = Number(salesReport?.netSalesAfterRefunds ?? 0);
   const onlineGrossSales = Number(costingReport?.onlineSales ?? 0);
   const onlineRefunds = Number(costingReport?.onlineRefunds ?? 0);
