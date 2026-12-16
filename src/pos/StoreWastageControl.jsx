@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
+import {createPortal} from "react-dom";
 import {CalendarDays,RefreshCw,Download,Plus,Trash2,AlertTriangle,X,Package,ClipboardList} from "lucide-react";
 import {apiRequest} from "./api";
 import "./StoreWastageControl.css";
@@ -62,7 +63,7 @@ function RecordWastageModal({variants,onClose,onSaved}){
   }catch(e){setError(e?.message||"Unable to record wastage.");}
   finally{setSaving(false);}
  };
- return <div className="swc-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
+ return createPortal(<div className="swc-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
   <section className="swc-modal" role="dialog" aria-modal="true" aria-labelledby="swc-modal-title">
    <header><div><span className="swc-modal-icon"><Trash2 size={19}/></span><div><h2 id="swc-modal-title">Record stock wastage</h2><p>Write off damaged, expired, missing or supplier-damaged stock.</p></div></div><button type="button" className="swc-close" onClick={onClose} disabled={saving} aria-label="Close"><X size={18}/></button></header>
    <form onSubmit={save}>
@@ -84,7 +85,7 @@ function RecordWastageModal({variants,onClose,onSaved}){
     <footer><button type="button" className="swc-btn swc-btn-light" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="swc-btn swc-btn-primary" disabled={saving||!variants.length}>{saving?<RefreshCw size={15} className="swc-spin"/>:<Plus size={15}/>}Record wastage</button></footer>
    </form>
   </section>
- </div>;
+ </div>,document.body);
 }
 
 export default function StoreWastageControl({locationId,from,to,onFromChange,onToChange}){
