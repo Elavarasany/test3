@@ -26,6 +26,7 @@ import StoreSalesAnalytics from "./StoreSalesAnalytics";
 import StoreCustomerAnalytics from "./StoreCustomerAnalytics";
 import StoreInventoryAnalytics from "./StoreInventoryAnalytics";
 import StoreWastageControl from "./StoreWastageControl";
+import StoreFinancialReports from "./StoreFinancialReports";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -6544,7 +6545,15 @@ export default function PosTerminal() {
         ) : activeTab === "reports" ? (
           <>
 
-            {reportsSubsection === "wastage-control" ? (
+            {reportsSubsection === "financial-reports" ? (
+              <StoreFinancialReports
+                locationId={locationId}
+                from={reportFrom}
+                to={reportTo}
+                onFromChange={(value) => { invalidateSalesReport(); setReportFrom(value); }}
+                onToChange={(value) => { invalidateSalesReport(); setReportTo(value); }}
+              />
+            ) : reportsSubsection === "wastage-control" ? (
               <StoreWastageControl
                 locationId={locationId}
                 from={reportFrom}
