@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Clock3, PackageCheck, RefreshCw, Search, Users, X, CalendarClock, Eye } from "lucide-react";
 import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
@@ -145,7 +146,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
           </tr>;
         })}</tbody></table></div>}
 
-    {selectedCustomer && <div className="pos-modal-backdrop pos-customer-activity-backdrop" role="presentation" onMouseDown={event => {
+    {selectedCustomer && createPortal(<div className="pos-modal-backdrop pos-customer-activity-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) setSelectedCustomer(null);
     }}>
       <section className="pos-procurement-modal pos-customer-activity-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-activity-title">
@@ -173,6 +174,6 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
           </article>)}</div>}
         <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setSelectedCustomer(null)}>Close</button></div>
       </section>
-    </div>}
+    </div>, document.body)}
   </section>;
 }
