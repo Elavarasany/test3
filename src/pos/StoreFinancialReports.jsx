@@ -93,10 +93,10 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
  const visibleSupplierBills=supplierFilter==="ALL"?supplierBills:supplierBills.filter(x=>x.supplierName===supplierFilter);
  const visibleSupplierPayments=supplierFilter==="ALL"?supplierPayments:supplierPayments.filter(x=>x.supplierName===supplierFilter);
  return <main className="sfr-page">
-  <div className="sfr-page-head"><div><h1>Store Analytics — Financial Reports</h1><p>Profit &amp; loss, recorded operating expenses and inventory valuation · {from} – {to}</p></div>
+  <div className="sfr-page-head"><div><h1>Store Analytics — Financial Reports</h1><p>Profit &amp; loss, operating expenses, supplier payments and inventory valuation · {from} – {to}</p></div>
    <div className="sfr-actions"><label className="sfr-date"><CalendarDays size={15}/>From<input type="date" value={from} max={to} onChange={e=>onFromChange(e.target.value)}/></label><label className="sfr-date"><CalendarDays size={15}/>To<input type="date" value={to} min={from} onChange={e=>onToChange(e.target.value)}/></label>
     <button type="button" className="sfr-icon-btn" onClick={load} disabled={loading} aria-label="Refresh financial reports"><RefreshCw size={16} className={loading?"sfr-spin":""}/></button>
-    <button type="button" className="sfr-btn sfr-btn-primary" onClick={exportCsv} disabled={!data||loading}><Download size={15}/>Export P&amp;L</button>
+    <button type="button" className="sfr-btn sfr-btn-primary" onClick={exportCsv} disabled={!data||loading}><Download size={15}/>Export report</button>
    </div>
   </div>
   {loading?<div className="sfr-state"><RefreshCw size={18} className="sfr-spin"/> Loading financial records…</div>:error?<div className="sfr-state sfr-error">{error}<button type="button" onClick={load}>Retry</button></div>:!data?<div className="sfr-state">Choose a valid date range to load the financial report.</div>:<>
@@ -131,7 +131,7 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
     <div className="sfr-supplier-kpis">
      <article><span>Supplier purchases</span><b>{money(data.supplierPurchaseAmount)}</b><small>{count(data.supplierBillCount)} bills · invoice dates in range</small></article>
      <article><span>Payments made</span><b>{money(data.supplierPaymentsMade)}</b><small>{count(data.supplierPaymentCount)} confirmed transactions · paid dates in range</small></article>
-     <article><span>Outstanding payable</span><b>{money(data.supplierOutstandingPayable)}</b><small>Open balance as of {dateText(to)}</small></article>
+     <article><span>Outstanding payable</span><b>{money(data.supplierOutstandingPayable)}</b><small>All posted bills as of {dateText(to)}</small></article>
     </div>
     <div className="sfr-supplier-subhead"><div><h3>Supplier bill history</h3><p>Bill amount and remaining payable as of the report end date</p></div><span>{visibleSupplierBills.length} bills</span></div>
     <div className="sfr-table-wrap"><table><thead><tr><th>Supplier / bill</th><th>Bill date</th><th>Type</th><th className="right">Bill amount</th><th className="right">Paid to date</th><th className="right">Outstanding</th></tr></thead><tbody>
@@ -141,7 +141,7 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
     <div className="sfr-table-wrap"><table><thead><tr><th>Payment date</th><th>Supplier</th><th>Bill reference</th><th>Method / reference</th><th className="right">Amount paid</th><th>Recorded by</th></tr></thead><tbody>
      {visibleSupplierPayments.length?visibleSupplierPayments.map(p=><tr key={p.id}><td>{dateTimeText(p.paidAt)}</td><td><b>{p.supplierName}</b></td><td className="sfr-mono">{p.invoiceNumber}</td><td>{p.paymentMethod?.replaceAll("_"," ")}{p.reference&&<small>{p.reference}</small>}</td><td className="right"><b>{money(p.amount)}</b></td><td>{p.recordedBy||"—"}</td></tr>):<tr><td colSpan="6" className="sfr-empty-cell">No supplier payments recorded for this period and supplier.</td></tr>}
     </tbody></table></div>
-    <footer className="sfr-ledger-foot"><span>Bill history is filtered by invoice date; payment history by actual payment date.</span><span>Supplier payments are cash outflows, not operating expenses.</span></footer>
+    <footer className="sfr-ledger-foot"><span>Bill history uses invoice dates; payments use actual payment dates. Summary cards show the full location totals.</span><span>Supplier payments are cash outflows, not operating expenses.</span></footer>
    </section>
    <p className="sfr-footnote">This is an operational management report, not a statutory or GST return. Net sales include completed POS sales and paid online orders, less discounts and processed refunds. Profit figures require cost snapshots for all relevant sale and restocked-return lines. Operating expenses are only those explicitly recorded in this ledger; supplier purchases and owner withdrawals are not automatically treated as expenses.</p>
   </>}
