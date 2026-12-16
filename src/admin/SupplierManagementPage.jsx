@@ -75,6 +75,8 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [productsLoading, setProductsLoading] = useState(false);
   const [expandedProductId, setExpandedProductId] = useState(null);
   const [variantCache, setVariantCache] = useState({});
+  const [pickerStockBalances, setPickerStockBalances] = useState([]);
+  const [pickerStockLoading, setPickerStockLoading] = useState(false);
   const [variantLoadingId, setVariantLoadingId] = useState(null);
 
   const [newProductOpen, setNewProductOpen] = useState(false);
@@ -202,6 +204,31 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   useEffect(() => {
     if (pickerOpen) loadProducts(0, "");
   }, [pickerOpen, loadProducts]);
+
+  useEffect(() => {
+    if (!pickerOpen || !locationId) {
+      setPickerStockBalances([]);
+      setPickerStockLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setPickerStockLoading(true);
+    api.getJson(
+      API_BASE_URL + "/admin/inventory/balances?locationId=" + encodeURIComponent(locationId),
+      "Unable to load current stock for product selection"
+    ).then((rows) => {
+      if (!cancelled) setPickerStockBalances(Array.isArray(rows) ? rows : []);
+    }).catch((error) => {
+      if (!cancelled) {
+        setPickerStockBalances([]);
+        setPageError(error.message || "Unable to load current stock for product selection.");
+      }
+    }).finally(() => {
+      if (!cancelled) setPickerStockLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [pickerOpen, locationId, api]);
+
 
   const openProductPicker = () => {
     setProductSearch("");
@@ -651,16 +678,26 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                 products.map((product) => {
                   const variants = variantCache[product.id] || [];
                   const expanded = expandedProductId === product.id;
+                  const productBalances = pickerStockBalances.filter((balance) => String(balance.productId) === String(product.id));
+                  const stockTotals = productBalances.reduce((totals, balance) => ({
+                    onHand: totals.onHand + Number(balance.onHandQuantity || 0),
+                    reserved: totals.reserved + Number(balance.reservedQuantity || 0),
+                    available: totals.available + Number(balance.availableQuantity ?? (Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0))),
+                  }), { onHand: 0, reserved: 0, available: 0 });
                   return <article className={"supplier-picker-product" + (expanded ? " expanded" : "")} key={product.id}>
                     <button type="button" className="supplier-picker-product-head" onClick={() => showVariants(product)}>
                       <div className="supplier-picker-product-image">{product.imageUrl ? <img src={product.imageUrl} alt="" /> : <Package size={22} />}</div>
-                      <div><strong>{titleOf(product)}</strong><span>{product.category || "Uncategorised"} · {product.gender || "Gender not set"} · ID {product.id}</span></div>
+                      <div><strong>{titleOf(product)}</strong><span>{product.category || "Uncategorised"} · {product.gender || "Gender not set"} · ID {product.id}</span><span className="supplier-picker-stock-summary">{pickerStockLoading ? "Loading stock..." : `On hand ${stockTotals.onHand} · Reserved ${stockTotals.reserved} · Available ${stockTotals.available}`}</span></div>
                       <span>{expanded ? "Hide variants" : "Choose variant"}</span>
                     </button>
                     {expanded && <div className="supplier-picker-variants">{variantLoadingId === product.id ? <span>Loading variants...</span> : variants.length === 0 ? <span>No active variants for this product. Add a variant in POS product management.</span> :
                       variants.map((variant) => {
+                        const balance = productBalances.find((row) => String(row.variantId) === String(variant.id));
+                        const onHand = Number(balance?.onHandQuantity || 0);
+                        const reserved = Number(balance?.reservedQuantity || 0);
+                        const available = Number(balance?.availableQuantity ?? (onHand - reserved));
                         const alreadyAdded = lines.some((line) => Number(line.variantId) === Number(variant.id));
-                        return <div key={variant.id} className="supplier-picker-variant"><div><strong>{variant.variantName}</strong><span>SKU {variant.sku}{variant.barcode ? " · " + variant.barcode : ""} · Selling ₹{Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? product.price ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span></div><button type="button" className="admin-secondary-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Added" : "Add to receipt"}</button></div>;
+                        return <div key={variant.id} className="supplier-picker-variant"><div><strong>{variant.variantName}</strong><span>SKU {variant.sku}{variant.barcode ? " · " + variant.barcode : ""} · Selling ₹{Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? product.price ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span><span className="supplier-picker-variant-stock">On hand: {onHand} · Reserved: {reserved} · Available: {available}</span></div><button type="button" className="admin-secondary-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Added" : "Add to receipt"}</button></div>;
                       })}
                     </div>}
                   </article>;
