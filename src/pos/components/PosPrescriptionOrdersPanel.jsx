@@ -119,7 +119,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
           </tr></thead><tbody>{rows.map(customer => <tr key={customer.customerKey}>
             <td><strong>{customer.customerName || "Walk-in customer"}</strong><small>{customer.customerPhone || "No mobile recorded"}</small></td>
             <td>{customer.nmkCustomerId || "Guest"}</td>
-            <td><strong>{dateTime(customer.lastPurchaseAt)}</strong><small>{customer.latestInvoiceNumber}</small></td>
+            <td><strong>{dateTime(customer.lastPurchaseAt)}</strong><small>{(() => { const days = Math.max(0, Math.floor((Date.now() - new Date(customer.lastPurchaseAt).getTime()) / 86400000)); return days === 0 ? "Today" : `${days} days ago`; })()}</small><small>{customer.latestInvoiceNumber}</small></td>
             <td>{customer.latestCategory || "—"}</td>
             <td><strong>{customer.prescriptionPurchaseCount}</strong><small>All-time eligible sales</small></td>
             <td>{money(customer.latestPurchaseTotal)}</td>
