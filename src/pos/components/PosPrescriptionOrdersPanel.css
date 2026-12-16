@@ -77,8 +77,8 @@
 }
 .pos-prescription-orders .pos-order-status-tabs button.active,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
-  border-color:#6b5138;
-  background:#6b5138;
+  border-color:#14243d;
+  background:#14243d;
   color:#fff;
   box-shadow:0 2px 5px rgba(67,48,29,.12);
 }
@@ -95,13 +95,13 @@
   opacity:.55;
 }
 .pos-prescription-orders .pos-button.primary{
-  border:1px solid #6b5138;
-  background:#6b5138;
+  border:1px solid #14243d;
+  background:#14243d;
   color:#fff;
 }
 .pos-prescription-orders .pos-button.primary:hover:not(:disabled){
-  border-color:#523d2a;
-  background:#523d2a;
+  border-color:#0e1a2c;
+  background:#0e1a2c;
 }
 .pos-prescription-orders .pos-button.secondary,
 .pos-prescription-orders .pos-icon-button{
