@@ -28,7 +28,7 @@ function TrendChart({ rows }) {
       if (period === "weekly") {
         const monday = new Date(date);
         monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-        key = monday.toISOString().slice(0, 10);
+        key = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
       } else if (period === "monthly") key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
       const entry = grouped.get(key) || { date: key, gross: 0, net: 0 };
       entry.gross += Number(row.netSales || 0);
@@ -82,7 +82,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
   const discounts = Number(salesReport?.discounts || 0);
   const refunds = Number(salesReport?.refunds || 0);
   const reversals = Number(salesReport?.salesReversals || 0);
-  const deductions = discounts + refunds;
+  const customerRefunds = Math.max(0, refunds - reversals);\n  const deductions = discounts + refunds;
   const onlineGross = Number(costingReport?.onlineSales || 0);
   const onlineRefunds = Number(costingReport?.onlineRefunds || 0);
   const onlineNet = Math.max(0, onlineGross - onlineRefunds);
@@ -145,7 +145,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
         <article className="ssa-card ssa-kpi"><header><div><h2>Total Sales</h2><strong>{money(subtotal)}</strong></div><span className="ssa-badge neutral">Gross</span></header><footer><span>Net Sales</span><b>{money(netAfterRefunds)}</b></footer></article>
         <article className="ssa-card ssa-kpi"><header><div><h2>Total Bills</h2><strong>{bills.toLocaleString("en-IN")}</strong></div><span className="ssa-badge neutral">POS</span></header><footer><span>Avg Bill Value</span><b>{money(averageBill)}</b></footer></article>
         <article className="ssa-card ssa-kpi"><header><div><h2>Peak Selling Hour</h2><strong>{peak ? `${hourLabel(peak.hourOfDay)} – ${hourLabel((Number(peak.hourOfDay) + 1) % 24)}` : "—"}</strong></div><span className="ssa-badge soft">{peak ? `${peak.bills} bills` : "No data"}</span></header><footer><span>Peak Hour Revenue</span><b>{peak ? money(peak.revenue) : "—"}</b></footer></article>
-        <article className="ssa-card ssa-kpi"><header><div><h2>Deductions &amp; Returns</h2><strong>{money(deductions + reversals)}</strong></div><span className="ssa-badge warning">{subtotal > 0 ? `${((deductions + reversals) / subtotal * 100).toFixed(1)}% of gross` : "—"}</span></header><footer><span>Refunds &amp; Returns</span><b className="ssa-danger">{money(refunds + reversals)}</b></footer></article>
+        <article className="ssa-card ssa-kpi"><header><div><h2>Deductions &amp; Returns</h2><strong>{money(deductions)}</strong></div><span className="ssa-badge warning">{subtotal > 0 ? `${((deductions + reversals) / subtotal * 100).toFixed(1)}% of gross` : "—"}</span></header><footer><span>Refunds &amp; Returns</span><b className="ssa-danger">{money(customerRefunds)}</b></footer></article>
       </section>
 
       <section className="ssa-grid ssa-grid-top">
@@ -153,7 +153,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
         <article className="ssa-card ssa-channel"><header className="ssa-card-head"><div><h2>POS vs. Online Comparison</h2><p>Channel share and paid online order volume</p></div></header>
           <div className="ssa-progress"><span style={{ width: `${posShare}%` }}/><i style={{ width: `${onlineShare}%` }}/></div>
           <div className="ssa-channel-list">
-            <div className="ssa-channel-row"><div><i className="pos"/><section><b>POS Counter</b><small>{bills} bills · refunds {money(refunds + reversals)}</small></section></div><strong>{money(netAfterRefunds)}<small>{posShare.toFixed(1)}%</small></strong></div>
+            <div className="ssa-channel-row"><div><i className="pos"/><section><b>POS Counter</b><small>{bills} bills · refunds {money(customerRefunds)}</small></section></div><strong>{money(netAfterRefunds)}<small>{posShare.toFixed(1)}%</small></strong></div>
             <div className="ssa-channel-row"><div><i className="online"/><section><b>Online Orders</b><small>{extras?.onlineOrderCount ?? (extrasLoading ? "Loading…" : "Unavailable")} paid orders · refunds {money(onlineRefunds)}</small></section></div><strong>{money(onlineNet)}<small>{onlineShare.toFixed(1)}%</small></strong></div>
           </div>
           <footer className="ssa-total"><span>Combined Channel Total</span><b>{money(combinedNet)}</b></footer>
@@ -162,7 +162,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
 
       <section className="ssa-grid ssa-grid-bottom">
         <article className="ssa-card ssa-hourly"><header className="ssa-card-head"><div><h2>Peak Selling Hours</h2><p>Hourly sales distribution from completed POS bills</p></div><span className="ssa-badge soft">{peak ? `Peak: ${hourLabel(peak.hourOfDay)}` : "No sales"}</span></header>
-          {hourly.length ? <div className="ssa-bars">{Array.from({ length: 14 }, (_, i) => i + 8).map((hour) => { const row = hourly.find((item) => Number(item.hourOfDay) === hour); const amount = Number(row?.revenue || 0); return <div className="ssa-bar-col" key={hour} title={`${hourLabel(hour)}: ${money(amount)}`}><div className={peak && Number(peak.hourOfDay) === hour ? "ssa-bar peak" : "ssa-bar"} style={{ height: `${Math.max(3, amount / hourlyMax * 100)}%` }}/><span>{hourLabel(hour).replace(" ", "")}</span></div>; })}</div> : <div className="ssa-empty">{extrasLoading ? "Loading hourly sales…" : "No hourly sales data for this period."}</div>}
+          {hourly.length ? <div className="ssa-bars">{Array.from({ length: 12 }, (_, i) => i + 9).map((hour) => { const row = hourly.find((item) => Number(item.hourOfDay) === hour); const amount = Number(row?.revenue || 0); return <div className="ssa-bar-col" key={hour} title={`${hourLabel(hour)}: ${money(amount)}`}><div className={peak && Number(peak.hourOfDay) === hour ? "ssa-bar peak" : "ssa-bar"} style={{ height: `${Math.max(3, amount / hourlyMax * 100)}%` }}/><span>{hourLabel(hour).replace(" ", "")}</span></div>; })}</div> : <div className="ssa-empty">{extrasLoading ? "Loading hourly sales…" : "No hourly sales data for this period."}</div>}
           <footer className="ssa-total"><span>Selected-period POS sales</span><b>{money(netBeforeRefunds)}</b></footer>
         </article>
         <article className="ssa-card ssa-payments"><header className="ssa-card-head"><div><h2>Payment Method Breakdown</h2><p>POS collection split by payment method</p></div></header>
