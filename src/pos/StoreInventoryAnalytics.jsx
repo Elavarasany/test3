@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import {CalendarDays,RefreshCw,Download,Package,Boxes,AlertTriangle,PackageX,TrendingUp,ArrowDownToLine,ArrowUpFromLine} from "lucide-react";
+import {CalendarDays,RefreshCw,Download,Package,Boxes,AlertTriangle,PackageX} from "lucide-react";
 import {apiRequest} from "./api";
 import "./StoreInventoryAnalytics.css";
 
