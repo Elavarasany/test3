@@ -224,3 +224,15 @@
 .pos-delivery-confirm-modal .pos-modal-actions button.pos-button:disabled{
   opacity:.6 !important;cursor:not-allowed !important;
 }
+
+
+/* Compact counts beside the three delivery status tabs. */
+.pos-prescription-orders .pos-order-tab-count{
+  display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;
+  margin-left:2px;padding:0 6px;border-radius:999px;background:#e4e9f0;color:#263a55;
+  font-size:11px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;
+}
+.pos-prescription-orders .pos-order-status-tabs button.active .pos-order-tab-count,
+.pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"] .pos-order-tab-count{
+  background:rgba(255,255,255,.18);color:#fff;
+}
