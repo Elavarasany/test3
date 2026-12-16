@@ -4228,6 +4228,7 @@ export default function PosTerminal() {
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentSaving, setPaymentSaving] = useState(false);
+  const [paymentIdempotencyKey, setPaymentIdempotencyKey] = useState("");
 
   const [whatsAppResendLoading, setWhatsAppResendLoading] = useState(false);
   const [whatsAppResendConfirmOpen, setWhatsAppResendConfirmOpen] = useState(false);
@@ -5913,6 +5914,7 @@ export default function PosTerminal() {
     setPaymentTendered(Number(sale.balanceDue || 0).toFixed(2));
     setPaymentMethod("CASH");
     setPaymentReference("");
+    setPaymentIdempotencyKey(newIdempotencyKey());
   };
 
   const submitRecordPayment = async () => {
@@ -5940,10 +5942,11 @@ export default function PosTerminal() {
           amount: value.toFixed(2), paymentMethod,
           tenderedAmount: tendered.toFixed(2),
           transactionReference: paymentReference.trim() || null,
-          shiftId: shift?.id || null, idempotencyKey: newIdempotencyKey(),
+          shiftId: shift?.id || null, idempotencyKey: paymentIdempotencyKey || newIdempotencyKey(),
         }),
       });
       setPaymentSale(null);
+      setPaymentIdempotencyKey("");
       setNotice("Payment recorded. Remaining balance: " + money(result.balanceDue) + ".");
       await loadHistory(historyPage);
       if (selectedHistorySale?.id === paymentSale.id) {
