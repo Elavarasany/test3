@@ -203,8 +203,13 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   useEffect(() => { loadMasterData(); }, [loadMasterData]);
   useEffect(() => { loadReceipts(); }, [loadReceipts]);
   useEffect(() => {
-    if (pickerOpen) loadProducts(0, "");
-  }, [pickerOpen, loadProducts]);
+    if (!pickerOpen) return undefined;
+    const timer = setTimeout(() => {
+      setExpandedProductId(null);
+      loadProducts(0, productSearch.trim());
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [pickerOpen, productSearch, loadProducts]);
 
   useEffect(() => {
     if (!pickerOpen || !locationId) {
@@ -679,7 +684,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         <div className="supplier-picker-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}>
           <section className="supplier-picker-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-picker-title">
             <header><div><h2 id="supplier-picker-title">Select Products</h2><p>Search the existing catalogue and add one or more variants to this receipt.</p></div><button type="button" onClick={() => setPickerOpen(false)} aria-label="Close product picker"><X /></button></header>
-            <form className="supplier-picker-search" onSubmit={searchProducts}><Search size={18} /><input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search by product, brand, category or product ID..." /><button type="submit" className="admin-primary-button">Search</button><button type="button" className="admin-secondary-button" onClick={openNewProduct}><Plus size={15} /> Create New Product</button></form>
+            <form className="supplier-picker-search" onSubmit={searchProducts}><Search size={18} /><input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Type to search by product, brand, category or product ID..." aria-label="Search products as you type" /><button type="button" className="admin-secondary-button" onClick={openNewProduct}><Plus size={15} /> Create New Product</button></form>
             <div className="supplier-picker-results">
               {productsLoading ? <p className="supplier-muted">Loading catalogue...</p> : products.length === 0 ? <div className="supplier-empty-products"><Package size={28} /><strong>No active products found</strong><span>Try another search or create a new product.</span></div> :
                 products.map((product) => {
