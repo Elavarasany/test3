@@ -1106,3 +1106,54 @@
     border-radius: 10px !important;
   }
 }
+
+
+/* High-visibility action for adding a selected variant to the receipt. */
+.supplier-picker-variant .supplier-picker-add-receipt-button {
+  display: inline-flex;
+  min-width: 142px;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #172b49;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #263d5d 0%, #172b49 100%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  box-shadow: 0 2px 5px rgba(23, 43, 73, .16), inset 0 1px 0 rgba(255,255,255,.12);
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.supplier-picker-variant .supplier-picker-add-receipt-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #0d1c31;
+  background: linear-gradient(180deg, #344e70 0%, #203653 100%);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(23, 43, 73, .22);
+}
+.supplier-picker-variant .supplier-picker-add-receipt-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(23, 43, 73, .18);
+}
+.supplier-picker-variant .supplier-picker-add-receipt-button:focus-visible {
+  outline: 3px solid rgba(197, 164, 109, .55);
+  outline-offset: 2px;
+}
+.supplier-picker-variant .supplier-picker-add-receipt-button:disabled {
+  border-color: #d7dde5;
+  background: #eef1f5;
+  color: #647084;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+@media (max-width: 680px) {
+  .supplier-picker-variant .supplier-picker-add-receipt-button {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 11px;
+  }
+}
