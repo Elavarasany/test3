@@ -22,6 +22,7 @@ import { expirePendingCheckoutIfNeeded } from "../admin/session";
 import PosEyeTestAppointmentModal from "./PosEyeTestAppointmentModal";
 import PosPrescriptionOrdersPanel from "./components/PosPrescriptionOrdersPanel";
 import StoreAnalyticsOverview from "./StoreAnalyticsOverview";
+import StoreSalesAnalytics from "./StoreSalesAnalytics";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -6540,7 +6541,19 @@ export default function PosTerminal() {
         ) : activeTab === "reports" ? (
           <>
 
-            {reportsSubsection === "overview" ? (
+            {reportsSubsection === "sales-analytics" ? (
+              <StoreSalesAnalytics
+                locationId={locationId}
+                from={reportFrom}
+                to={reportTo}
+                onFromChange={(value) => { invalidateSalesReport(); setReportFrom(value); }}
+                onToChange={(value) => { invalidateSalesReport(); setReportTo(value); }}
+                salesReport={salesReport}
+                costingReport={costingReport}
+                reportLoading={reportLoading}
+                onRefresh={loadSalesReport}
+              />
+            ) : reportsSubsection === "overview" ? (
               <StoreAnalyticsOverview
                 locationId={locationId}
                 from={reportFrom}
