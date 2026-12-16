@@ -1,6 +1,4 @@
 .pos-order-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.pos-order-status-tabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid #d9cdbb;background:#fffdf9;color:#574b3e;border-radius:10px;padding:10px 15px;font-weight:650;cursor:pointer}
-.pos-order-status-tabs button.active{background:#e8eef3;border-color:#b9c9d6;color:#344b5e}
 .pos-delivery-search{display:flex;align-items:center;gap:8px;max-width:440px;margin-bottom:16px}
 .pos-delivery-search input{flex:1;min-width:0}
 .pos-prescription-orders .pos-panel-heading{align-items:flex-start}
@@ -46,47 +44,74 @@
 }
 
 
-/* Unified slate-blue button palette for the entire Prescription Orders section. */
+/* Prescription Orders status tabs and actions — rebuilt to match the warm NMK UI. */
+.pos-prescription-orders .pos-order-status-tabs{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:18px 0;
+}
 .pos-prescription-orders .pos-order-status-tabs button{
-  border-color:#d5e0e8;
-  background:#f7f9fb;
-  color:#526579;
+  appearance:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:9px 16px;
+  border:1px solid #e2d6c6;
+  border-radius:9px;
+  background:#fffdf9;
+  color:#685744;
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.2;
+  cursor:pointer;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
 }
 .pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
-  border-color:#b9c9d6;
-  background:#edf2f6;
-  color:#344b5e;
+  border-color:#c9b69e;
+  background:#f6f0e7;
+  color:#493a2b;
 }
-.pos-prescription-orders .pos-order-status-tabs button.active{
-  border-color:#14243d;
-  background:#14243d;
+.pos-prescription-orders .pos-order-status-tabs button.active,
+.pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
+  border-color:#6b5138;
+  background:#6b5138;
   color:#fff;
+  box-shadow:0 2px 5px rgba(67,48,29,.12);
+}
+.pos-prescription-orders .pos-order-status-tabs button:focus-visible,
+.pos-prescription-orders .pos-button:focus-visible,
+.pos-prescription-orders .pos-icon-button:focus-visible{
+  outline:3px solid rgba(164,127,83,.28);
+  outline-offset:2px;
+}
+.pos-prescription-orders .pos-order-status-tabs button:disabled,
+.pos-prescription-orders .pos-button:disabled,
+.pos-prescription-orders .pos-icon-button:disabled{
+  cursor:not-allowed;
+  opacity:.55;
 }
 .pos-prescription-orders .pos-button.primary{
-  border-color:#425d75;
-  background:#425d75;
+  border:1px solid #6b5138;
+  background:#6b5138;
   color:#fff;
 }
 .pos-prescription-orders .pos-button.primary:hover:not(:disabled){
-  border-color:#344b5e;
-  background:#344b5e;
+  border-color:#523d2a;
+  background:#523d2a;
 }
-.pos-prescription-orders .pos-button.secondary{
-  border-color:#cbd8e2;
-  background:#edf2f6;
-  color:#40566b;
-}
-.pos-prescription-orders .pos-button.secondary:hover:not(:disabled){
-  border-color:#b5c6d4;
-  background:#e2eaf0;
-  color:#30485e;
-}
+.pos-prescription-orders .pos-button.secondary,
 .pos-prescription-orders .pos-icon-button{
-  border-color:#cbd8e2;
-  background:#edf2f6;
-  color:#40566b;
+  border:1px solid #e2d6c6;
+  background:#fffdf9;
+  color:#685744;
 }
+.pos-prescription-orders .pos-button.secondary:hover:not(:disabled),
 .pos-prescription-orders .pos-icon-button:hover:not(:disabled){
-  background:#e2eaf0;
-  color:#30485e;
+  border-color:#c9b69e;
+  background:#f6f0e7;
+  color:#493a2b;
 }
