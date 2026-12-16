@@ -23,6 +23,7 @@ import PosEyeTestAppointmentModal from "./PosEyeTestAppointmentModal";
 import PosPrescriptionOrdersPanel from "./components/PosPrescriptionOrdersPanel";
 import StoreAnalyticsOverview from "./StoreAnalyticsOverview";
 import StoreSalesAnalytics from "./StoreSalesAnalytics";
+import StoreCustomerAnalytics from "./StoreCustomerAnalytics";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -6541,7 +6542,15 @@ export default function PosTerminal() {
         ) : activeTab === "reports" ? (
           <>
 
-            {reportsSubsection === "sales-analytics" ? (
+            {reportsSubsection === "customer-analytics" ? (
+              <StoreCustomerAnalytics
+                locationId={locationId}
+                from={reportFrom}
+                to={reportTo}
+                onFromChange={(value) => { invalidateSalesReport(); setReportFrom(value); }}
+                onToChange={(value) => { invalidateSalesReport(); setReportTo(value); }}
+              />
+            ) : reportsSubsection === "sales-analytics" ? (
               <StoreSalesAnalytics
                 locationId={locationId}
                 from={reportFrom}
