@@ -5,6 +5,15 @@ import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
+const prettyJson = (value) => {
+  if (value == null || value === "") return "—";
+  if (typeof value === "string") {
+    try { return JSON.stringify(JSON.parse(value), null, 2); }
+    catch { return value; }
+  }
+  try { return JSON.stringify(value, null, 2); }
+  catch { return String(value); }
+};
 const prescriptionLabel = (value) => String(value).replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, char => char.toUpperCase());
 const prescriptionValue = (value) => value == null || value === "" ? "—"
   : typeof value === "object" ? JSON.stringify(value) : String(value);
