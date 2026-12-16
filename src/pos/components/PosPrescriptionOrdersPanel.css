@@ -1,6 +1,6 @@
 .pos-order-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
 .pos-order-status-tabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid #d9cdbb;background:#fffdf9;color:#574b3e;border-radius:10px;padding:10px 15px;font-weight:650;cursor:pointer}
-.pos-order-status-tabs button.active{background:#eee3d2;border-color:#a88e6b;color:#34291e}
+.pos-order-status-tabs button.active{background:#e8eef3;border-color:#b9c9d6;color:#344b5e}
 .pos-delivery-search{display:flex;align-items:center;gap:8px;max-width:440px;margin-bottom:16px}
 .pos-delivery-search input{flex:1;min-width:0}
 .pos-prescription-orders .pos-panel-heading{align-items:flex-start}
@@ -13,20 +13,20 @@
 .pos-delivery-item pre{max-width:260px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f2e9;border:1px solid #e4d8c8;border-radius:7px;padding:8px;margin:5px 0}
 
 
-.pos-customer-activity-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin:0 0 14px;border:1px solid #e5d9c9;border-radius:12px;background:#fbf7f0}
+.pos-customer-activity-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin:0 0 14px;border:1px solid #d5e0e8;border-radius:12px;background:#f2f6f9}
 .pos-customer-activity-toolbar>div{display:grid;gap:3px}
-.pos-customer-activity-toolbar strong{color:#44382b;font-size:13px}
+.pos-customer-activity-toolbar strong{color:#344b5e;font-size:13px}
 .pos-customer-activity-toolbar span{color:#817568;font-size:12px}
-.pos-customer-activity-toolbar select{min-width:170px;border:1px solid #d8cbb9;border-radius:9px;padding:9px 12px;background:#fffdf9;color:#493e32;font:inherit}
+.pos-customer-activity-toolbar select{min-width:170px;border:1px solid #c5d3de;border-radius:9px;padding:9px 12px;background:#fff;color:#344b5e;font:inherit}
 .pos-customer-activity-table td{vertical-align:middle}
 .pos-customer-activity-table td small{display:block;color:#817568;margin-top:4px}
 .pos-customer-activity-table td:first-child strong{color:#3f3429}
 .pos-customer-activity-modal{width:min(920px,calc(100vw - 32px));max-height:min(88vh,900px);overflow:auto}
 .pos-customer-activity-modal .pos-modal-toolbar p{margin:5px 0 0;color:#817568;font-size:13px}
 .pos-customer-activity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
-.pos-customer-activity-summary>div{display:grid;gap:6px;padding:13px;border:1px solid #e7dccd;border-radius:10px;background:#fbf7f0;min-width:0}
+.pos-customer-activity-summary>div{display:grid;gap:6px;padding:13px;border:1px solid #d5e0e8;border-radius:10px;background:#f2f6f9;min-width:0}
 .pos-customer-activity-summary span{font-size:11px;color:#817568}
-.pos-customer-activity-summary strong{font-size:14px;color:#403529;overflow-wrap:anywhere}
+.pos-customer-activity-summary strong{font-size:14px;color:#344b5e;overflow-wrap:anywhere}
 .pos-customer-purchase-history{display:grid;gap:12px}
 .pos-customer-purchase-history article{border:1px solid #e5d9c9;border-radius:12px;padding:14px;background:#fffdf9}
 .pos-customer-purchase-history article>header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1px solid #eee5da}
