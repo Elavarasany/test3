@@ -34,7 +34,7 @@
 .pos-customer-purchase-items>div{display:grid;gap:3px}
 .pos-customer-purchase-items details{margin-top:4px;font-size:12px;color:#6d5e4d}
 .pos-customer-purchase-items summary{cursor:pointer;font-weight:650}
-.pos-customer-purchase-items pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f2e9;border:1px solid #e4d8c8;border-radius:7px;padding:8px;margin:5px 0}
+.pos-customer-purchase-items pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #e4d8c8;border-radius:7px;padding:8px;margin:5px 0}
 .pos-customer-balance{display:block;margin-top:10px;color:#815b35;font-weight:650}
 @media(max-width:720px){
  .pos-customer-activity-toolbar{align-items:stretch;flex-direction:column}
