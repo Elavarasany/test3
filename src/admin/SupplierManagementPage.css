@@ -1163,7 +1163,7 @@
 .supplier-variant-dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: 7005;
+  z-index: 2147483001;
   display: grid;
   place-items: center;
   padding: 24px;
