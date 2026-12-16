@@ -4,7 +4,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard, LogOut,
-  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, FileText, TrendingUp, Wallet
+  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
