@@ -175,3 +175,29 @@
 .pos-customer-purchase-items .pos-prescription-snapshot-table thead th{background:#f1f4f8;color:#263a55;font-weight:700}
 .pos-customer-purchase-items .pos-prescription-snapshot-table tbody th{background:#f7f9fb;color:#526176;text-align:left;font-weight:650;min-width:90px}
 .pos-customer-purchase-items .pos-prescription-snapshot-table td{color:#24364d;overflow-wrap:anywhere}
+
+
+/* Confirmation dialog for delivery status transitions. */
+.pos-delivery-confirm-backdrop{
+  position:fixed !important;inset:0 !important;z-index:2147483647 !important;
+  display:grid !important;place-items:center !important;box-sizing:border-box !important;
+  width:100vw !important;height:100dvh !important;margin:0 !important;padding:20px !important;
+  background:rgba(13,25,43,.48) !important;
+  -webkit-backdrop-filter:blur(8px) !important;backdrop-filter:blur(8px) !important;
+}
+.pos-delivery-confirm-backdrop > .pos-delivery-confirm-modal{
+  box-sizing:border-box !important;width:min(460px,calc(100vw - 32px)) !important;
+  max-width:460px !important;margin:0 !important;padding:22px !important;
+  border:1px solid #e1e5eb !important;border-radius:14px !important;
+  background:#fff !important;box-shadow:0 22px 65px rgba(8,18,33,.28) !important;
+}
+.pos-delivery-confirm-modal .pos-modal-toolbar h2{margin:5px 0;font-size:19px;color:#24364d}
+.pos-delivery-confirm-modal .pos-modal-toolbar p{margin:4px 0 0;color:#817568;font-size:13px}
+.pos-delivery-confirm-copy{margin:18px 0;color:#526176;font-size:13px;line-height:1.55}
+.pos-delivery-confirm-modal .pos-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-wrap{width:100%;max-width:320px;overflow-x:auto;margin:7px 0 2px}
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table{width:100%;min-width:260px;border-collapse:collapse;background:#fff;border:1px solid #e1e5eb;border-radius:8px;font-size:11px}
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table th,
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table td{padding:5px 7px;border:1px solid #edf0f3;text-align:center;vertical-align:middle}
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table thead th{background:#f1f4f8;color:#263a55;font-weight:700}
+.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table tbody th{background:#f7f9fb;color:#526176;text-align:left;font-weight:650}
