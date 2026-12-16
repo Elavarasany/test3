@@ -4659,7 +4659,7 @@ export default function PosTerminal() {
       const [data, costingData, customerData] = await Promise.all([
         apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
         apiRequest(`/admin/pos/reports/costing?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
-        apiRequest(`/admin/pos/reports/customers?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
+        apiRequest(`/admin/pos/reports/customers?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`).catch(() => null),
       ]);
       if (requestId === salesReportRequestRef.current) {
         setSalesReport(data);
