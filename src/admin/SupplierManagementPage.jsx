@@ -283,7 +283,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     }
     setLines((current) => [...current, emptyLine(variant, product)]);
     setPageError("");
-    setPickerOpen(false);
+    setExpandedProductId(null);
   };
 
   const updateLine = (variantId, field, value) => {
@@ -683,30 +683,19 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
             <div className="supplier-picker-results">
               {productsLoading ? <p className="supplier-muted">Loading catalogue...</p> : products.length === 0 ? <div className="supplier-empty-products"><Package size={28} /><strong>No active products found</strong><span>Try another search or create a new product.</span></div> :
                 products.map((product) => {
-                  const variants = variantCache[product.id] || [];
-                  const expanded = expandedProductId === product.id;
                   const productBalances = pickerStockBalances.filter((balance) => String(balance.productId) === String(product.id));
                   const stockTotals = productBalances.reduce((totals, balance) => ({
                     onHand: totals.onHand + Number(balance.onHandQuantity || 0),
                     reserved: totals.reserved + Number(balance.reservedQuantity || 0),
                     available: totals.available + Number(balance.availableQuantity ?? (Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0))),
                   }), { onHand: 0, reserved: 0, available: 0 });
-                  return <article className={"supplier-picker-product" + (expanded ? " expanded" : "")} key={product.id}>
+                  return <article className="supplier-picker-product" key={product.id}>
                     <button type="button" className="supplier-picker-product-head" onClick={() => showVariants(product)}>
                       <div className="supplier-picker-product-image">{product.imageUrl ? <img src={product.imageUrl} alt="" /> : <Package size={22} />}</div>
                       <div><strong>{titleOf(product)}</strong><span>{product.category || "Uncategorised"} · {product.gender || "Gender not set"} · ID {product.id}</span><span className="supplier-picker-stock-summary">{pickerStockLoading ? "Loading stock..." : pickerStockError ? "Stock unavailable" : `On hand ${stockTotals.onHand} · Reserved ${stockTotals.reserved} · Available ${stockTotals.available}`}</span></div>
-                      <span>{expanded ? "Hide variants" : "Choose variant"}</span>
+                      <span>Choose variant <ChevronRight size={15} /></span>
                     </button>
-                    {expanded && <div className="supplier-picker-variants">{variantLoadingId === product.id ? <span>Loading variants...</span> : variants.length === 0 ? <span>No active variants for this product. Add a variant in POS product management.</span> :
-                      variants.map((variant) => {
-                        const balance = productBalances.find((row) => String(row.variantId) === String(variant.id));
-                        const onHand = Number(balance?.onHandQuantity || 0);
-                        const reserved = Number(balance?.reservedQuantity || 0);
-                        const available = Number(balance?.availableQuantity ?? (onHand - reserved));
-                        const alreadyAdded = lines.some((line) => Number(line.variantId) === Number(variant.id));
-                        return <div key={variant.id} className="supplier-picker-variant"><div><strong>{variant.variantName}</strong><span>SKU {variant.sku}{variant.barcode ? " · " + variant.barcode : ""} · Selling ₹{Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? product.price ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span><span className="supplier-picker-variant-stock">{pickerStockLoading ? "Loading stock..." : pickerStockError ? "Stock unavailable" : `On hand: ${onHand} · Reserved: ${reserved} · Available: ${available}`}</span></div><button type="button" className="admin-secondary-button supplier-picker-add-receipt-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Added" : "Add to receipt"}</button></div>;
-                      })}
-                    </div>}
+
                   </article>;
                 })}
             </div>
@@ -715,6 +704,38 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
         </div>
       ), document.body)}
 
+      {pickerOpen && expandedProductId != null && createPortal((() => {
+        const product = products.find((row) => String(row.id) === String(expandedProductId));
+        const variants = variantCache[expandedProductId] || [];
+        const productBalances = pickerStockBalances.filter((balance) => String(balance.productId) === String(expandedProductId));
+        return product ? (
+          <div className="supplier-variant-dialog-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedProductId(null); }}>
+            <section className="supplier-variant-dialog" role="dialog" aria-modal="true" aria-labelledby="supplier-variant-dialog-title">
+              <header>
+                <div><span className="supplier-variant-dialog-eyebrow">SELECT A VARIANT</span><h2 id="supplier-variant-dialog-title">{titleOf(product)}</h2><p>{product.category || "Uncategorised"} · Product ID {product.id}</p></div>
+                <button type="button" onClick={() => setExpandedProductId(null)} aria-label="Close variant selection"><X /></button>
+              </header>
+              <div className="supplier-variant-dialog-body">
+                {variantLoadingId === product.id ? <div className="supplier-variant-dialog-empty">Loading variants...</div> : variants.length === 0 ? <div className="supplier-variant-dialog-empty">No active variants for this product. Add a variant in POS product management.</div> :
+                  variants.map((variant) => {
+                    const balance = productBalances.find((row) => String(row.variantId) === String(variant.id));
+                    const onHand = Number(balance?.onHandQuantity || 0);
+                    const reserved = Number(balance?.reservedQuantity || 0);
+                    const available = Number(balance?.availableQuantity ?? (onHand - reserved));
+                    const alreadyAdded = lines.some((line) => Number(line.variantId) === Number(variant.id));
+                    return <article key={variant.id} className="supplier-variant-dialog-row">
+                      <div className="supplier-variant-dialog-details"><strong>{variant.variantName || "Variant"}</strong><span>SKU {variant.sku || "—"}{variant.barcode ? " · " + variant.barcode : ""}</span><span className="supplier-variant-dialog-price">Selling ₹{Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? product.price ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                        <div className="supplier-variant-dialog-stock">{pickerStockLoading ? "Loading stock..." : pickerStockError ? "Stock unavailable" : <><span>On hand <b>{onHand}</b></span><span>Reserved <b>{reserved}</b></span><span>Available <b>{available}</b></span></>}</div>
+                      </div>
+                      <button type="button" className="supplier-picker-add-receipt-button" disabled={alreadyAdded} onClick={() => addVariantToReceipt(product, variant)}>{alreadyAdded ? "Already added" : <><Plus size={15} /> Add to receipt</>}</button>
+                    </article>;
+                  })}
+              </div>
+              <footer><span>{lines.length} variant{lines.length === 1 ? "" : "s"} in this receipt</span><button type="button" className="admin-secondary-button" onClick={() => setExpandedProductId(null)}>Close</button></footer>
+            </section>
+          </div>
+        ) : null;
+      })(), document.body)}
       {newProductOpen && createPortal((
         <div className="supplier-picker-overlay supplier-new-product-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !newProductSaving) setNewProductOpen(false); }}>
           <section className="supplier-new-product-panel" role="dialog" aria-modal="true" aria-labelledby="supplier-new-product-title">
