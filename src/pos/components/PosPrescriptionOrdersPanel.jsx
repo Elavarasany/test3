@@ -61,6 +61,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState("all");
   const [rows, setRows] = useState([]);
+  const [statusCounts, setStatusCounts] = useState({ PENDING: 0, FOR_DELIVERY: 0, COMPLETED: 0 });
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -78,6 +79,15 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
         : (params.set("status", status), "/admin/pos/delivery-orders?");
       const data = await apiRequest(endpoint + params.toString());
       setRows(Array.isArray(data) ? data : []);
+      const countStatuses = ["PENDING", "FOR_DELIVERY", "COMPLETED"];
+      const countResults = await Promise.all(countStatuses.map(async (orderStatus) => {
+        const countParams = new URLSearchParams({ locationId: String(locationId), status: orderStatus, search });
+        try {
+          const countRows = await apiRequest("/admin/pos/delivery-orders?" + countParams.toString());
+          return [orderStatus, Array.isArray(countRows) ? countRows.length : 0];
+        } catch { return [orderStatus, 0]; }
+      }));
+      setStatusCounts(Object.fromEntries(countResults));
     } catch (error) { onError?.(error.message); }
     finally { setLoading(false); }
   }, [locationId, status, period, search, onError]);
@@ -134,7 +144,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
     <div className="pos-order-status-tabs" role="tablist" aria-label="Delivery and customer activity">
       {tabs.map(({id,label,icon:Icon}) => <button key={id} type="button" role="tab"
         aria-selected={status === id} className={status === id ? "active" : ""}
-        onClick={() => setStatus(id)}><Icon size={17}/>{label}</button>)}
+        onClick={() => setStatus(id)}><Icon size={17}/>{label}{id !== "CUSTOMER_ACTIVITY" && <span className="pos-order-tab-count">{statusCounts[id] ?? 0}</span>}</button>)}
     </div>
 
     {status === "CUSTOMER_ACTIVITY" && <div className="pos-customer-activity-toolbar">
