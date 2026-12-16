@@ -201,3 +201,26 @@
 .pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table td{padding:5px 7px;border:1px solid #edf0f3;text-align:center;vertical-align:middle}
 .pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table thead th{background:#f1f4f8;color:#263a55;font-weight:700}
 .pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table tbody th{background:#f7f9fb;color:#526176;text-align:left;font-weight:650}
+
+
+/* Portal is mounted under document.body, so explicitly style its confirmation buttons. */
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button{
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;
+  visibility:visible !important;opacity:1 !important;position:relative !important;
+  min-height:42px !important;min-width:112px !important;padding:10px 16px !important;
+  border-radius:9px !important;font-size:13px !important;font-weight:700 !important;
+  line-height:1.2 !important;white-space:nowrap !important;cursor:pointer !important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.primary{
+  color:#fff !important;background:#14243d !important;border:1px solid #14243d !important;
+  box-shadow:0 2px 5px rgba(20,36,61,.2) !important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.primary:hover:not(:disabled){
+  color:#fff !important;background:#0e1a2c !important;border-color:#0e1a2c !important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.secondary{
+  color:#34445c !important;background:#f7f8fa !important;border:1px solid #d5dce6 !important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button:disabled{
+  opacity:.6 !important;cursor:not-allowed !important;
+}
