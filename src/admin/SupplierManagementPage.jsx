@@ -77,6 +77,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
   const [variantCache, setVariantCache] = useState({});
   const [pickerStockBalances, setPickerStockBalances] = useState([]);
   const [pickerStockLoading, setPickerStockLoading] = useState(false);
+  const [pickerStockError, setPickerStockError] = useState("");
   const [variantLoadingId, setVariantLoadingId] = useState(null);
 
   const [newProductOpen, setNewProductOpen] = useState(false);
@@ -209,18 +210,24 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
     if (!pickerOpen || !locationId) {
       setPickerStockBalances([]);
       setPickerStockLoading(false);
+      setPickerStockError("");
       return;
     }
     let cancelled = false;
     setPickerStockLoading(true);
+    setPickerStockError("");
     api.getJson(
       API_BASE_URL + "/admin/inventory/balances?locationId=" + encodeURIComponent(locationId),
       "Unable to load current stock for product selection"
     ).then((rows) => {
-      if (!cancelled) setPickerStockBalances(Array.isArray(rows) ? rows : []);
+      if (!cancelled) {
+        setPickerStockBalances(Array.isArray(rows) ? rows : []);
+        setPickerStockError("");
+      }
     }).catch((error) => {
       if (!cancelled) {
         setPickerStockBalances([]);
+        setPickerStockError(error.message || "Unable to load current stock.");
         setPageError(error.message || "Unable to load current stock for product selection.");
       }
     }).finally(() => {
@@ -687,7 +694,7 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                   return <article className={"supplier-picker-product" + (expanded ? " expanded" : "")} key={product.id}>
                     <button type="button" className="supplier-picker-product-head" onClick={() => showVariants(product)}>
                       <div className="supplier-picker-product-image">{product.imageUrl ? <img src={product.imageUrl} alt="" /> : <Package size={22} />}</div>
-                      <div><strong>{titleOf(product)}</strong><span>{product.category || "Uncategorised"} · {product.gender || "Gender not set"} · ID {product.id}</span><span className="supplier-picker-stock-summary">{pickerStockLoading ? "Loading stock..." : `On hand ${stockTotals.onHand} · Reserved ${stockTotals.reserved} · Available ${stockTotals.available}`}</span></div>
+                      <div><strong>{titleOf(product)}</strong><span>{product.category || "Uncategorised"} · {product.gender || "Gender not set"} · ID {product.id}</span><span className="supplier-picker-stock-summary">{pickerStockLoading ? "Loading stock..." : pickerStockError ? "Stock unavailable" : `On hand ${stockTotals.onHand} · Reserved ${stockTotals.reserved} · Available ${stockTotals.available}`}</span></div>
                       <span>{expanded ? "Hide variants" : "Choose variant"}</span>
                     </button>
                     {expanded && <div className="supplier-picker-variants">{variantLoadingId === product.id ? <span>Loading variants...</span> : variants.length === 0 ? <span>No active variants for this product. Add a variant in POS product management.</span> :
