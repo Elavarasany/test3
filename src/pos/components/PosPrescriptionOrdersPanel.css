@@ -149,7 +149,7 @@
   overflow-y:auto !important;
   border:1px solid rgba(255,255,255,.72) !important;
   border-radius:16px !important;
-  background:#fffdf9 !important;
+  background:#fff !important;
   box-shadow:0 24px 80px rgba(8,18,33,.3) !important;
 }
 @media(max-width:600px){
