@@ -71,9 +71,9 @@
   transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
 }
 .pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
-  border-color:#c9b69e;
-  background:#f6f0e7;
-  color:#493a2b;
+  border-color:#c3ccd8;
+  background:#edf1f6;
+  color:#263a55;
 }
 .pos-prescription-orders .pos-order-status-tabs button.active,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
