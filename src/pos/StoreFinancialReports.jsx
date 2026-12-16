@@ -12,6 +12,7 @@ const categoryOptions=[
 const paymentOptions=[["CASH","Cash"],["UPI","UPI"],["CARD","Card"],["BANK_TRANSFER","Bank transfer"],["CHEQUE","Cheque"]];
 const categoryLabel=code=>categoryOptions.find(x=>x[0]===code)?.[1]||code||"—";
 const paymentLabel=code=>paymentOptions.find(x=>x[0]===code)?.[1]||code||"—";
+const operationKey=()=>globalThis.crypto?.randomUUID?.()||("expense-"+Date.now()+"-"+Math.random().toString(36).slice(2));
 const localToday=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 
 function TrendChart({rows}){
@@ -35,11 +36,12 @@ function ExpenseModal({locationId,onClose,onSaved}){
  const [item,setItem]=useState(""),[category,setCategory]=useState("FIXED_PAYROLL"),[paymentMode,setPaymentMode]=useState("CASH");
  const [amount,setAmount]=useState(""),[expenseDate,setExpenseDate]=useState(localToday()),[notes,setNotes]=useState("");
  const [saving,setSaving]=useState(false),[error,setError]=useState("");
+ const [idempotencyKey]=useState(()=>operationKey());
  const save=async e=>{
   e.preventDefault();setError("");
   if(!item.trim()||!Number.isFinite(Number(amount))||Number(amount)<=0){setError("Enter an expense description and a valid positive amount.");return;}
   setSaving(true);
-  try{await apiRequest("/admin/pos/reports/operating-expenses",{method:"POST",body:JSON.stringify({locationId:Number(locationId),item:item.trim(),category,paymentMode,amount:Number(amount),expenseDate,notes:notes.trim()})});onSaved();}
+  try{await apiRequest("/admin/pos/reports/operating-expenses",{method:"POST",body:JSON.stringify({locationId:Number(locationId),item:item.trim(),category,paymentMode,amount:Number(amount),expenseDate,notes:notes.trim(),idempotencyKey})});onSaved();}
   catch(err){setError(err?.message||"Unable to record expense.");}
   finally{setSaving(false);}
  };
