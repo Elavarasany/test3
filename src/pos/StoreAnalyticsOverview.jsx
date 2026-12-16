@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "./api";
-import { RefreshCw, CalendarDays, TrendingUp, ReceiptText, Wallet, Users, Package, ArrowUpRight, AlertTriangle } from "lucide-react";
+import { RefreshCw, CalendarDays, TrendingUp, ReceiptText, Wallet, Package, ArrowUpRight, AlertTriangle } from "lucide-react";
 import "./StoreAnalyticsOverview.css";
 
 const currency = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -68,12 +68,15 @@ function SalesTrend({ rows }) {
 
 export default function StoreAnalyticsOverview({ locationId, from, to, onFromChange, onToChange, salesReport, costingReport, reportLoading, onRefresh, inventoryReport, inventoryReportLoading, onLoadInventory }) {\n  const [lowStockRows, setLowStockRows] = useState(null);\n  useEffect(() => {\n    let current = true;\n    if (!locationId) { setLowStockRows([]); return () => { current = false; }; }\n    apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`)\n      .then((rows) => { if (current) setLowStockRows(Array.isArray(rows) ? rows : []); })\n      .catch(() => { if (current) setLowStockRows(null); });\n    return () => { current = false; };\n  }, [locationId]);
   const posSales = Number(salesReport?.netSalesAfterRefunds ?? 0);
-  const onlineSales = Number(costingReport?.onlineSales ?? 0);
+  const onlineGrossSales = Number(costingReport?.onlineSales ?? 0);
+  const onlineRefunds = Number(costingReport?.onlineRefunds ?? 0);
+  const onlineSales = Math.max(0, onlineGrossSales - onlineRefunds);
   const totalSales = posSales + onlineSales;
   const bills = Number(salesReport?.transactionCount || 0);
   const averageBill = bills ? posSales / bills : 0;
   const inventoryValue = costingReport?.inventoryValuationComplete ? costingReport.inventoryValue : null;
   const grossProfit = costingReport?.profitabilityComplete ? costingReport.grossProfit : null;
+  const grossMargin = grossProfit != null && totalSales > 0 ? (Number(grossProfit) / totalSales) * 100 : null;
   const posShare = totalSales > 0 ? (posSales / totalSales) * 100 : 0;
   const onlineShare = totalSales > 0 ? (onlineSales / totalSales) * 100 : 0;
   const products = [...(salesReport?.topProducts || [])].sort((a,b)=>Number(b.grossLineTotal||0)-Number(a.grossLineTotal||0)).slice(0,6);
@@ -91,7 +94,7 @@ export default function StoreAnalyticsOverview({ locationId, from, to, onFromCha
       <section className="sa-kpis" aria-label="Key performance metrics">
         <article className="sa-card sa-kpi"><div className="sa-kpi-top"><div><span>Total Sales</span><strong>{currency(totalSales)}</strong></div><i><Wallet size={19}/></i></div><div className="sa-kpi-foot"><span>Net POS sales</span><b>{currency(posSales)}</b></div></article>
         <article className="sa-card sa-kpi"><div className="sa-kpi-top"><div><span>POS Bills</span><strong>{bills.toLocaleString("en-IN")}</strong></div><i><ReceiptText size={19}/></i></div><div className="sa-kpi-foot"><span>Average POS bill</span><b>{currency(averageBill)}</b></div></article>
-        <article className="sa-card sa-kpi"><div className="sa-kpi-top"><div><span>Gross Profit</span><strong>{grossProfit == null ? "Incomplete" : currency(grossProfit)}</strong></div><i><TrendingUp size={19}/></i></div><div className="sa-kpi-foot"><span>Costing status</span><b>{costingReport?.profitabilityComplete ? "Complete" : "Needs cost data"}</b></div></article>
+        <article className="sa-card sa-kpi"><div className="sa-kpi-top"><div><span>Gross Profit</span><strong>{grossProfit == null ? "Incomplete" : currency(grossProfit)}</strong></div><i><TrendingUp size={19}/></i></div><div className="sa-kpi-foot"><span>{grossMargin == null ? "Costing status" : "Gross profit margin"}</span><b>{grossMargin == null ? (costingReport?.profitabilityComplete ? "—" : "Needs cost data") : `${grossMargin.toFixed(1)}%`}</b></div></article>
         <article className="sa-card sa-kpi"><div className="sa-kpi-top"><div><span>Current Inventory Value</span><strong>{inventoryValue == null ? "Incomplete" : currency(inventoryValue)}</strong></div><i><Package size={19}/></i></div><div className="sa-kpi-foot"><span>Tracked variants</span><b>{inventoryReport?.variantCount ?? costingReport?.variantCount ?? "—"}</b></div></article>
       </section>
 
@@ -125,7 +128,7 @@ export default function StoreAnalyticsOverview({ locationId, from, to, onFromCha
         </div>
       </section>
       {costingReport && (!costingReport.profitabilityComplete || !costingReport.inventoryValuationComplete) && <p className="sa-costing-note"><AlertTriangle size={16}/> Costing is incomplete. Gross profit and inventory valuation are withheld where cost snapshots are missing. Uncosted variants: {costingReport.uncostedVariants ?? 0}; uncosted sale lines: {costingReport.uncostedSaleLines ?? 0}; uncosted restock lines: {costingReport.uncostedRestockLines ?? 0}.</p>}
-      <p className="sa-footnote">Online revenue and inventory value are taken from the existing costing report. Current inventory value is a live snapshot, not historical valuation for the selected end date. POS product rankings and bill counts are POS-only; online orders are shown separately to avoid presenting incomplete combined counts.</p>
+      <p className="sa-footnote">Online net revenue is paid online order value less processed online refunds. Inventory value is taken from the existing costing report. Current inventory value is a live snapshot, not historical valuation for the selected end date. POS product rankings and bill counts are POS-only; online orders are shown separately to avoid presenting incomplete combined counts.</p>
     </>}
   </main>;
 }
