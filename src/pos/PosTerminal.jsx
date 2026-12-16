@@ -4168,6 +4168,7 @@ export default function PosTerminal() {
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   });
   const [salesReport, setSalesReport] = useState(null);
+  const [customerSummary, setCustomerSummary] = useState(null);
   const [reportsSubsection, setReportsSubsection] = useState("overview");
   const [activeReportTable, setActiveReportTable] = useState("salesPayments");
   const [topProductsSort, setTopProductsSort] = useState({ key: "quantitySold", direction: "desc" });
@@ -4637,6 +4638,7 @@ export default function PosTerminal() {
     salesReportRequestRef.current += 1;
     setSalesReport(null);
     setCostingReport(null);
+    setCustomerSummary(null);
     setReportLoading(false);
   }, []);
 
@@ -4650,16 +4652,19 @@ export default function PosTerminal() {
     const requestedFrom = reportFrom;
     const requestedTo = reportTo;
     setSalesReport(null);
+    setCustomerSummary(null);
     setReportLoading(true);
     setError("");
     try {
-      const [data, costingData] = await Promise.all([
+      const [data, costingData, customerData] = await Promise.all([
         apiRequest(`/admin/pos/reports/sales?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
         apiRequest(`/admin/pos/reports/costing?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
+        apiRequest(`/admin/pos/reports/customers?locationId=${encodeURIComponent(requestedLocationId)}&from=${encodeURIComponent(requestedFrom)}&to=${encodeURIComponent(requestedTo)}`),
       ]);
       if (requestId === salesReportRequestRef.current) {
         setSalesReport(data);
         setCostingReport(costingData);
+        setCustomerSummary(customerData);
       }
     } catch (err) {
       if (requestId === salesReportRequestRef.current) setError(err.message);
@@ -6541,6 +6546,7 @@ export default function PosTerminal() {
                 onToChange={(value) => { invalidateSalesReport(); setReportTo(value); }}
                 salesReport={salesReport}
                 costingReport={costingReport}
+                customerSummary={customerSummary}
                 reportLoading={reportLoading}
                 onRefresh={() => { loadSalesReport(); loadInventoryReport(); }}
                 inventoryReport={inventoryReport}
