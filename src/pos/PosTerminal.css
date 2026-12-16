@@ -3354,3 +3354,6 @@
   border-radius: 10px; background: #f8fafc; color: #344256; font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
+
+.pos-history-row-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pos-history-row-actions .pos-button{white-space:nowrap}
