@@ -44,3 +44,49 @@
  .pos-customer-activity-summary{grid-template-columns:1fr}
  .pos-customer-activity-modal{padding:16px}
 }
+
+
+/* Unified slate-blue button palette for the entire Prescription Orders section. */
+.pos-prescription-orders .pos-order-status-tabs button{
+  border-color:#d5e0e8;
+  background:#f7f9fb;
+  color:#526579;
+}
+.pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
+  border-color:#b9c9d6;
+  background:#edf2f6;
+  color:#344b5e;
+}
+.pos-prescription-orders .pos-order-status-tabs button.active{
+  border-color:#425d75;
+  background:#425d75;
+  color:#fff;
+}
+.pos-prescription-orders .pos-button.primary{
+  border-color:#425d75;
+  background:#425d75;
+  color:#fff;
+}
+.pos-prescription-orders .pos-button.primary:hover:not(:disabled){
+  border-color:#344b5e;
+  background:#344b5e;
+}
+.pos-prescription-orders .pos-button.secondary{
+  border-color:#cbd8e2;
+  background:#edf2f6;
+  color:#40566b;
+}
+.pos-prescription-orders .pos-button.secondary:hover:not(:disabled){
+  border-color:#b5c6d4;
+  background:#e2eaf0;
+  color:#30485e;
+}
+.pos-prescription-orders .pos-icon-button{
+  border-color:#cbd8e2;
+  background:#edf2f6;
+  color:#40566b;
+}
+.pos-prescription-orders .pos-icon-button:hover:not(:disabled){
+  background:#e2eaf0;
+  color:#30485e;
+}
