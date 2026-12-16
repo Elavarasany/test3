@@ -4,6 +4,11 @@ import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
+const prettyJson = (value) => {
+  if (!value) return "";
+  try { return JSON.stringify(typeof value === "string" ? JSON.parse(value) : value, null, 2); }
+  catch { return String(value); }
+};
 const tabs = [
   { id: "PENDING", label: "Pending", icon: Clock3 },
   { id: "FOR_DELIVERY", label: "For Delivery", icon: PackageCheck },
@@ -67,7 +72,11 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
         return <tr key={order.id}>
           <td><strong>{order.orderNumber}</strong><small>{order.invoiceNumber}</small></td>
           <td>{order.customerName || "Walk-in"}<small>{order.customerPhone || "—"}</small></td>
-          <td>{items.map(item => <div key={item.id || item.productId}><strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small></div>)}</td>
+          <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
+            <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
+            {item.prescription && <details><summary>Power details</summary><pre>{prettyJson(item.prescription)}</pre></details>}
+            {item.lensDetails && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetails)}</pre></details>}
+          </div>)}</td>
           <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
           <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
             : status === "FOR_DELIVERY" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"COMPLETED")}>{savingId === order.id ? "Saving…" : "Mark Completed"}</button>
