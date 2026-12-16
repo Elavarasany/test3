@@ -4,7 +4,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard, LogOut,
-  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown
+  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, FileText, TrendingUp, Wallet
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -21,6 +21,7 @@ import SupplierManagementPage from "../admin/SupplierManagementPage";
 import { expirePendingCheckoutIfNeeded } from "../admin/session";
 import PosEyeTestAppointmentModal from "./PosEyeTestAppointmentModal";
 import PosPrescriptionOrdersPanel from "./components/PosPrescriptionOrdersPanel";
+import StoreAnalyticsOverview from "./StoreAnalyticsOverview";
 
 const API_BASE = API_BASE_URL;
 const money = (value) => Number(value || 0).toLocaleString("en-IN", {
@@ -4158,13 +4159,16 @@ export default function PosTerminal() {
   const salesHistoryRequestRef = useRef(0);
   const [reportFrom, setReportFrom] = useState(() => {
     const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const start = new Date(today);
+    start.setDate(today.getDate() - 14);
+    return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
   });
   const [reportTo, setReportTo] = useState(() => {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   });
   const [salesReport, setSalesReport] = useState(null);
+  const [reportsSubsection, setReportsSubsection] = useState("overview");
   const [activeReportTable, setActiveReportTable] = useState("salesPayments");
   const [topProductsSort, setTopProductsSort] = useState({ key: "quantitySold", direction: "desc" });
   const [costingReport, setCostingReport] = useState(null);
@@ -5093,6 +5097,7 @@ export default function PosTerminal() {
   useEffect(() => { if (locationId) loadCatalog(); }, [locationId, loadCatalog]);
   useEffect(() => { if (activeTab === "history") loadHistory(0); }, [activeTab, loadHistory]);
   useEffect(() => { if (activeTab === "reports") loadSalesReport(); }, [activeTab, loadSalesReport]);
+  useEffect(() => { if (activeTab === "reports" && reportsSubsection === "overview") loadInventoryReport(); }, [activeTab, reportsSubsection, loadInventoryReport]);
   useEffect(() => { if (activeTab === "inventory-report") loadInventoryReport(); }, [activeTab, loadInventoryReport]);
   useEffect(() => {
     if (activeTab === "shift-history") {
@@ -6505,6 +6510,44 @@ export default function PosTerminal() {
         ) : activeTab === "stale-payment-review" ? (
           <StalePaymentCreationReviewPanel apiRequest={apiRequest} money={money} />
         ) : activeTab === "reports" ? (
+          <>
+            <nav className="pos-reports-subnav" aria-label="Reports sections">
+              {[
+                ["reports", "Reports"],
+                ["overview", "Overview"],
+                ["sales-analytics", "Sales Analytics"],
+                ["customer-analytics", "Customer Analytics"],
+                ["inventory-analytics", "Inventory Analytics"],
+                ["wastage-control", "Wastage Control"],
+                ["financial-reports", "Financial Reports"],
+              ].map(([key, label], index) => (
+                <Fragment key={key}>
+                  {index === 1 && <span className="pos-reports-subnav-divider" aria-hidden="true" />}
+                  <button type="button" className={reportsSubsection === key ? "active" : ""}
+                    aria-current={reportsSubsection === key ? "page" : undefined}
+                    onClick={() => setReportsSubsection(key)}>
+                    {key === "reports" ? <FileText size={15}/> : key === "overview" ? <BarChart3 size={15}/> : key === "sales-analytics" ? <TrendingUp size={15}/> : key === "customer-analytics" ? <UserRound size={15}/> : key === "inventory-analytics" ? <Package size={15}/> : key === "wastage-control" ? <AlertTriangle size={15}/> : <Wallet size={15}/>}
+                    <span>{label}</span>
+                  </button>
+                </Fragment>
+              ))}
+            </nav>
+            {reportsSubsection === "overview" ? (
+              <StoreAnalyticsOverview
+                locationId={locationId}
+                from={reportFrom}
+                to={reportTo}
+                onFromChange={(value) => { invalidateSalesReport(); setReportFrom(value); }}
+                onToChange={(value) => { invalidateSalesReport(); setReportTo(value); }}
+                salesReport={salesReport}
+                costingReport={costingReport}
+                reportLoading={reportLoading}
+                onRefresh={() => { loadSalesReport(); loadInventoryReport(); }}
+                inventoryReport={inventoryReport}
+                inventoryReportLoading={inventoryReportLoading}
+                onLoadInventory={loadInventoryReport}
+              />
+            ) : reportsSubsection === "reports" ? (
           <section className="pos-history-panel pos-report-panel">
             <div className="pos-panel-heading">
               <div><h2>Sales, cost and profitability reports</h2><p>Non-GST business sales, refunds, weighted-average cost of goods sold, inventory valuation and gross profit for the selected location.</p></div>
@@ -6610,6 +6653,18 @@ export default function PosTerminal() {
                 </>}
             
           </section>
+            ) : (
+              <section className="pos-history-panel pos-report-panel pos-reports-coming-soon">
+                <div className="pos-panel-heading"><div><h2>{({
+                  "sales-analytics": "Sales Analytics",
+                  "customer-analytics": "Customer Analytics",
+                  "inventory-analytics": "Inventory Analytics",
+                  "wastage-control": "Wastage Control",
+                  "financial-reports": "Financial Reports",
+                })[reportsSubsection]}</h2><p>This dashboard section will be implemented as the next phase. The existing Reports and the new Overview are available now.</p></div></div>
+              </section>
+            )}
+          </>
         ) : activeTab === "history" ? (
           <section className="pos-history-panel">
             <div className="pos-panel-heading pos-sales-history-heading"><div><h2>Sales history</h2><p>In-store transactions across your accessible locations, including voided sales.</p></div><div className="pos-history-filters"><label className="pos-filter-label">Search all columns<input aria-label="Search all sales history columns" type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Search all columns…" /></label><label className="pos-filter-label">Location<select aria-label="Filter sales history by location" value={historyLocationFilter} onChange={(event) => { setHistoryPage(0); setHistoryLocationFilter(event.target.value); }}><option value="ALL">All accessible locations</option>{locations.map((location) => <option key={location.id} value={String(location.id)}>{location.name}</option>)}</select></label><label className="pos-filter-label">From date<input aria-label="Sales history from date" type="date" value={historyFromDate} max={historyToDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryFromDate(event.target.value); }} /></label><label className="pos-filter-label">To date<input aria-label="Sales history to date" type="date" value={historyToDate} min={historyFromDate || undefined} onChange={(event) => { setHistoryPage(0); setHistoryToDate(event.target.value); }} /></label>{(historyFromDate || historyToDate) && <button type="button" className="pos-button secondary compact" onClick={() => { setHistoryPage(0); setHistoryFromDate(""); setHistoryToDate(""); }}>Clear dates</button>}<button type="button" className="pos-button secondary compact" onClick={() => loadHistory(historyPage)} disabled={historyLoading}><RefreshCw size={16} className={historyLoading ? "pos-spin" : ""} /> Refresh</button></div></div>
