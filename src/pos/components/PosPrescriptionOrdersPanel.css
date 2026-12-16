@@ -1,0 +1,7 @@
+.pos-order-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.pos-order-status-tabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid #d9cdbb;background:#fffdf9;color:#574b3e;border-radius:10px;padding:10px 15px;font-weight:650;cursor:pointer}
+.pos-order-status-tabs button.active{background:#eee3d2;border-color:#a88e6b;color:#34291e}
+.pos-delivery-search{display:flex;align-items:center;gap:8px;max-width:440px;margin-bottom:16px}
+.pos-delivery-search input{flex:1;min-width:0}
+.pos-prescription-orders .pos-panel-heading{align-items:flex-start}
+.pos-prescription-orders .pos-history-table td small{display:block;color:#817568;margin-top:3px}
