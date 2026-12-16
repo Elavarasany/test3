@@ -115,3 +115,44 @@
   background:#f6f0e7;
   color:#493a2b;
 }
+
+
+/* Customer Activity details: viewport-level modal above the entire POS terminal. */
+.pos-prescription-orders .pos-customer-activity-backdrop{
+  position:fixed !important;
+  inset:0 !important;
+  z-index:2147483647 !important;
+  display:grid !important;
+  place-items:center !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:24px !important;
+  overflow-y:auto !important;
+  background:rgba(13,25,43,.42) !important;
+  -webkit-backdrop-filter:blur(10px) !important;
+  backdrop-filter:blur(10px) !important;
+}
+.pos-prescription-orders .pos-customer-activity-backdrop > .pos-customer-activity-modal{
+  position:relative !important;
+  width:min(920px,calc(100vw - 48px)) !important;
+  max-width:920px !important;
+  max-height:calc(100dvh - 48px) !important;
+  margin:auto !important;
+  padding:24px !important;
+  overflow-y:auto !important;
+  border:1px solid rgba(255,255,255,.72) !important;
+  border-radius:16px !important;
+  background:#fffdf9 !important;
+  box-shadow:0 24px 80px rgba(8,18,33,.3) !important;
+}
+@media(max-width:600px){
+  .pos-prescription-orders .pos-customer-activity-backdrop{padding:12px !important}
+  .pos-prescription-orders .pos-customer-activity-backdrop > .pos-customer-activity-modal{
+    width:calc(100vw - 24px) !important;
+    max-height:calc(100dvh - 24px) !important;
+    padding:16px !important;
+  }
+}
