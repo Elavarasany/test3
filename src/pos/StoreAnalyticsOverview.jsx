@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "./api";
-import { RefreshCw, CalendarDays, TrendingUp, ReceiptText, Wallet, Package, ArrowUpRight, AlertTriangle } from "lucide-react";
+import { RefreshCw, CalendarDays, TrendingUp, ReceiptText, Wallet, Package, ArrowUpRight, AlertTriangle, Users } from "lucide-react";
 import "./StoreAnalyticsOverview.css";
 
 const currency = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
