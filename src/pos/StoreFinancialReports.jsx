@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
+import {createPortal} from "react-dom";
 import {CalendarDays,RefreshCw,Download,Plus,Wallet,TrendingUp,ReceiptText,Landmark,X,AlertCircle} from "lucide-react";
 import {apiRequest} from "./api";
 import "./StoreFinancialReports.css";
@@ -45,7 +46,7 @@ function ExpenseModal({locationId,onClose,onSaved}){
   catch(err){setError(err?.message||"Unable to record expense.");}
   finally{setSaving(false);}
  };
- return <div className="sfr-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
+ return createPortal(<div className="sfr-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
   <section className="sfr-modal" role="dialog" aria-modal="true" aria-labelledby="sfr-expense-title">
    <header><div><span className="sfr-modal-icon"><Wallet size={19}/></span><div><h2 id="sfr-expense-title">Record operating expense</h2><p>Record a store expense against the selected location.</p></div></div><button type="button" className="sfr-close" onClick={onClose} disabled={saving}><X size={18}/></button></header>
    <form onSubmit={save}>
@@ -58,7 +59,7 @@ function ExpenseModal({locationId,onClose,onSaved}){
     <footer><button type="button" className="sfr-btn sfr-btn-light" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="sfr-btn sfr-btn-primary" disabled={saving}>{saving?<RefreshCw size={15} className="sfr-spin"/>:<Plus size={15}/>}Save expense</button></footer>
    </form>
   </section>
- </div>;
+ </div>,document.body);
 }
 
 export default function StoreFinancialReports({locationId,from,to,onFromChange,onToChange}){
