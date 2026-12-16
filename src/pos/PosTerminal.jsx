@@ -4224,6 +4224,7 @@ export default function PosTerminal() {
   const [selectedHistorySale, setSelectedHistorySale] = useState(null);
   const [paymentSale, setPaymentSale] = useState(null);
   const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentTendered, setPaymentTendered] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentSaving, setPaymentSaving] = useState(false);
@@ -5909,6 +5910,7 @@ export default function PosTerminal() {
   const openRecordPayment = (sale) => {
     setPaymentSale(sale);
     setPaymentAmount(Number(sale.balanceDue || 0).toFixed(2));
+    setPaymentTendered(Number(sale.balanceDue || 0).toFixed(2));
     setPaymentMethod("CASH");
     setPaymentReference("");
   };
@@ -5921,6 +5923,11 @@ export default function PosTerminal() {
       setError("Enter an amount greater than zero and no more than the pending balance.");
       return;
     }
+    const tendered = paymentMethod === "CASH" ? Number(paymentTendered || value) : value;
+    if (paymentMethod === "CASH" && (!Number.isFinite(tendered) || tendered < value)) {
+      setError("Cash received cannot be less than the payment amount.");
+      return;
+    }
     if (paymentMethod === "CASH" && (!shift?.id || shift.status !== "OPEN")) {
       setError("Open your POS shift before recording a cash payment.");
       return;
@@ -5931,7 +5938,7 @@ export default function PosTerminal() {
         method: "POST",
         body: JSON.stringify({
           amount: value.toFixed(2), paymentMethod,
-          tenderedAmount: value.toFixed(2),
+          tenderedAmount: tendered.toFixed(2),
           transactionReference: paymentReference.trim() || null,
           shiftId: shift?.id || null, idempotencyKey: newIdempotencyKey(),
         }),
@@ -6626,6 +6633,7 @@ export default function PosTerminal() {
             <div><span>Pending balance</span><strong>{money(paymentSale.balanceDue)}</strong></div>
           </div>
           <label className="pos-return-field">Payment amount<input type="number" min="0.01" max={Number(paymentSale.balanceDue || 0)} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} disabled={paymentSaving}/></label>
+          {paymentMethod === "CASH" && <label className="pos-return-field">Cash received<input type="number" min={Number(paymentAmount || 0)} step="0.01" value={paymentTendered} onChange={(event) => setPaymentTendered(event.target.value)} disabled={paymentSaving}/><small>Change: {money(Math.max(0, Number(paymentTendered || 0) - Number(paymentAmount || 0)))}</small></label>}
           <label className="pos-return-field">Payment method<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} disabled={paymentSaving}>
             <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
           </select></label>
