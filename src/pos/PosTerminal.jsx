@@ -1258,6 +1258,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   }, [view, inventoryReport, inventoryReportLoading, loadInventoryReport]);
   const [products, setProducts] = useState([]);
   const [inventoryBalances, setInventoryBalances] = useState([]);
+  const [productVariantsById, setProductVariantsById] = useState({});
   const [inventoryBalancesLoading, setInventoryBalancesLoading] = useState(false);
   const [openingCostVariantId, setOpeningCostVariantId] = useState("");
   const [openingCostUnitCost, setOpeningCostUnitCost] = useState("");
@@ -1265,6 +1266,29 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [openingCostPassword, setOpeningCostPassword] = useState("");
   const [openingCostSaving, setOpeningCostSaving] = useState(false);
   const [reconstructingCostVariantId, setReconstructingCostVariantId] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    const activeProducts = products.filter((product) => product?.id != null);
+    if (!activeProducts.length) {
+      setProductVariantsById({});
+      return () => { cancelled = true; };
+    }
+    Promise.all(activeProducts.map(async (product) => {
+      try {
+        const data = await apiRequest(`/admin/products/${product.id}/variants`);
+        return [String(product.id), (Array.isArray(data) ? data : [])
+          .filter((variant) => variant.active !== false)];
+      } catch (error) {
+        return [String(product.id), null];
+      }
+    })).then((entries) => {
+      if (!cancelled) {
+        setProductVariantsById(Object.fromEntries(entries.filter(([, variants]) => variants !== null)));
+      }
+    });
+    return () => { cancelled = true; };
+  }, [products]);
+
   const inventoryRequestRef = useRef({ balances: 0, lowStock: 0, movements: 0, stockCount: 0 });
   const [productSearch, setProductSearch] = useState("");
   const [productSort, setProductSort] = useState({ key: "name", direction: "asc" });
@@ -2348,20 +2372,37 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
 
   const getProductStockSummary = (productId) => {
     const rows = inventoryBalances.filter((balance) => String(balance.productId) === String(productId));
-    return {
-      onHand: rows.reduce((total, balance) => total + Number(balance.onHandQuantity || 0), 0),
-      reserved: rows.reduce((total, balance) => total + Number(balance.reservedQuantity || 0), 0),
-      available: rows.reduce((total, balance) => total + Number(balance.availableQuantity ?? (
-        Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0)
-      )), 0),
-      variants: rows.map((balance) => ({
+    const balanceByVariantId = new Map(rows.map((balance) => [String(balance.variantId), balance]));
+    const productVariants = productVariantsById[String(productId)];
+    // Variants are catalogue records; balances are location-specific stock records.
+    // Join them so zero-stock variants remain visible in the product inventory table.
+    const variants = Array.isArray(productVariants)
+      ? productVariants.map((variant) => {
+        const balance = balanceByVariantId.get(String(variant.id));
+        const onHand = Number(balance?.onHandQuantity || 0);
+        const reserved = Number(balance?.reservedQuantity || 0);
+        return {
+          label: [variant.variantName, variant.sku].filter(Boolean).join(" · ") || "Variant " + variant.id,
+          onHand,
+          reserved,
+          available: Number(balance?.availableQuantity ?? (onHand - reserved)),
+        };
+      })
+      : rows.map((balance) => ({
         label: [balance.variantName, balance.sku].filter(Boolean).join(" · ") || "Variant " + balance.variantId,
         onHand: Number(balance.onHandQuantity || 0),
         reserved: Number(balance.reservedQuantity || 0),
         available: Number(balance.availableQuantity ?? (
           Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0)
         )),
-      })),
+      }));
+    return {
+      onHand: rows.reduce((total, balance) => total + Number(balance.onHandQuantity || 0), 0),
+      reserved: rows.reduce((total, balance) => total + Number(balance.reservedQuantity || 0), 0),
+      available: rows.reduce((total, balance) => total + Number(balance.availableQuantity ?? (
+        Number(balance.onHandQuantity || 0) - Number(balance.reservedQuantity || 0)
+      )), 0),
+      variants,
     };
   };
 
