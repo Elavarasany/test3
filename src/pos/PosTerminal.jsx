@@ -3458,7 +3458,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           <p className="pos-retry-note">Restored products return to the active catalogue with any remaining order reservations intact. Receive stock before accepting new sales.</p>
       </section>
 
-      {removeProductTarget && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      {removeProductTarget && createPortal(<div className="pos-modal-backdrop pos-product-removal-backdrop" role="presentation" onMouseDown={(event) => {
         if (event.target === event.currentTarget && !removeProductSaving) {
           setRemoveProductTarget(null);
           setRemoveProductPassword("");
@@ -3487,7 +3487,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
             </div>
           </form>
         </section>
-      </div>}
+      </div>, document.body)}
       {productEditTarget && createPortal(<div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
         <section className="pos-procurement-modal pos-product-edit-workspace" role="dialog" aria-modal="true" aria-labelledby="pos-edit-product-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">PRODUCT CATALOGUE</span><h2 id="pos-edit-product-title">Edit Product</h2></div><button type="button" className="pos-icon-button" onClick={() => setProductEditTarget(null)} disabled={productEditSaving || productEditStockSaving} aria-label="Close edit product"><X /></button></div>
