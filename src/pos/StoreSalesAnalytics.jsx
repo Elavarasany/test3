@@ -82,7 +82,8 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
   const discounts = Number(salesReport?.discounts || 0);
   const refunds = Number(salesReport?.refunds || 0);
   const reversals = Number(salesReport?.salesReversals || 0);
-  const customerRefunds = Math.max(0, refunds - reversals);\n  const deductions = discounts + refunds;
+  const customerRefunds = Math.max(0, refunds - reversals);
+  const deductions = discounts + refunds;
   const onlineGross = Number(costingReport?.onlineSales || 0);
   const onlineRefunds = Number(costingReport?.onlineRefunds || 0);
   const onlineNet = Math.max(0, onlineGross - onlineRefunds);
@@ -145,7 +146,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
         <article className="ssa-card ssa-kpi"><header><div><h2>Total Sales</h2><strong>{money(subtotal)}</strong></div><span className="ssa-badge neutral">Gross</span></header><footer><span>Net Sales</span><b>{money(netAfterRefunds)}</b></footer></article>
         <article className="ssa-card ssa-kpi"><header><div><h2>Total Bills</h2><strong>{bills.toLocaleString("en-IN")}</strong></div><span className="ssa-badge neutral">POS</span></header><footer><span>Avg Bill Value</span><b>{money(averageBill)}</b></footer></article>
         <article className="ssa-card ssa-kpi"><header><div><h2>Peak Selling Hour</h2><strong>{peak ? `${hourLabel(peak.hourOfDay)} – ${hourLabel((Number(peak.hourOfDay) + 1) % 24)}` : "—"}</strong></div><span className="ssa-badge soft">{peak ? `${peak.bills} bills` : "No data"}</span></header><footer><span>Peak Hour Revenue</span><b>{peak ? money(peak.revenue) : "—"}</b></footer></article>
-        <article className="ssa-card ssa-kpi"><header><div><h2>Deductions &amp; Returns</h2><strong>{money(deductions)}</strong></div><span className="ssa-badge warning">{subtotal > 0 ? `${((deductions + reversals) / subtotal * 100).toFixed(1)}% of gross` : "—"}</span></header><footer><span>Refunds &amp; Returns</span><b className="ssa-danger">{money(customerRefunds)}</b></footer></article>
+        <article className="ssa-card ssa-kpi"><header><div><h2>Deductions &amp; Returns</h2><strong>{money(deductions)}</strong></div><span className="ssa-badge warning">{subtotal > 0 ? `${(deductions / subtotal * 100).toFixed(1)}% of gross` : "—"}</span></header><footer><span>Refunds &amp; Returns</span><b className="ssa-danger">{money(customerRefunds)}</b></footer></article>
       </section>
 
       <section className="ssa-grid ssa-grid-top">
@@ -180,10 +181,10 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
         <article className="ssa-card ssa-deductions"><header className="ssa-card-head"><div><h2>Discounts, Refunds &amp; Returns</h2><p>Gross-to-net revenue adjustments</p></div></header>
           <div className="ssa-deduction-list">
             <div><section><b>Discounts Given</b><small>Applied to completed POS bills</small></section><strong>{money(discounts)}</strong></div>
-            <div><section><b>Refunds Issued</b><small>{Number(salesReport.returnCount || 0)} customer return records</small></section><strong className="ssa-warning-text">{money(refunds)}</strong></div>
+            <div><section><b>Refunds Issued</b><small>{Number(salesReport.returnCount || 0)} customer return records</small></section><strong className="ssa-warning-text">{money(customerRefunds)}</strong></div>
             <div><section><b>Sales Reversals</b><small>Voided or reversed sales</small></section><strong className="ssa-danger">{money(reversals)}</strong></div>
           </div>
-          <footer className="ssa-total"><span>Total Gross-to-Net Deductions</span><b>{money(deductions + reversals)}</b></footer>
+          <footer className="ssa-total"><span>Total Gross-to-Net Deductions</span><b>{money(deductions)}</b></footer>
         </article>
       </section>
     </>}
