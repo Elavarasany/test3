@@ -1292,6 +1292,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [archivedProductsLoading, setArchivedProductsLoading] = useState(false);
   const [archivedProductsLoaded, setArchivedProductsLoaded] = useState(false);
   const [archivedRestoreId, setArchivedRestoreId] = useState(null);
+  const [restoreProductTarget, setRestoreProductTarget] = useState(null);
   const [productEditVariants, setProductEditVariants] = useState([]);
   const [productEditVariantsLoading, setProductEditVariantsLoading] = useState(false);
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
@@ -2220,9 +2221,15 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     }
   }, [onError]);
 
-  const restoreArchivedProduct = async (product) => {
-    const productName = product.name || product.specifications?.brand || product.category || "this product";
-    if (!window.confirm("Restore \"" + productName + "\" to the active POS and website catalogue? Archived available stock was written off; any units reserved for existing orders remain reserved. Receive new stock before accepting new sales.")) return;
+  const restoreArchivedProduct = (product) => {
+    if (!product?.id || archivedRestoreId != null) return;
+    setRestoreProductTarget(product);
+  };
+
+  const confirmArchivedProductRestore = async () => {
+    const product = restoreProductTarget;
+    if (!product?.id || archivedRestoreId != null) return;
+    setRestoreProductTarget(null);
     setArchivedRestoreId(product.id);
     onError("");
     try {
@@ -3486,6 +3493,27 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
               <button type="submit" className="pos-button danger" disabled={removeProductSaving || !removeProductReason.trim() || !removeProductPassword.trim()}>{removeProductSaving ? "Archiving…" : "Confirm Archive Product"}</button>
             </div>
           </form>
+        </section>
+      </div>, document.body)}
+      {restoreProductTarget && createPortal(<div className="pos-modal-backdrop pos-product-removal-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && archivedRestoreId == null) setRestoreProductTarget(null);
+      }}>
+        <section className="pos-procurement-modal pos-product-removal-modal" role="dialog" aria-modal="true" aria-labelledby="pos-restore-product-title">
+          <div className="pos-modal-toolbar">
+            <div><span className="pos-eyebrow">INVENTORY CONTROL</span><h2 id="pos-restore-product-title">Restore Product?</h2></div>
+            <button type="button" className="pos-icon-button" onClick={() => setRestoreProductTarget(null)} aria-label="Close restore confirmation"><X /></button>
+          </div>
+          <div className="pos-product-removal-warning">
+            <PackageCheck size={18} />
+            <div><strong>{restoreProductTarget.name || restoreProductTarget.specifications?.brand || restoreProductTarget.category || "This product"}</strong>
+              <p>Restore this product to the active POS and website catalogue? Archived available stock was written off. Any units reserved for existing orders remain reserved.</p>
+            </div>
+          </div>
+          <p className="pos-retry-note">Restoring does not recreate written-off stock. Receive new stock before accepting new sales.</p>
+          <div className="pos-procurement-form-actions">
+            <button type="button" className="pos-button secondary" onClick={() => setRestoreProductTarget(null)}>Cancel</button>
+            <button type="button" className="pos-button primary" onClick={confirmArchivedProductRestore}>Confirm Restore</button>
+          </div>
         </section>
       </div>, document.body)}
       {productEditTarget && createPortal(<div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !productEditSaving && !productEditStockSaving) setProductEditTarget(null); }}>
