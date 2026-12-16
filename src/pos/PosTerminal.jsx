@@ -1298,6 +1298,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
   const [productEditStockVariantId, setProductEditStockVariantId] = useState("");
   const [productEditVariantForm, setProductEditVariantForm] = useState({ size: "", color: "" });
   const [productEditStockDelta, setProductEditStockDelta] = useState("");
+  const [productEditStockUnitCost, setProductEditStockUnitCost] = useState("");
   const [productEditStockReason, setProductEditStockReason] = useState("POS inventory correction");
   const [productEditStockPassword, setProductEditStockPassword] = useState("");
   const [productEditStockSaving, setProductEditStockSaving] = useState(false);
@@ -2427,6 +2428,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
     setProductEditStockVariantId("");
     setProductEditVariantForm({ size: "", color: "" });
     setProductEditStockDelta("");
+    setProductEditStockUnitCost("");
     setProductEditStockReason("POS inventory correction");
     setProductEditStockPassword("");
     if (!product?.id || product.active === false) return;
@@ -2530,6 +2532,15 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
       onError("Enter a non-zero whole-number stock adjustment. Use a positive number to add stock or a negative number to remove stock.");
       return;
     }
+    const purchaseUnitCost = productEditStockUnitCost.trim() === "" ? null : Number(productEditStockUnitCost);
+    if (quantityDelta > 0 && (!Number.isFinite(purchaseUnitCost) || purchaseUnitCost <= 0 || purchaseUnitCost > 999999999)) {
+      onError("Enter the purchase cost per unit when adding stock.");
+      return;
+    }
+    if (quantityDelta < 0 && productEditStockUnitCost.trim() !== "") {
+      onError("Purchase cost is only entered when adding stock.");
+      return;
+    }
     if (!productEditStockReason.trim()) { onError("Enter a reason for this stock adjustment."); return; }
     if (!productEditStockPassword.trim()) { onError("Enter your staff password to authorize the stock adjustment."); return; }
 
@@ -2545,9 +2556,11 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
           quantityDelta,
           idempotencyKey: newIdempotencyKey(),
           reason: productEditStockReason.trim(),
+          unitCost: purchaseUnitCost,
         }),
       });
       setProductEditStockDelta("");
+      setProductEditStockUnitCost("");
       setProductEditStockPassword("");
       await Promise.all([onRefreshCatalog(), loadInventoryBalances()]);
       onNotice(`Stock adjusted. On hand: ${result.onHandQuantity}; available: ${result.availableQuantity}.`);
@@ -3615,6 +3628,10 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <label>Stock change (+ add / − remove)
                   <input type="number" step="1" min="-1000000" max="1000000" value={productEditStockDelta} onChange={(event) => setProductEditStockDelta(event.target.value)} placeholder="e.g. 5 or -2" disabled={productEditStockSaving || stockCountActive} required />
                 </label>
+                <label>Purchase cost per unit
+                  <input type="number" step="0.01" min="0.01" max="999999999" value={productEditStockUnitCost} onChange={(event) => setProductEditStockUnitCost(event.target.value)} placeholder={Number(productEditStockDelta) > 0 ? "Required for stock additions" : "Only needed when adding stock"} disabled={productEditStockSaving || stockCountActive || Number(productEditStockDelta) <= 0} required={Number(productEditStockDelta) > 0} />
+                  <small>Enter the actual buying cost for each unit. Inventory average cost and profit calculations will use this value.</small>
+                </label>
               </div>
               <label>Reason
                 <input value={productEditStockReason} onChange={(event) => setProductEditStockReason(event.target.value)} maxLength={500} required disabled={productEditStockSaving || stockCountActive} />
@@ -3623,7 +3640,7 @@ function InventoryPanel({ locationId, setLocationId, catalog, staffRole, onRefre
                 <input type="password" autoComplete="current-password" value={productEditStockPassword} onChange={(event) => setProductEditStockPassword(event.target.value)} placeholder="Password required for stock changes" required disabled={productEditStockSaving || stockCountActive} />
               </label>
               <div className="pos-modal-actions">
-                <button type="submit" className="pos-button primary" disabled={productEditStockSaving || stockCountActive || productEditVariantsLoading || !productEditStockVariantId || !productEditStockDelta || !productEditStockPassword.trim()}>
+                <button type="submit" className="pos-button primary" disabled={productEditStockSaving || stockCountActive || productEditVariantsLoading || !productEditStockVariantId || !productEditStockDelta || (Number(productEditStockDelta) > 0 && !(Number(productEditStockUnitCost) > 0)) || !productEditStockPassword.trim()}>
                   {productEditStockSaving ? "Adjusting stock…" : "Confirm stock adjustment"}
                 </button>
               </div>
