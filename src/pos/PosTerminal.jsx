@@ -4221,7 +4221,12 @@ export default function PosTerminal() {
   }, [error]);
   const [receipt, setReceipt] = useState(null);
   const [receiptCaptureOnly, setReceiptCaptureOnly] = useState(false);
-  const [selectedHistorySale, setSelectedHistorySale] = useState(null);
+  const [selectedHistorySale, setSelectedHistorySale] = useState(null);\n  const [paymentSale, setPaymentSale] = useState(null);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentSaving, setPaymentSaving] = useState(false);
+
   const [whatsAppResendLoading, setWhatsAppResendLoading] = useState(false);
   const [whatsAppResendConfirmOpen, setWhatsAppResendConfirmOpen] = useState(false);
   const [selectedSaleReturns, setSelectedSaleReturns] = useState(null);
@@ -5900,6 +5905,48 @@ export default function PosTerminal() {
     }
   };
 
+  const openRecordPayment = (sale) => {
+    setPaymentSale(sale);
+    setPaymentAmount(Number(sale.balanceDue || 0).toFixed(2));
+    setPaymentMethod("CASH");
+    setPaymentReference("");
+  };
+
+  const submitRecordPayment = async () => {
+    if (!paymentSale?.id || paymentSaving) return;
+    const value = Number(paymentAmount);
+    const due = Number(paymentSale.balanceDue || 0);
+    if (!Number.isFinite(value) || value <= 0 || value > due) {
+      setError("Enter an amount greater than zero and no more than the pending balance.");
+      return;
+    }
+    if (paymentMethod === "CASH" && (!shift?.id || shift.status !== "OPEN")) {
+      setError("Open your POS shift before recording a cash payment.");
+      return;
+    }
+    setPaymentSaving(true);
+    try {
+      const result = await apiRequest("/admin/pos/sales/" + paymentSale.id + "/payments", {
+        method: "POST",
+        body: JSON.stringify({
+          amount: value.toFixed(2), paymentMethod,
+          tenderedAmount: value.toFixed(2),
+          transactionReference: paymentReference.trim() || null,
+          shiftId: shift?.id || null, idempotencyKey: newIdempotencyKey(),
+        }),
+      });
+      setPaymentSale(null);
+      setNotice("Payment recorded. Remaining balance: " + money(result.balanceDue) + ".");
+      await loadHistory(historyPage);
+      if (selectedHistorySale?.id === paymentSale.id) {
+        const updated = await apiRequest("/admin/pos/sales/" + paymentSale.id);
+        setSelectedHistorySale(updated);
+      }
+      await loadCurrentShift();
+    } catch (err) { setError(err.message || "Unable to record payment."); }
+    finally { setPaymentSaving(false); }
+  };
+
   const resendHistoryInvoiceToWhatsApp = async () => {
     if (!selectedHistorySale?.id || whatsAppResendLoading) return;
     setWhatsAppResendConfirmOpen(true);
@@ -6558,13 +6605,35 @@ export default function PosTerminal() {
             <div className="pos-history-totals" aria-live="polite"><div><span>Whole Amount</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.amount)}</strong></div><div><span>Whole Paid</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.paid)}</strong></div><div className="pos-history-pending"><span>Whole Pending</span><strong>{historyTotalsLoading ? "Calculating…" : money(historyTotals.pending)}</strong></div></div>
             {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading sales…</span></div> : history.length === 0 ? <div className="pos-empty-state"><History /><strong>No POS sales found</strong><span>{historyLocationFilter === "ALL" ? "No POS sales were found in your accessible locations. Online Store orders are listed separately in Online Store Orders." : "No POS sales were found for this location. Try All accessible locations to check other stores."}</span></div> : filteredHistory.length === 0 ? <div className="pos-empty-state"><Search /><strong>No matching sales on this page</strong><span>Try another invoice number, customer name, phone number, payment method, or status. Use the page controls to search other pages.</span></div> :
               <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>{["invoiceNumber","createdAt","customerName","category","payment","amount","paid","pending","status"].map((key) => <th key={key}><button type="button" className="pos-history-sort" onClick={() => setHistorySort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" }))}>{({invoiceNumber:"Invoice",createdAt:"Date",customerName:"Customer",category:"Category",payment:"Payment",amount:"Amount",paid:"Paid",pending:"Pending",status:"Status"})[key]} <span>{historySort.key === key ? (historySort.direction === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}<th></th></tr></thead><tbody>{filteredHistory.map((sale) => <tr key={sale.id}>
-                <td><strong>{sale.invoiceNumber}</strong><small>#{sale.id}</small></td><td>{formatDate(sale.createdAt)}</td><td>{sale.customerName || "Walk-in"}<small>{sale.customerId || "No customer ID"} · {sale.customerPhone || "No phone"}</small></td><td>{[...new Set((sale.items || []).map((item) => item.category).filter(Boolean))].join(", ") || "—"}</td><td>{(sale.payments || []).map((p) => p.paymentMethod).join(" + ") || "—"}</td><td><strong>{money(sale.grandTotal)}</strong></td><td>{money(Math.max(0, Number(sale.grandTotal || 0) - Number(sale.balanceDue || 0)))}</td><td><strong className={Number(sale.balanceDue || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(Math.max(0, Number(sale.balanceDue || 0)))}</strong></td><td><span className={sale.status === "COMPLETED" ? "pos-sale-status completed" : "pos-sale-status"}>{sale.status || "UNKNOWN"}</span></td><td><button type="button" className="pos-view-button" onClick={() => openHistorySale(sale)}>View details</button></td>
+                <td><strong>{sale.invoiceNumber}</strong><small>#{sale.id}</small></td><td>{formatDate(sale.createdAt)}</td><td>{sale.customerName || "Walk-in"}<small>{sale.customerId || "No customer ID"} · {sale.customerPhone || "No phone"}</small></td><td>{[...new Set((sale.items || []).map((item) => item.category).filter(Boolean))].join(", ") || "—"}</td><td>{(sale.payments || []).map((p) => p.paymentMethod).join(" + ") || "—"}</td><td><strong>{money(sale.grandTotal)}</strong></td><td>{money(Math.max(0, Number(sale.grandTotal || 0) - Number(sale.balanceDue || 0)))}</td><td><strong className={Number(sale.balanceDue || 0) > 0 ? "pos-customer-balance-due" : ""}>{money(Math.max(0, Number(sale.balanceDue || 0)))}</strong></td><td><span className={sale.status === "COMPLETED" ? "pos-sale-status completed" : "pos-sale-status"}>{sale.status || "UNKNOWN"}</span></td><td><div className="pos-history-row-actions">{Number(sale.balanceDue || 0) > 0 && <button type="button" className="pos-button secondary compact" onClick={() => openRecordPayment(sale)}>Record payment</button>}<button type="button" className="pos-view-button" onClick={() => openHistorySale(sale)}>View details</button></div></td>
               </tr>)}</tbody></table></div>}
             <div className="pos-pagination"><span>Page {historyPages ? historyPage + 1 : 0} of {historyPages}</span><div><button type="button" disabled={historyPage <= 0 || historyLoading} onClick={() => loadHistory(historyPage - 1)} aria-label="Previous page"><ChevronLeft size={18} /></button><button type="button" disabled={historyPage + 1 >= historyPages || historyLoading} onClick={() => loadHistory(historyPage + 1)} aria-label="Next page"><ChevronRight size={18} /></button></div></div>
           </section>
         ) : null}
       </div>
 
+      {paymentSale && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !paymentSaving) setPaymentSale(null);
+      }}>
+        <section className="pos-procurement-modal" role="dialog" aria-modal="true" aria-labelledby="pos-record-payment-title">
+          <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">SALES HISTORY</span><h2 id="pos-record-payment-title">Record payment</h2></div>
+            <button type="button" className="pos-icon-button" onClick={() => setPaymentSale(null)} disabled={paymentSaving} aria-label="Close payment dialog"><X /></button></div>
+          <div className="pos-history-detail-grid">
+            <div><span>Invoice</span><strong>{paymentSale.invoiceNumber}</strong></div>
+            <div><span>Customer</span><strong>{paymentSale.customerName || "Walk-in"}</strong></div>
+            <div><span>Grand total</span><strong>{money(paymentSale.grandTotal)}</strong></div>
+            <div><span>Pending balance</span><strong>{money(paymentSale.balanceDue)}</strong></div>
+          </div>
+          <label className="pos-return-field">Payment amount<input type="number" min="0.01" max={Number(paymentSale.balanceDue || 0)} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} disabled={paymentSaving}/></label>
+          <label className="pos-return-field">Payment method<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} disabled={paymentSaving}>
+            <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
+          </select></label>
+          <label className="pos-return-field">Reference (optional)<input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} maxLength={150} disabled={paymentSaving}/></label>
+          {paymentMethod === "CASH" && (!shift?.id || shift.status !== "OPEN") && <p className="pos-return-note">Open a cashier shift to record cash received in the drawer.</p>}
+          <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setPaymentSale(null)} disabled={paymentSaving}>Cancel</button>
+            <button type="button" className="pos-button primary" onClick={submitRecordPayment} disabled={paymentSaving}>{paymentSaving ? "Saving…" : "Save payment"}</button></div>
+        </section>
+      </div>}
       {selectedHistorySale && <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedHistorySale(null); }}>
         <section className="pos-history-modal" role="dialog" aria-modal="true" aria-labelledby="pos-history-title">
           <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">TRANSACTION DETAILS</span><h2 id="pos-history-title">{selectedHistorySale.invoiceNumber}</h2></div><button type="button" className="pos-icon-button" onClick={() => setSelectedHistorySale(null)} aria-label="Close details"><X /></button></div>
