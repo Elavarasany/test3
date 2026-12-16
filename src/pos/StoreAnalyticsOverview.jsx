@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { apiRequest } from "./api";
+import React, { useMemo, useState } from "react";
 import { RefreshCw, CalendarDays, TrendingUp, ReceiptText, Wallet, Package, ArrowUpRight, AlertTriangle, Users } from "lucide-react";
 import "./StoreAnalyticsOverview.css";
 
@@ -67,15 +66,7 @@ function SalesTrend({ rows }) {
 }
 
 export default function StoreAnalyticsOverview({ locationId, from, to, onFromChange, onToChange, salesReport, costingReport, customerSummary, reportLoading, onRefresh, inventoryReport, inventoryReportLoading, onLoadInventory }) {
-  const [lowStockRows, setLowStockRows] = useState(null);
-  useEffect(() => {
-    let current = true;
-    if (!locationId) { setLowStockRows([]); return () => { current = false; }; }
-    apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`)
-      .then((rows) => { if (current) setLowStockRows(Array.isArray(rows) ? rows : []); })
-      .catch(() => { if (current) setLowStockRows(null); });
-    return () => { current = false; };
-  }, [locationId]);
+
   const posSales = Number(salesReport?.netSalesAfterRefunds ?? 0);
   const onlineGrossSales = Number(costingReport?.onlineSales ?? 0);
   const onlineRefunds = Number(costingReport?.onlineRefunds ?? 0);
@@ -93,7 +84,7 @@ export default function StoreAnalyticsOverview({ locationId, from, to, onFromCha
   const posShare = totalSales > 0 ? (posSales / totalSales) * 100 : 0;
   const onlineShare = totalSales > 0 ? (onlineSales / totalSales) * 100 : 0;
   const products = [...(salesReport?.topProducts || [])].sort((a,b)=>Number(b.grossLineTotal||0)-Number(a.grossLineTotal||0)).slice(0,6);
-  const refresh = () => { onRefresh(); onLoadInventory(); if (locationId) apiRequest(`/admin/inventory/low-stock?locationId=${encodeURIComponent(locationId)}`).then((rows) => setLowStockRows(Array.isArray(rows) ? rows : [])).catch(() => setLowStockRows(null)); };
+  const refresh = () => { onRefresh(); onLoadInventory(); };
 
   return <main className="sa-dashboard">
     <div className="sa-page-heading"><div><h1>Store Analytics — Overview</h1><p>Quick picture of overall store performance · {from} to {to}</p></div>
@@ -129,7 +120,7 @@ export default function StoreAnalyticsOverview({ locationId, from, to, onFromCha
         </article>
         <div className="sa-side-stack">
           <article className="sa-card sa-stock-card"><header className="sa-card-header"><div><h2>Stock Status</h2><p>Products requiring reorder attention</p></div><AlertTriangle size={18}/></header>
-            {inventoryReportLoading?<p className="sa-muted">Loading stock summary…</p>:inventoryReport?<div className="sa-stock-stats"><div><strong>{Number(inventoryReport.lowStockCount||0).toLocaleString("en-IN")}</strong><span>Low-stock variants</span></div><div><strong>{lowStockRows === null ? "—" : lowStockRows.filter((row) => Number(row.availableQuantity || 0) <= 0).length.toLocaleString("en-IN")}</strong><span>Out-of-stock variants</span></div></div>:<p className="sa-muted">Inventory summary is unavailable.</p>}
+            {inventoryReportLoading?<p className="sa-muted">Loading stock summary…</p>:inventoryReport?<div className="sa-stock-stats"><div><strong>{Number(inventoryReport.lowStockCount||0).toLocaleString("en-IN")}</strong><span>Low-stock variants</span></div><div><strong>{Number(inventoryReport.outOfStockCount||0).toLocaleString("en-IN")}</strong><span>Out-of-stock variants</span></div></div>:<p className="sa-muted">Inventory summary is unavailable.</p>}
             <div className="sa-inventory-value"><span>Current inventory value</span><strong>{inventoryValue == null ? "Incomplete costing" : currency(inventoryValue)}</strong></div><footer className="sa-stock-foot"><span>{inventoryReport?.variantCount ?? "—"} tracked variants</span><button type="button" onClick={onLoadInventory}>Refresh stock <ArrowUpRight size={14}/></button></footer>
           </article>
           <article className="sa-card sa-wastage-card"><header className="sa-card-header"><div><h2>Wastage Summary</h2><p>Recorded inventory loss</p></div><span className="sa-subtle-tag">Not tracked yet</span></header>
