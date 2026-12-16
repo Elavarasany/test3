@@ -12,6 +12,7 @@ const categoryOptions=[
 const paymentOptions=[["CASH","Cash"],["UPI","UPI"],["CARD","Card"],["BANK_TRANSFER","Bank transfer"],["CHEQUE","Cheque"]];
 const categoryLabel=code=>categoryOptions.find(x=>x[0]===code)?.[1]||code||"—";
 const paymentLabel=code=>paymentOptions.find(x=>x[0]===code)?.[1]||code||"—";
+const localToday=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 
 function TrendChart({rows}){
  const data=rows||[];
@@ -32,7 +33,7 @@ function TrendChart({rows}){
 
 function ExpenseModal({locationId,onClose,onSaved}){
  const [item,setItem]=useState(""),[category,setCategory]=useState("FIXED_PAYROLL"),[paymentMode,setPaymentMode]=useState("CASH");
- const [amount,setAmount]=useState(""),[expenseDate,setExpenseDate]=useState(new Date().toISOString().slice(0,10)),[notes,setNotes]=useState("");
+ const [amount,setAmount]=useState(""),[expenseDate,setExpenseDate]=useState(localToday()),[notes,setNotes]=useState("");
  const [saving,setSaving]=useState(false),[error,setError]=useState("");
  const save=async e=>{
   e.preventDefault();setError("");
@@ -48,7 +49,7 @@ function ExpenseModal({locationId,onClose,onSaved}){
    <form onSubmit={save}>
     <label className="sfr-field">Expense item<input value={item} onChange={e=>setItem(e.target.value)} maxLength="180" placeholder="e.g. Electricity bill, staff salary" required/></label>
     <div className="sfr-form-row"><label className="sfr-field">Category<select value={category} onChange={e=>setCategory(e.target.value)}>{categoryOptions.map(x=><option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label><label className="sfr-field">Payment mode<select value={paymentMode} onChange={e=>setPaymentMode(e.target.value)}>{paymentOptions.map(x=><option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label></div>
-    <div className="sfr-form-row"><label className="sfr-field">Amount (₹)<input type="number" min="0.01" step="0.01" max="999999999.99" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.00" required/></label><label className="sfr-field">Expense date<input type="date" max={new Date().toISOString().slice(0,10)} value={expenseDate} onChange={e=>setExpenseDate(e.target.value)} required/></label></div>
+    <div className="sfr-form-row"><label className="sfr-field">Amount (₹)<input type="number" min="0.01" step="0.01" max="999999999.99" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.00" required/></label><label className="sfr-field">Expense date<input type="date" max={localToday()} value={expenseDate} onChange={e=>setExpenseDate(e.target.value)} required/></label></div>
     <label className="sfr-field">Notes <span>(optional)</span><textarea rows="3" maxLength="500" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Voucher reference or additional details…"/></label>
     {error&&<p className="sfr-form-error" role="alert">{error}</p>}
     <p className="sfr-modal-note"><AlertCircle size={15}/> Expense entries are retained in the audit ledger. This screen does not allow editing or deleting recorded expenses.</p>
