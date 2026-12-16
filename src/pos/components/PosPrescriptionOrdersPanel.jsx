@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Clock3, PackageCheck, RefreshCw, Search } from "lucide-react";
-import { apiRequest } from "../api";\nimport "./PosPrescriptionOrdersPanel.css";
+import { apiRequest } from "../api";
+import "./PosPrescriptionOrdersPanel.css";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
 const tabs = [
