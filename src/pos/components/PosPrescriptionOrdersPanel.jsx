@@ -145,7 +145,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
           </tr>;
         })}</tbody></table></div>}
 
-    {selectedCustomer && <div className="pos-modal-backdrop" role="presentation" onMouseDown={event => {
+    {selectedCustomer && <div className="pos-modal-backdrop pos-customer-activity-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) setSelectedCustomer(null);
     }}>
       <section className="pos-procurement-modal pos-customer-activity-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-activity-title">
