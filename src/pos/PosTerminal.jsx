@@ -6058,6 +6058,29 @@ export default function PosTerminal() {
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "payment-review" ? "active" : ""}`} aria-current={activeTab === "payment-review" ? "page" : undefined} onClick={() => setActiveTab("payment-review")}><AlertCircle size={15} /><span>Payment exceptions</span></button>}
           {canViewHistory && <button type="button" className={`pos-primary-link ${activeTab === "stale-payment-review" ? "active" : ""}`} aria-current={activeTab === "stale-payment-review" ? "page" : undefined} onClick={() => setActiveTab("stale-payment-review")}><Clock3 size={15} /><span>Payment review</span></button>}
         </nav>
+        {activeTab === "reports" && (
+        <nav className="pos-reports-subnav" aria-label="Reports sections">
+          {[
+            ["reports", "Reports"],
+            ["overview", "Overview"],
+            ["sales-analytics", "Sales Analytics"],
+            ["customer-analytics", "Customer Analytics"],
+            ["inventory-analytics", "Inventory Analytics"],
+            ["wastage-control", "Wastage Control"],
+            ["financial-reports", "Financial Reports"],
+          ].map(([key, label], index) => (
+            <Fragment key={key}>
+              {index === 1 && <span className="pos-reports-subnav-divider" aria-hidden="true" />}
+              <button type="button" className={reportsSubsection === key ? "active" : ""}
+                aria-current={reportsSubsection === key ? "page" : undefined}
+                onClick={() => setReportsSubsection(key)}>
+                {key === "reports" ? <FileText size={15}/> : key === "overview" ? <BarChart3 size={15}/> : key === "sales-analytics" ? <TrendingUp size={15}/> : key === "customer-analytics" ? <UserRound size={15}/> : key === "inventory-analytics" ? <Package size={15}/> : key === "wastage-control" ? <AlertTriangle size={15}/> : <Wallet size={15}/>}
+                <span>{label}</span>
+              </button>
+            </Fragment>
+          ))}
+        </nav>
+        )}
       </header>
 
       {activeTab === "inventory" && <aside className="pos-main-sidebar pos-inventory-sidebar" aria-label="Inventory subsections">
@@ -6516,27 +6539,7 @@ export default function PosTerminal() {
           <StalePaymentCreationReviewPanel apiRequest={apiRequest} money={money} />
         ) : activeTab === "reports" ? (
           <>
-            <nav className="pos-reports-subnav" aria-label="Reports sections">
-              {[
-                ["reports", "Reports"],
-                ["overview", "Overview"],
-                ["sales-analytics", "Sales Analytics"],
-                ["customer-analytics", "Customer Analytics"],
-                ["inventory-analytics", "Inventory Analytics"],
-                ["wastage-control", "Wastage Control"],
-                ["financial-reports", "Financial Reports"],
-              ].map(([key, label], index) => (
-                <Fragment key={key}>
-                  {index === 1 && <span className="pos-reports-subnav-divider" aria-hidden="true" />}
-                  <button type="button" className={reportsSubsection === key ? "active" : ""}
-                    aria-current={reportsSubsection === key ? "page" : undefined}
-                    onClick={() => setReportsSubsection(key)}>
-                    {key === "reports" ? <FileText size={15}/> : key === "overview" ? <BarChart3 size={15}/> : key === "sales-analytics" ? <TrendingUp size={15}/> : key === "customer-analytics" ? <UserRound size={15}/> : key === "inventory-analytics" ? <Package size={15}/> : key === "wastage-control" ? <AlertTriangle size={15}/> : <Wallet size={15}/>}
-                    <span>{label}</span>
-                  </button>
-                </Fragment>
-              ))}
-            </nav>
+
             {reportsSubsection === "overview" ? (
               <StoreAnalyticsOverview
                 locationId={locationId}
