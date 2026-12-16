@@ -4221,7 +4221,8 @@ export default function PosTerminal() {
   }, [error]);
   const [receipt, setReceipt] = useState(null);
   const [receiptCaptureOnly, setReceiptCaptureOnly] = useState(false);
-  const [selectedHistorySale, setSelectedHistorySale] = useState(null);\n  const [paymentSale, setPaymentSale] = useState(null);
+  const [selectedHistorySale, setSelectedHistorySale] = useState(null);
+  const [paymentSale, setPaymentSale] = useState(null);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [paymentReference, setPaymentReference] = useState("");
