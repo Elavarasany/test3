@@ -73,7 +73,7 @@ export default function StoreAnalyticsOverview({ locationId, from, to, onFromCha
   const onlineSales = Math.max(0, onlineGrossSales - onlineRefunds);
   const totalSales = posSales + onlineSales;
   const bills = Number(salesReport?.transactionCount || 0);
-  const averageBill = bills ? posSales / bills : 0;
+  const averageBill = bills ? Number(salesReport?.netSalesBeforeRefunds || 0) / bills : 0;
   const inventoryValue = costingReport?.inventoryValuationComplete ? costingReport.inventoryValue : null;
   const activeCustomers = Number(customerSummary?.activeCustomers || 0);
   const newCustomers = Number(customerSummary?.newCustomers || 0);
