@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Clock3, PackageCheck, RefreshCw, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Clock3, PackageCheck, RefreshCw, Search, Users, X, CalendarClock, Eye } from "lucide-react";
 import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
 
@@ -9,28 +9,44 @@ const prettyJson = (value) => {
   try { return JSON.stringify(typeof value === "string" ? JSON.parse(value) : value, null, 2); }
   catch { return String(value); }
 };
+const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const tabs = [
   { id: "PENDING", label: "Pending", icon: Clock3 },
   { id: "FOR_DELIVERY", label: "For Delivery", icon: PackageCheck },
   { id: "COMPLETED", label: "Completed", icon: CheckCircle2 },
+  { id: "CUSTOMER_ACTIVITY", label: "Customer Activity", icon: Users },
+];
+const periods = [
+  { value: "week", label: "Week ago" },
+  { value: "month", label: "Month ago" },
+  { value: "6months", label: "6 months ago" },
+  { value: "1year", label: "1 year ago" },
 ];
 
 export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onError }) {
   const [status, setStatus] = useState("PENDING");
   const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState("month");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [customerHistory, setCustomerHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
   const load = useCallback(async () => {
     if (!locationId) { setRows([]); return; }
     setLoading(true);
     try {
-      const params = new URLSearchParams({ locationId: String(locationId), status, search });
-      const data = await apiRequest("/admin/pos/delivery-orders?" + params.toString());
+      const params = new URLSearchParams({ locationId: String(locationId), search });
+      const endpoint = status === "CUSTOMER_ACTIVITY"
+        ? (params.set("period", period), "/admin/pos/delivery-orders/customer-activity?")
+        : (params.set("status", status), "/admin/pos/delivery-orders?");
+      const data = await apiRequest(endpoint + params.toString());
       setRows(Array.isArray(data) ? data : []);
     } catch (error) { onError?.(error.message); }
     finally { setLoading(false); }
-  }, [locationId, status, search, onError]);
+  }, [locationId, status, period, search, onError]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -46,42 +62,117 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
     finally { setSavingId(null); }
   };
 
+  const openCustomer = async (customer) => {
+    setSelectedCustomer(customer);
+    setCustomerHistory([]);
+    setHistoryLoading(true);
+    try {
+      const params = new URLSearchParams({ locationId: String(locationId) });
+      const data = await apiRequest("/admin/pos/delivery-orders/customer-activity/"
+        + encodeURIComponent(customer.customerKey) + "?" + params.toString());
+      setCustomerHistory(Array.isArray(data) ? data : []);
+    } catch (error) { onError?.(error.message); }
+    finally { setHistoryLoading(false); }
+  };
+
+  const groupedHistory = useMemo(() => {
+    const groups = new Map();
+    customerHistory.forEach((item) => {
+      if (!groups.has(item.saleId)) groups.set(item.saleId, { ...item, items: [] });
+      groups.get(item.saleId).items.push(item);
+    });
+    return [...groups.values()];
+  }, [customerHistory]);
+
   return <section className="pos-prescription-orders">
     <div className="pos-panel-heading">
       <div><span className="pos-eyebrow">POS · OPTICAL DELIVERY</span><h2>Prescription & product orders</h2>
-        <p>Every completed sale containing eyeglasses, power sunglasses or optical lenses appears here automatically.</p></div>
+        <p>Track eyeglasses, power sunglasses and optical lens purchases from checkout through collection.</p></div>
       <button type="button" className="pos-button secondary compact" onClick={load} disabled={loading}>
         <RefreshCw size={16} className={loading ? "pos-spin" : ""}/> Refresh
       </button>
     </div>
-    <div className="pos-order-status-tabs" role="tablist" aria-label="Delivery status">
+    <div className="pos-order-status-tabs" role="tablist" aria-label="Delivery and customer activity">
       {tabs.map(({id,label,icon:Icon}) => <button key={id} type="button" role="tab"
         aria-selected={status === id} className={status === id ? "active" : ""}
         onClick={() => setStatus(id)}><Icon size={17}/>{label}</button>)}
     </div>
+
+    {status === "CUSTOMER_ACTIVITY" && <div className="pos-customer-activity-toolbar">
+      <div><strong>Last prescription purchase</strong><span>Customers appear when their latest eligible purchase falls within this period.</span></div>
+      <select aria-label="Last prescription purchase period" value={period} onChange={event => setPeriod(event.target.value)}>
+        {periods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </div>}
+
     <label className="pos-filter-label pos-delivery-search"><Search size={16}/><input type="search" value={search}
-      onChange={event => setSearch(event.target.value)} placeholder="Search order, invoice, customer or phone"/></label>
-    {loading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading orders…</span></div>
-      : rows.length === 0 ? <div className="pos-empty-state"><PackageCheck/><strong>No {status === "FOR_DELIVERY" ? "for-delivery" : status.toLowerCase()} orders</strong>
-        <span>Eligible completed POS sales will be added automatically.</span></div>
-      : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>
-        <th>Order / Invoice</th><th>Customer</th><th>Products</th><th>Total</th><th>Paid</th><th>Balance</th><th>Action</th>
-      </tr></thead><tbody>{rows.map(order => {
-        let items = [];
-        try { items = JSON.parse(order.itemsJson || "[]"); } catch { items = []; }
-        return <tr key={order.id}>
-          <td><strong>{order.orderNumber}</strong><small>{order.invoiceNumber}</small></td>
-          <td>{order.customerName || "Walk-in"}<small>{order.customerPhone || "—"}</small></td>
-          <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
-            <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
-            {item.prescription && <details><summary>Power details</summary><pre>{prettyJson(item.prescription)}</pre></details>}
-            {item.lensDetails && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetails)}</pre></details>}
-          </div>)}</td>
-          <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
-          <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
-            : status === "FOR_DELIVERY" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"COMPLETED")}>{savingId === order.id ? "Saving…" : "Mark Completed"}</button>
-            : <span className="pos-sale-status completed">Customer collected</span>}</td>
-        </tr>;
-      })}</tbody></table></div>}
+      onChange={event => setSearch(event.target.value)}
+      placeholder={status === "CUSTOMER_ACTIVITY" ? "Search customer name, mobile or customer ID" : "Search order, invoice, customer or phone"}/></label>
+
+    {loading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading…</span></div>
+      : rows.length === 0 ? <div className="pos-empty-state"><PackageCheck/>
+        <strong>{status === "CUSTOMER_ACTIVITY" ? "No customers in this period" : `No ${status === "FOR_DELIVERY" ? "for-delivery" : status.toLowerCase()} orders`}</strong>
+        <span>{status === "CUSTOMER_ACTIVITY" ? "Try a longer period or clear the search." : "Eligible completed POS sales will be added automatically."}</span></div>
+      : status === "CUSTOMER_ACTIVITY"
+        ? <div className="pos-history-table-wrap"><table className="pos-history-table pos-customer-activity-table"><thead><tr>
+            <th>Customer</th><th>Customer ID</th><th>Last purchase</th><th>Category</th><th>Prescription purchases</th><th>Latest bill</th><th>Action</th>
+          </tr></thead><tbody>{rows.map(customer => <tr key={customer.customerKey}>
+            <td><strong>{customer.customerName || "Walk-in customer"}</strong><small>{customer.customerPhone || "No mobile recorded"}</small></td>
+            <td>{customer.nmkCustomerId || "Guest"}</td>
+            <td><strong>{dateTime(customer.lastPurchaseAt)}</strong><small>{customer.latestInvoiceNumber}</small></td>
+            <td>{customer.latestCategory || "—"}</td>
+            <td><strong>{customer.prescriptionPurchaseCount}</strong><small>All-time eligible sales</small></td>
+            <td>{money(customer.latestPurchaseTotal)}</td>
+            <td><button type="button" className="pos-button secondary compact" onClick={() => openCustomer(customer)}><Eye size={15}/> View details</button></td>
+          </tr>)}</tbody></table></div>
+        : <div className="pos-history-table-wrap"><table className="pos-history-table"><thead><tr>
+          <th>Order / Invoice</th><th>Customer</th><th>Products</th><th>Total</th><th>Paid</th><th>Balance</th><th>Action</th>
+        </tr></thead><tbody>{rows.map(order => {
+          let items = [];
+          try { items = JSON.parse(order.itemsJson || "[]"); } catch { items = []; }
+          return <tr key={order.id}>
+            <td><strong>{order.orderNumber}</strong><small>{order.invoiceNumber}</small></td>
+            <td>{order.customerName || "Walk-in"}<small>{order.customerPhone || "—"}</small></td>
+            <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
+              <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
+              {item.prescription && <details><summary>Power details</summary><pre>{prettyJson(item.prescription)}</pre></details>}
+              {item.lensDetails && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetails)}</pre></details>}
+            </div>)}</td>
+            <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
+            <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
+              : status === "FOR_DELIVERY" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"COMPLETED")}>{savingId === order.id ? "Saving…" : "Mark Completed"}</button>
+              : <span className="pos-sale-status completed">Customer collected</span>}</td>
+          </tr>;
+        })}</tbody></table></div>}
+
+    {selectedCustomer && <div className="pos-modal-backdrop" role="presentation" onMouseDown={event => {
+      if (event.target === event.currentTarget) setSelectedCustomer(null);
+    }}>
+      <section className="pos-procurement-modal pos-customer-activity-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-activity-title">
+        <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER ACTIVITY · PURCHASE HISTORY</span>
+          <h2 id="pos-customer-activity-title">{selectedCustomer.customerName || "Walk-in customer"}</h2>
+          <p>{selectedCustomer.customerPhone || "No mobile"} · {selectedCustomer.nmkCustomerId || "Guest customer"}</p></div>
+          <button type="button" className="pos-icon-button" onClick={() => setSelectedCustomer(null)} aria-label="Close customer history"><X/></button>
+        </div>
+        <div className="pos-customer-activity-summary">
+          <div><span>Last purchase</span><strong>{dateTime(selectedCustomer.lastPurchaseAt)}</strong></div>
+          <div><span>Prescription purchases</span><strong>{selectedCustomer.prescriptionPurchaseCount}</strong></div>
+          <div><span>Eligible sales total</span><strong>{money(selectedCustomer.prescriptionSpend)}</strong></div>
+        </div>
+        {historyLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/>Loading purchase history…</div>
+          : groupedHistory.length === 0 ? <div className="pos-empty-state">No prescription purchase details found.</div>
+          : <div className="pos-customer-purchase-history">{groupedHistory.map(sale => <article key={sale.saleId}>
+            <header><div><strong>{sale.invoiceNumber}</strong><small>{dateTime(sale.purchasedAt)}</small></div>
+              <strong>{money(sale.grandTotal)}</strong></header>
+            <div className="pos-customer-purchase-items">{sale.items.map(item => <div key={item.saleItemId}>
+              <strong>{item.productName}</strong><span>{item.category} · Qty {item.quantity} · {money(item.lineTotal)}</span>
+              {item.prescriptionJson && <details><summary>Prescription snapshot</summary><pre>{prettyJson(item.prescriptionJson)}</pre></details>}
+              {item.lensDetailsJson && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetailsJson)}</pre></details>}
+            </div>)}</div>
+            {Number(sale.balanceDue) > 0 && <small className="pos-customer-balance">Balance due: {money(sale.balanceDue)}</small>}
+          </article>)}</div>}
+        <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setSelectedCustomer(null)}>Close</button></div>
+      </section>
+    </div>}
   </section>;
 }
