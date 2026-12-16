@@ -44,6 +44,7 @@ function RecordWastageModal({variants,onClose,onSaved}){
  const [reasonCode,setReasonCode]=useState("DAMAGED");
  const [reasonDetail,setReasonDetail]=useState("");
  const [saving,setSaving]=useState(false);
+ const [idempotencyKey]=useState(()=>newOperationKey());
  const [error,setError]=useState("");
  const selected=variants.find(v=>String(v.variantId)===String(variantId));
  const save=async event=>{
@@ -55,7 +56,7 @@ function RecordWastageModal({variants,onClose,onSaved}){
   try{
    await apiRequest("/admin/pos/reports/wastage",{method:"POST",body:JSON.stringify({
     locationId:selected.locationId||undefined,variantId:Number(variantId),quantity:Number(quantity),reasonCode,
-    reasonDetail:reasonDetail.trim(),idempotencyKey:newOperationKey()
+    reasonDetail:reasonDetail.trim(),idempotencyKey
    })});
    onSaved();
   }catch(e){setError(e?.message||"Unable to record wastage.");}
