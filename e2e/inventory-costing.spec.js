@@ -196,6 +196,8 @@ test.describe("inventory costing and financial reports", () => {
     await openPos(page);
 
     await page.getByRole("button", { name: "Reports", exact: true }).click();
+    await page.getByRole("navigation", { name: "Reports sections" })
+      .getByRole("button", { name: "Reports", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Sales, cost and profitability reports" })).toBeVisible();
     await expect(page.getByText("Gross profit", { exact: true })).toBeVisible();
