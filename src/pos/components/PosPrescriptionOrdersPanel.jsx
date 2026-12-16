@@ -5,10 +5,31 @@ import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
-const prettyJson = (value) => {
-  if (!value) return "";
-  try { return JSON.stringify(typeof value === "string" ? JSON.parse(value) : value, null, 2); }
-  catch { return String(value); }
+const prescriptionRows = (value, prefix = "") => {
+  if (value == null || value === "") return [];
+  let parsed = value;
+  if (typeof value === "string") {
+    try { parsed = JSON.parse(value); } catch { return [{ label: prefix || "Prescription", value }]; }
+  }
+  if (Array.isArray(parsed)) {
+    return parsed.flatMap((entry, index) => prescriptionRows(entry, prefix ? `${prefix} · ${index + 1}` : `Reading ${index + 1}`));
+  }
+  if (typeof parsed === "object") {
+    return Object.entries(parsed).flatMap(([key, entry]) => {
+      const label = prefix ? `${prefix} · ${key}` : key;
+      return entry != null && typeof entry === "object"
+        ? prescriptionRows(entry, label)
+        : [{ label, value: Array.isArray(entry) ? entry.join(", ") : String(entry ?? "—") }];
+    });
+  }
+  return [{ label: prefix || "Prescription", value: String(parsed) }];
+};
+const PrescriptionSnapshot = ({ value }) => {
+  const rows = prescriptionRows(value);
+  if (!rows.length) return <span>—</span>;
+  return <table className="pos-prescription-snapshot-table"><tbody>{rows.map((row, index) =>
+    <tr key={index}><th>{row.label.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ")}</th><td>{row.value}</td></tr>
+  )}</tbody></table>;
 };
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const tabs = [
@@ -167,7 +188,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
               <strong>{money(sale.grandTotal)}</strong></header>
             <div className="pos-customer-purchase-items">{sale.items.map(item => <div key={item.saleItemId}>
               <strong>{item.productName}</strong><span>{item.category} · Qty {item.quantity} · {money(item.lineTotal)}</span>
-              {item.prescriptionJson && <details><summary>Prescription snapshot</summary><pre>{prettyJson(item.prescriptionJson)}</pre></details>}
+              {item.prescriptionJson && <details><summary>Prescription snapshot</summary><PrescriptionSnapshot value={item.prescriptionJson}/></details>}
               {item.lensDetailsJson && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetailsJson)}</pre></details>}
             </div>)}</div>
             {Number(sale.balanceDue) > 0 && <small className="pos-customer-balance">Balance due: {money(sale.balanceDue)}</small>}
