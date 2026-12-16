@@ -41,16 +41,16 @@ const tabs = [
   { id: "CUSTOMER_ACTIVITY", label: "Customer Activity", icon: Users },
 ];
 const periods = [
+  { value: "all", label: "All" },
   { value: "week", label: "Week ago" },
   { value: "month", label: "Month ago" },
-  { value: "6months", label: "6 months ago" },
-  { value: "1year", label: "1 year ago" },
+  { value: "1year", label: "Year ago" },
 ];
 
 export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onError }) {
   const [status, setStatus] = useState("PENDING");
   const [search, setSearch] = useState("");
-  const [period, setPeriod] = useState("month");
+  const [period, setPeriod] = useState("all");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState(null);
@@ -123,7 +123,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
     </div>
 
     {status === "CUSTOMER_ACTIVITY" && <div className="pos-customer-activity-toolbar">
-      <div><strong>Last prescription purchase</strong><span>Customers appear when their latest eligible purchase falls within this period.</span></div>
+      <div><strong>Last prescription purchase</strong><span>Week, month and year filters show customers whose last eligible purchase was at least that long ago.</span></div>
       <select aria-label="Last prescription purchase period" value={period} onChange={event => setPeriod(event.target.value)}>
         {periods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
@@ -136,7 +136,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
     {loading ? <div className="pos-empty-state"><RefreshCw className="pos-spin"/><span>Loading…</span></div>
       : rows.length === 0 ? <div className="pos-empty-state"><PackageCheck/>
         <strong>{status === "CUSTOMER_ACTIVITY" ? "No customers in this period" : `No ${status === "FOR_DELIVERY" ? "for-delivery" : status.toLowerCase()} orders`}</strong>
-        <span>{status === "CUSTOMER_ACTIVITY" ? "Try a longer period or clear the search." : "Eligible completed POS sales will be added automatically."}</span></div>
+        <span>{status === "CUSTOMER_ACTIVITY" ? "No customers match this purchase-age filter. Try another filter or clear the search." : "Eligible completed POS sales will be added automatically."}</span></div>
       : status === "CUSTOMER_ACTIVITY"
         ? <div className="pos-history-table-wrap"><table className="pos-history-table pos-customer-activity-table"><thead><tr>
             <th>Customer</th><th>Customer ID</th><th>Last purchase</th><th>Category</th><th>Prescription purchases</th><th>Latest bill</th><th>Action</th>
