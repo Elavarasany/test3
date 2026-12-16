@@ -7,6 +7,7 @@ import "./StoreFinancialReports.css";
 const money=value=>value==null?"—":Number(value||0).toLocaleString("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2,maximumFractionDigits:2});
 const count=value=>Number(value||0).toLocaleString("en-IN");
 const dateText=value=>{if(!value)return "—";const d=new Date(value+"T00:00:00");return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});};
+const dateTimeText=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});};
 const categoryOptions=[
  ["FIXED_PAYROLL","Fixed · Payroll"],["FIXED_RENT","Fixed · Rent"],["UTILITIES","Utilities"],["OPERATIONS","Operations"],["MAINTENANCE","Maintenance"],["OTHER","Other"]
 ];
@@ -64,7 +65,7 @@ function ExpenseModal({locationId,onClose,onSaved}){
 
 export default function StoreFinancialReports({locationId,from,to,onFromChange,onToChange}){
  const [data,setData]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[reload,setReload]=useState(0);
- const [plView,setPlView]=useState("statement"),[expenseFilter,setExpenseFilter]=useState("ALL"),[showExpense,setShowExpense]=useState(false);
+ const [plView,setPlView]=useState("statement"),[expenseFilter,setExpenseFilter]=useState("ALL"),[showExpense,setShowExpense]=useState(false),[supplierFilter,setSupplierFilter]=useState("ALL");
  const load=()=>setReload(x=>x+1);
  useEffect(()=>{
   let active=true;
@@ -79,7 +80,7 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
  const filtered=useMemo(()=>expenseFilter==="ALL"?entries:entries.filter(e=>e.category===expenseFilter),[entries,expenseFilter]);
  const exportCsv=()=>{
   if(!data)return;
-  const rows=[["NMK OPTICALS — Profit & Loss",from+" to "+to],["Metric","Amount"],["Gross sales",data.grossSales],["Discounts",data.discounts],["Refunds",data.refunds],["Net sales",data.netSales],["Net cost of goods sold",data.netCogs],["Gross profit",data.grossProfit],["Operating expenses",data.operatingExpenses],["Net operating profit",data.netOperatingProfit],["Inventory value",data.inventoryValue],[],["Expense item","Voucher","Category","Payment mode","Amount","Expense date","Recorded by"],...entries.map(e=>[e.item,e.voucher,categoryLabel(e.category),paymentLabel(e.paymentMode),e.amount,e.expenseDate,e.recordedBy])];
+  const rows=[["NMK OPTICALS — Profit & Loss",from+" to "+to],["Metric","Amount"],["Gross sales",data.grossSales],["Discounts",data.discounts],["Refunds",data.refunds],["Net sales",data.netSales],["Net cost of goods sold",data.netCogs],["Gross profit",data.grossProfit],["Operating expenses",data.operatingExpenses],["Net operating profit",data.netOperatingProfit],["Inventory value",data.inventoryValue],[],["Expense item","Voucher","Category","Payment mode","Amount","Expense date","Recorded by"],...entries.map(e=>[e.item,e.voucher,categoryLabel(e.category),paymentLabel(e.paymentMode),e.amount,e.expenseDate,e.recordedBy]),[],["Supplier purchases & payments"],["Supplier bill","Supplier","Bill type","Bill date","Bill amount","Paid by report end","Outstanding by report end"],...(data.supplierBills||[]).map(b=>[b.invoiceNumber,b.supplierName,b.billTypeLabel||b.billType,b.invoiceDate,b.amount,b.paidToDate,b.outstandingAsOfEnd]),[],["Payment date","Supplier","Bill reference","Method","Reference","Amount","Recorded by"],...(data.supplierPaymentEntries||[]).map(p=>[p.paidAt,p.supplierName,p.invoiceNumber,p.paymentMethod,p.reference,p.amount,p.recordedBy])];
   const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="nmk-financial-report-"+from+"-to-"+to+".csv";a.click();URL.revokeObjectURL(url);
  };
@@ -87,6 +88,10 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
  const margin=data?.grossProfit==null||!netSales?null:Number(data.grossProfit)/netSales*100;
  const netMargin=data?.netOperatingProfit==null||!netSales?null:Number(data.netOperatingProfit)/netSales*100;
  const breakdown=data?.expenseBreakdown||[];
+ const supplierBills=data?.supplierBills||[],supplierPayments=data?.supplierPaymentEntries||[];
+ const supplierNames=[...new Set([...supplierBills.map(x=>x.supplierName),...supplierPayments.map(x=>x.supplierName)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const visibleSupplierBills=supplierFilter==="ALL"?supplierBills:supplierBills.filter(x=>x.supplierName===supplierFilter);
+ const visibleSupplierPayments=supplierFilter==="ALL"?supplierPayments:supplierPayments.filter(x=>x.supplierName===supplierFilter);
  return <main className="sfr-page">
   <div className="sfr-page-head"><div><h1>Store Analytics — Financial Reports</h1><p>Profit &amp; loss, recorded operating expenses and inventory valuation · {from} – {to}</p></div>
    <div className="sfr-actions"><label className="sfr-date"><CalendarDays size={15}/>From<input type="date" value={from} max={to} onChange={e=>onFromChange(e.target.value)}/></label><label className="sfr-date"><CalendarDays size={15}/>To<input type="date" value={to} min={from} onChange={e=>onToChange(e.target.value)}/></label>
@@ -120,6 +125,23 @@ export default function StoreFinancialReports({locationId,from,to,onFromChange,o
     <div className="sfr-table-wrap"><table><thead><tr><th>Expense item</th><th>Voucher</th><th>Category</th><th>Payment mode</th><th className="right">Amount</th><th className="right">Recorded</th></tr></thead><tbody>
      {filtered.length?filtered.map(e=><tr key={e.id}><td><b>{e.item}</b>{e.notes&&<small>{e.notes}</small>}</td><td className="sfr-mono">{e.voucher}</td><td><span className="sfr-category">{categoryLabel(e.category)}</span></td><td>{paymentLabel(e.paymentMode)}</td><td className="right">{money(e.amount)}</td><td className="right">{dateText(e.expenseDate)}<small>{e.recordedBy||"—"}</small></td></tr>):<tr><td colSpan="6" className="sfr-empty-cell">No expense entries match this category and date range.</td></tr>}
     </tbody></table></div><footer className="sfr-ledger-foot"><span>Showing {filtered.length} of {entries.length} entries (maximum 500).</span><span>Expense ledger is append-only.</span></footer>
+   </section>
+   <section className="sfr-card sfr-supplier-section">
+    <header className="sfr-card-head sfr-supplier-head"><div><h2>Supplier Purchases &amp; Payments</h2><p>Supplier bills, actual payments and payable balance · excluded from operating expenses</p></div><label className="sfr-supplier-filter">Supplier<select value={supplierFilter} onChange={e=>setSupplierFilter(e.target.value)}><option value="ALL">All suppliers</option>{supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label></header>
+    <div className="sfr-supplier-kpis">
+     <article><span>Supplier purchases</span><b>{money(data.supplierPurchaseAmount)}</b><small>{count(data.supplierBillCount)} bills · invoice dates in range</small></article>
+     <article><span>Payments made</span><b>{money(data.supplierPaymentsMade)}</b><small>{count(data.supplierPaymentCount)} confirmed transactions · paid dates in range</small></article>
+     <article><span>Outstanding payable</span><b>{money(data.supplierOutstandingPayable)}</b><small>Open balance as of {dateText(to)}</small></article>
+    </div>
+    <div className="sfr-supplier-subhead"><div><h3>Supplier bill history</h3><p>Bill amount and remaining payable as of the report end date</p></div><span>{visibleSupplierBills.length} bills</span></div>
+    <div className="sfr-table-wrap"><table><thead><tr><th>Supplier / bill</th><th>Bill date</th><th>Type</th><th className="right">Bill amount</th><th className="right">Paid to date</th><th className="right">Outstanding</th></tr></thead><tbody>
+     {visibleSupplierBills.length?visibleSupplierBills.map(b=><tr key={b.id}><td><b>{b.supplierName}</b><small className="sfr-mono">{b.invoiceNumber}</small></td><td>{dateText(b.invoiceDate)}{b.dueDate&&<small>Due {dateText(b.dueDate)}</small>}</td><td><span className="sfr-category">{b.billTypeLabel||b.billType}</span></td><td className="right">{money(b.amount)}</td><td className="right">{money(b.paidToDate)}</td><td className="right"><b>{money(b.outstandingAsOfEnd)}</b></td></tr>):<tr><td colSpan="6" className="sfr-empty-cell">No supplier bills found for this period and supplier.</td></tr>}
+    </tbody></table></div>
+    <div className="sfr-supplier-subhead"><div><h3>Payment transaction history</h3><p>Confirmed supplier payments actually made during the selected period</p></div><span>{visibleSupplierPayments.length} payments</span></div>
+    <div className="sfr-table-wrap"><table><thead><tr><th>Payment date</th><th>Supplier</th><th>Bill reference</th><th>Method / reference</th><th className="right">Amount paid</th><th>Recorded by</th></tr></thead><tbody>
+     {visibleSupplierPayments.length?visibleSupplierPayments.map(p=><tr key={p.id}><td>{dateTimeText(p.paidAt)}</td><td><b>{p.supplierName}</b></td><td className="sfr-mono">{p.invoiceNumber}</td><td>{p.paymentMethod?.replaceAll("_"," ")}{p.reference&&<small>{p.reference}</small>}</td><td className="right"><b>{money(p.amount)}</b></td><td>{p.recordedBy||"—"}</td></tr>):<tr><td colSpan="6" className="sfr-empty-cell">No supplier payments recorded for this period and supplier.</td></tr>}
+    </tbody></table></div>
+    <footer className="sfr-ledger-foot"><span>Bill history is filtered by invoice date; payment history by actual payment date.</span><span>Supplier payments are cash outflows, not operating expenses.</span></footer>
    </section>
    <p className="sfr-footnote">This is an operational management report, not a statutory or GST return. Net sales include completed POS sales and paid online orders, less discounts and processed refunds. Profit figures require cost snapshots for all relevant sale and restocked-return lines. Operating expenses are only those explicitly recorded in this ledger; supplier purchases and owner withdrawals are not automatically treated as expenses.</p>
   </>}
