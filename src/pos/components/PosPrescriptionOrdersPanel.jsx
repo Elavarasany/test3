@@ -5,31 +5,33 @@ import { apiRequest } from "../api";
 import "./PosPrescriptionOrdersPanel.css";
 
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR" });
-const prescriptionRows = (value, prefix = "") => {
-  if (value == null || value === "") return [];
-  let parsed = value;
-  if (typeof value === "string") {
-    try { parsed = JSON.parse(value); } catch { return [{ label: prefix || "Prescription", value }]; }
-  }
-  if (Array.isArray(parsed)) {
-    return parsed.flatMap((entry, index) => prescriptionRows(entry, prefix ? `${prefix} · ${index + 1}` : `Reading ${index + 1}`));
-  }
-  if (typeof parsed === "object") {
-    return Object.entries(parsed).flatMap(([key, entry]) => {
-      const label = prefix ? `${prefix} · ${key}` : key;
-      return entry != null && typeof entry === "object"
-        ? prescriptionRows(entry, label)
-        : [{ label, value: Array.isArray(entry) ? entry.join(", ") : String(entry ?? "—") }];
-    });
-  }
-  return [{ label: prefix || "Prescription", value: String(parsed) }];
-};
+const prescriptionLabel = (value) => String(value).replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, char => char.toUpperCase());
+const prescriptionValue = (value) => value == null || value === "" ? "—"
+  : typeof value === "object" ? JSON.stringify(value) : String(value);
 const PrescriptionSnapshot = ({ value }) => {
-  const rows = prescriptionRows(value);
-  if (!rows.length) return <span>—</span>;
-  return <table className="pos-prescription-snapshot-table"><tbody>{rows.map((row, index) =>
-    <tr key={index}><th>{row.label.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ")}</th><td>{row.value}</td></tr>
-  )}</tbody></table>;
+  let snapshot = value;
+  if (typeof snapshot === "string") {
+    try { snapshot = JSON.parse(snapshot); } catch { return <table className="pos-prescription-snapshot-table"><tbody><tr><th>Prescription</th><td>{snapshot}</td></tr></tbody></table>; }
+  }
+  if (!snapshot || typeof snapshot !== "object") return <span>{prescriptionValue(snapshot)}</span>;
+
+  const entries = Array.isArray(snapshot)
+    ? snapshot.map((entry, index) => [`Reading ${index + 1}`, entry])
+    : Object.entries(snapshot);
+  const eyeColumns = entries.filter(([, entry]) => entry && typeof entry === "object" && !Array.isArray(entry));
+  const rows = eyeColumns.length
+    ? [...new Set(eyeColumns.flatMap(([, entry]) => Object.keys(entry)))].map(key => ({
+        label: key,
+        values: eyeColumns.map(([, entry]) => prescriptionValue(entry[key])),
+      }))
+    : entries.map(([key, entry]) => ({ label: key, values: [prescriptionValue(entry)] }));
+  const headers = eyeColumns.length ? eyeColumns.map(([key]) => prescriptionLabel(key)) : ["Value"];
+  return <div className="pos-prescription-snapshot-wrap"><table className="pos-prescription-snapshot-table">
+    <thead><tr><th>Parameter</th>{headers.map((header, index) => <th key={index}>{header}</th>)}</tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index}><th>{prescriptionLabel(row.label)}</th>
+      {row.values.map((entry, cellIndex) => <td key={cellIndex}>{entry}</td>)}
+    </tr>)}</tbody>
+  </table></div>;
 };
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const tabs = [
