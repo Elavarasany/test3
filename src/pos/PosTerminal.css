@@ -3386,3 +3386,23 @@
 .pos-reports-coming-soon {margin:24px auto;width:min(1280px,calc(100% - 48px));min-height:180px}
 .pos-reports-coming-soon .pos-panel-heading {padding:24px}
 @media(max-width:640px){.pos-reports-subnav{padding:8px 12px}.pos-reports-subnav button{padding:7px 9px;font-size:11px}}
+
+/* Archive Product confirmation covers and blurs the entire POS terminal. */
+.pos-product-removal-backdrop {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(10, 20, 35, .48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.pos-product-removal-backdrop .pos-product-removal-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(90dvh, 820px);
+  overflow-y: auto;
+  margin: auto;
+}
