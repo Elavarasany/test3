@@ -63,6 +63,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
   const [extras, setExtras] = useState(null);
   const [extrasLoading, setExtrasLoading] = useState(false);
   const [sortMode, setSortMode] = useState("revenue");
+  const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
     let active = true;
     if (!locationId || !from || !to || to < from) { setExtras(null); return () => { active = false; }; }
@@ -72,7 +73,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
       .catch(() => { if (active) setExtras(null); })
       .finally(() => { if (active) setExtrasLoading(false); });
     return () => { active = false; };
-  }, [locationId, from, to]);
+  }, [locationId, from, to, refreshKey]);
 
   const subtotal = Number(salesReport?.subtotal || 0);
   const netBeforeRefunds = Number(salesReport?.netSalesBeforeRefunds || 0);
@@ -129,7 +130,7 @@ export default function StoreSalesAnalytics({ locationId, from, to, onFromChange
     anchor.click();
     URL.revokeObjectURL(url);
   };
-  const refresh = () => { onRefresh(); setExtras(null); };
+  const refresh = () => { onRefresh(); setExtras(null); setRefreshKey((value) => value + 1); };
 
   return <main className="ssa-page">
     <div className="ssa-page-head"><div><h1>Store Analytics — Sales Analytics</h1><p>Sales performance, channel comparison, peak hours, and payment methods · {dateRange}</p></div>
