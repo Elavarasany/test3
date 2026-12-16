@@ -31,9 +31,9 @@ const emptyLine = (variant, product) => ({
   variantName: variant.variantName || "Variant",
   sku: variant.sku || "",
   sellingPrice: Number(variant.sellingPriceOverride ?? variant.selling_price_override ?? variant.sellingPrice ?? product.price ?? product.sellingPrice ?? 0),
-  expectedQuantity: "1",
-  receivedQuantity: "1",
-  acceptedQuantity: "1",
+  expectedQuantity: "",
+  receivedQuantity: "",
+  acceptedQuantity: "",
   damagedQuantity: "",
   unitCost: "",
   batchNumber: "",
@@ -582,9 +582,9 @@ function SupplierManagementPage({ api, onNotice, onProductCreated }) {
                 <article className="supplier-receipt-line" key={line.variantId}>
                   <div className="supplier-line-title"><div><strong>{line.productName}</strong><span>{line.variantName} · SKU {line.sku}</span></div><button type="button" aria-label={"Remove " + line.productName} onClick={() => setLines((current) => current.filter((row) => row.variantId !== line.variantId))}><X size={17} /></button></div>
                   <div className="supplier-line-fields">
-                    <label>Expected<input type="number" min="1" step="1" value={line.expectedQuantity} onChange={(event) => updateLine(line.variantId, "expectedQuantity", event.target.value)} /></label>
-                    <label>Received<input type="number" min="0" step="1" value={line.receivedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "receivedQuantity", event.target.value)} /></label>
-                    <label>Accepted<input type="number" min="0" step="1" value={line.acceptedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "acceptedQuantity", event.target.value)} /></label>
+                    <label>Expected<input type="number" min="1" step="1" value={line.expectedQuantity} placeholder="1" onChange={(event) => updateLine(line.variantId, "expectedQuantity", event.target.value)} /></label>
+                    <label>Received<input type="number" min="0" step="1" value={line.receivedQuantity} placeholder="1" onChange={(event) => updateLine(line.variantId, "receivedQuantity", event.target.value)} /></label>
+                    <label>Accepted<input type="number" min="0" step="1" value={line.acceptedQuantity} placeholder="1" onChange={(event) => updateLine(line.variantId, "acceptedQuantity", event.target.value)} /></label>
                     <label>Damaged<input type="number" min="0" step="1" value={line.damagedQuantity} placeholder="0" onChange={(event) => updateLine(line.variantId, "damagedQuantity", event.target.value)} /></label>
                     <label>Missing (calculated)<input value={Math.max(0, Number(line.expectedQuantity || 0) - Number(line.receivedQuantity || 0))} readOnly /></label>
                     <label>Selling price (₹)<input value={Number(line.sellingPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })} readOnly /></label>
