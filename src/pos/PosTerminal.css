@@ -3360,6 +3360,13 @@
 
 
 /* Reports analytics subsection navigation */
+.pos-shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  isolation: isolate;
+}
+.pos-shell-header .pos-topbar { position: relative; top: auto; }
 .pos-reports-subnav {
   display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;
   padding:9px clamp(16px,3vw,34px);background:#f4f3f7;border-top:1px solid #d5d8e0;
