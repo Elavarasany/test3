@@ -59,10 +59,10 @@
   justify-content:center;
   min-height:40px;
   padding:9px 16px;
-  border:1px solid #e2d6c6;
+  border:1px solid #d5dce6 !important;
   border-radius:9px;
-  background:#fffdf9;
-  color:#685744;
+  background:#f7f8fa !important;
+  color:#34445c !important;
   font:inherit;
   font-size:13px;
   font-weight:650;
@@ -70,16 +70,16 @@
   cursor:pointer;
   transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
 }
-.pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
-  border-color:#c3ccd8;
-  background:#edf1f6;
-  color:#263a55;
+.pos-prescription-orders .pos-order-status-tabs button:not(.active):not([aria-selected="true"]):hover:not(:disabled){
+  border-color:#c3ccd8 !important;
+  background:#e9eef5 !important;
+  color:#263a55 !important;
 }
 .pos-prescription-orders .pos-order-status-tabs button.active,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
-  border-color:#14243d;
-  background:#14243d;
-  color:#fff;
+  border-color:#14243d !important;
+  background:#14243d !important;
+  color:#fff !important;
   box-shadow:0 2px 5px rgba(67,48,29,.12);
 }
 .pos-prescription-orders .pos-order-status-tabs button:focus-visible,
