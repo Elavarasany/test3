@@ -3357,3 +3357,25 @@
 
 .pos-history-row-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .pos-history-row-actions .pos-button{white-space:nowrap}
+
+
+/* Reports analytics subsection navigation */
+.pos-reports-subnav {
+  display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;
+  padding:9px clamp(16px,3vw,34px);background:#f4f3f7;border-top:1px solid #d5d8e0;
+  border-bottom:1px solid #d5d8e0;scrollbar-width:thin;
+}
+.pos-reports-subnav button {
+  min-height:34px;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;
+  padding:7px 11px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:#555f70;font-size:12px;font-weight:600;cursor:pointer;
+  transition:background .1s ease,color .1s ease,border-color .1s ease;
+}
+.pos-reports-subnav button:hover {background:#fff;color:#1a1c1e}
+.pos-reports-subnav button.active {
+  background:#d6e0f4;color:#121c2a;border-color:#d5d8e0;
+}
+.pos-reports-subnav-divider {width:1px;height:18px;flex:0 0 1px;margin:0 5px;background:#d5d8e0}
+.pos-reports-coming-soon {margin:24px auto;width:min(1280px,calc(100% - 48px));min-height:180px}
+.pos-reports-coming-soon .pos-panel-heading {padding:24px}
+@media(max-width:640px){.pos-reports-subnav{padding:8px 12px}.pos-reports-subnav button{padding:7px 9px;font-size:11px}}
