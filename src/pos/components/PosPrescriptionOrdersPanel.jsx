@@ -66,6 +66,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerHistory, setCustomerHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const load = useCallback(async () => {
     if (!locationId) { setRows([]); return; }
@@ -83,7 +84,12 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
 
   useEffect(() => { load(); }, [load]);
 
-  const advance = async (order, nextStatus) => {
+  const requestAdvance = (order, nextStatus) => setConfirmAction({ order, nextStatus });
+
+  const advance = async () => {
+    if (!confirmAction) return;
+    const { order, nextStatus } = confirmAction;
+    setConfirmAction(null);
     setSavingId(order.id);
     try {
       await apiRequest("/admin/pos/delivery-orders/" + order.id + "/status", {
@@ -168,15 +174,34 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
             <td>{order.customerName || "Walk-in"}<small>{order.customerPhone || "—"}</small></td>
             <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
               <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
-              {item.prescription && <details><summary>Power details</summary><pre>{prettyJson(item.prescription)}</pre></details>}
+              {item.prescription && <details><summary>Power details</summary><PrescriptionSnapshot value={item.prescription}/></details>}
               {item.lensDetails && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetails)}</pre></details>}
             </div>)}</td>
             <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
-            <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
-              : status === "FOR_DELIVERY" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => advance(order,"COMPLETED")}>{savingId === order.id ? "Saving…" : "Mark Completed"}</button>
+            <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => requestAdvance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
+              : status === "FOR_DELIVERY" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => requestAdvance(order,"COMPLETED")}>{savingId === order.id ? "Saving…" : "Mark Completed"}</button>
               : <span className="pos-sale-status completed">Customer collected</span>}</td>
           </tr>;
         })}</tbody></table></div>}
+
+    {confirmAction && createPortal(<div className="pos-modal-backdrop pos-delivery-confirm-backdrop" role="presentation" onMouseDown={event => {
+      if (event.target === event.currentTarget) setConfirmAction(null);
+    }}>
+      <section className="pos-procurement-modal pos-delivery-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="pos-delivery-confirm-title">
+        <div className="pos-modal-toolbar"><div>
+          <span className="pos-eyebrow">CONFIRM ORDER STATUS</span>
+          <h2 id="pos-delivery-confirm-title">{confirmAction.nextStatus === "FOR_DELIVERY" ? "Mark this order For Delivery?" : "Mark this order Completed?"}</h2>
+          <p>{confirmAction.order.orderNumber || confirmAction.order.invoiceNumber || "Selected order"}</p>
+        </div><button type="button" className="pos-icon-button" onClick={() => setConfirmAction(null)} aria-label="Close confirmation"><X/></button></div>
+        <p className="pos-delivery-confirm-copy">{confirmAction.nextStatus === "FOR_DELIVERY"
+          ? "Confirm that this order is ready to be sent for delivery."
+          : "Confirm that this order has been delivered or collected by the customer."}</p>
+        <div className="pos-modal-actions">
+          <button type="button" className="pos-button secondary" onClick={() => setConfirmAction(null)}>No, go back</button>
+          <button type="button" className="pos-button primary" disabled={savingId === confirmAction.order.id} onClick={advance}>Yes, confirm</button>
+        </div>
+      </section>
+    </div>, document.body)}
 
     {selectedCustomer && createPortal(<div className="pos-modal-backdrop pos-customer-activity-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) setSelectedCustomer(null);
