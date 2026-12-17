@@ -1183,7 +1183,6 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
             </section>
 
             {powerSections.length > 0 && <section className="pos-invoice-power-section" aria-label="Power details">
-              <div className="pos-invoice-section-heading"><h2>Power details</h2></div>
               {powerSections.map(({ item, content }, index) => <div className="pos-invoice-power-block" key={item.id || item.variantId || index}>{content}</div>)}
             </section>}
 
