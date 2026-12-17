@@ -301,7 +301,8 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
      <label>SPH (required)<select value={contactRx[e].sph} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
      {contactCylinder&&<><label>CYL<select value={contactRx[e].cyl} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"cyl",ev.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
      <label>Axis (0–180)<input type="number" min="0" max="180" value={contactRx[e].axis} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"axis",ev.target.value)}/></label></>}
-     <label>ADD (optional)<select value={contactRx[e].add} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>\n     <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>ADD (optional)<select value={contactRx[e].add} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
     </div>)}</div><div className="pos-power-total">Total boxes <strong>{units}</strong><span>Available: {item.availableQuantity}</span></div>
    </>:<>
     {powerType!=="Frame Only"&&<>
