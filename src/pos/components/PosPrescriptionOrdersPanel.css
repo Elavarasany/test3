@@ -1,238 +1,285 @@
-.pos-order-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.pos-delivery-search{display:flex;align-items:center;gap:8px;max-width:440px;margin-bottom:16px}
-.pos-delivery-search input{flex:1;min-width:0}
-.pos-prescription-orders .pos-panel-heading{align-items:flex-start}
-.pos-prescription-orders .pos-history-table td small{display:block;color:#817568;margin-top:3px}
 
-.pos-delivery-item{min-width:170px;margin:0 0 8px}
-.pos-delivery-item:last-child{margin-bottom:0}
-.pos-delivery-item details{margin-top:5px;font-size:12px;color:#6d5e4d}
-.pos-delivery-item summary{cursor:pointer;font-weight:650}
-.pos-delivery-item pre{max-width:260px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #e4d8c8;border-radius:7px;padding:8px;margin:5px 0}
-
-
-.pos-customer-activity-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin:0 0 14px;border:1px solid #d5e0e8;border-radius:12px;background:#f2f6f9}
-.pos-customer-activity-toolbar>div{display:grid;gap:3px}
-.pos-customer-activity-toolbar strong{color:#344b5e;font-size:13px}
-.pos-customer-activity-toolbar span{color:#817568;font-size:12px}
-.pos-customer-activity-toolbar select{min-width:170px;border:1px solid #c5d3de;border-radius:9px;padding:9px 12px;background:#fff;color:#344b5e;font:inherit}
-.pos-customer-activity-table td{vertical-align:middle}
-.pos-customer-activity-table td small{display:block;color:#817568;margin-top:4px}
-.pos-customer-activity-table td:first-child strong{color:#3f3429}
-.pos-customer-activity-modal{width:min(920px,calc(100vw - 32px));max-height:min(88vh,900px);overflow:auto}
-.pos-customer-activity-modal .pos-modal-toolbar p{margin:5px 0 0;color:#817568;font-size:13px}
-.pos-customer-activity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
-.pos-customer-activity-summary>div{display:grid;gap:6px;padding:13px;border:1px solid #d5e0e8;border-radius:10px;background:#fff;min-width:0}
-.pos-customer-activity-summary span{font-size:11px;color:#817568}
-.pos-customer-activity-summary strong{font-size:14px;color:#344b5e;overflow-wrap:anywhere}
-.pos-customer-purchase-history{display:grid;gap:12px}
-.pos-customer-purchase-history article{border:1px solid #e5d9c9;border-radius:12px;padding:14px;background:#fff}
-.pos-customer-purchase-history article>header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1px solid #eee5da}
-.pos-customer-purchase-history article>header div{display:grid;gap:4px}
-.pos-customer-purchase-history article>header small,.pos-customer-purchase-items span{color:#817568;font-size:12px}
-.pos-customer-purchase-items{display:grid;gap:10px;padding-top:10px}
-.pos-customer-purchase-items>div{display:grid;gap:3px}
-.pos-customer-purchase-items details{margin-top:4px;font-size:12px;color:#6d5e4d}
-.pos-customer-purchase-items summary{cursor:pointer;font-weight:650}
-.pos-customer-purchase-items pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #e4d8c8;border-radius:7px;padding:8px;margin:5px 0}
-.pos-customer-balance{display:block;margin-top:10px;color:#815b35;font-weight:650}
-@media(max-width:720px){
- .pos-customer-activity-toolbar{align-items:stretch;flex-direction:column}
- .pos-customer-activity-toolbar select{width:100%}
- .pos-customer-activity-summary{grid-template-columns:1fr}
- .pos-customer-activity-modal{padding:16px}
+/* Prescription Orders — refreshed to match code.html's clean POS surface system. */
+.pos-prescription-orders{
+  --po-ink:#1b1b1d;
+  --po-muted:#60626c;
+  --po-border:#c6c6cd;
+  --po-border-soft:#e2e2e9;
+  --po-surface:#fff;
+  --po-subtle:#f6f3f5;
+  --po-subtle-strong:#f0edef;
+  width:100%;
+  min-width:0;
+  color:var(--po-ink);
+  font-family:"Commissioner",Arial,sans-serif;
 }
-
-
-/* Prescription Orders status tabs and actions — rebuilt to match the warm NMK UI. */
+.pos-prescription-orders .pos-panel-heading{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
+  margin:0 0 22px;padding:0 0 20px;border-bottom:1px solid var(--po-border-soft);
+}
+.pos-prescription-orders .pos-panel-heading>div{display:grid;gap:7px;min-width:0}
+.pos-prescription-orders .pos-eyebrow{
+  color:var(--po-muted);font-size:11px;font-weight:650;letter-spacing:.08em;
+  line-height:1.4;text-transform:uppercase;
+}
+.pos-prescription-orders .pos-panel-heading h2{
+  margin:0;color:var(--po-ink);font-size:24px;font-weight:700;
+  letter-spacing:-.35px;line-height:1.3;
+}
+.pos-prescription-orders .pos-panel-heading p{
+  max-width:680px;margin:0;color:var(--po-muted);font-size:14px;line-height:1.55;
+}
 .pos-prescription-orders .pos-order-status-tabs{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:9px;
-  margin:18px 0;
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;
 }
 .pos-prescription-orders .pos-order-status-tabs button{
-  appearance:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:40px;
-  padding:9px 16px;
-  border:1px solid #d5dce6 !important;
-  border-radius:9px;
-  background:#f7f8fa !important;
-  color:#34445c !important;
-  font:inherit;
-  font-size:13px;
-  font-weight:650;
-  line-height:1.2;
-  cursor:pointer;
-  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:40px;padding:9px 15px;border:1px solid var(--po-border);
+  border-radius:8px;background:var(--po-surface);color:#45464d;
+  font:600 13px/1.2 "Commissioner",Arial,sans-serif;cursor:pointer;
+  transition:background .12s ease,border-color .12s ease,color .12s ease;
 }
-.pos-prescription-orders .pos-order-status-tabs button:not(.active):not([aria-selected="true"]):hover:not(:disabled){
-  border-color:#c3ccd8 !important;
-  background:#e9eef5 !important;
-  color:#263a55 !important;
+.pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
+  background:var(--po-subtle);border-color:#a9aab2;color:var(--po-ink);
 }
 .pos-prescription-orders .pos-order-status-tabs button.active,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
-  border-color:#14243d !important;
-  background:#14243d !important;
-  color:#fff !important;
-  box-shadow:0 2px 5px rgba(67,48,29,.12);
+  border-color:#000;background:#000;color:#fff;
 }
-.pos-prescription-orders .pos-order-status-tabs button:focus-visible,
-.pos-prescription-orders .pos-button:focus-visible,
-.pos-prescription-orders .pos-icon-button:focus-visible{
-  outline:3px solid rgba(164,127,83,.28);
-  outline-offset:2px;
-}
-.pos-prescription-orders .pos-order-status-tabs button:disabled,
-.pos-prescription-orders .pos-button:disabled,
-.pos-prescription-orders .pos-icon-button:disabled{
-  cursor:not-allowed;
-  opacity:.55;
-}
-.pos-prescription-orders .pos-button.primary{
-  border:1px solid #14243d;
-  background:#14243d;
-  color:#fff;
-}
-.pos-prescription-orders .pos-button.primary:hover:not(:disabled){
-  border-color:#0e1a2c;
-  background:#0e1a2c;
-}
-.pos-prescription-orders .pos-button.secondary,
-.pos-prescription-orders .pos-icon-button{
-  border:1px solid #e2d6c6;
-  background:#fffdf9;
-  color:#685744;
-}
-.pos-prescription-orders .pos-button.secondary:hover:not(:disabled),
-.pos-prescription-orders .pos-icon-button:hover:not(:disabled){
-  border-color:#c9b69e;
-  background:#f6f0e7;
-  color:#493a2b;
-}
-
-
-/* Customer Activity details modal is portaled to body to escape POS layout stacking contexts. */
-.pos-customer-activity-backdrop{
-  position:fixed !important;
-  inset:0 !important;
-  z-index:2147483647 !important;
-  display:grid !important;
-  place-items:center !important;
-  box-sizing:border-box !important;
-  width:100vw !important;
-  height:100vh !important;
-  height:100dvh !important;
-  max-height:none !important;
-  margin:0 !important;
-  padding:24px !important;
-  overflow-y:auto !important;
-  background:rgba(13,25,43,.42) !important;
-  -webkit-backdrop-filter:blur(12px) !important;
-  backdrop-filter:blur(12px) !important;
-}
-.pos-customer-activity-backdrop > .pos-customer-activity-modal{
-  position:relative !important;
-  display:flex !important;
-  flex-direction:column !important;
-  box-sizing:border-box !important;
-  width:min(920px,calc(100vw - 48px)) !important;
-  max-width:920px !important;
-  max-height:calc(100dvh - 48px) !important;
-  margin:0 auto !important;
-  padding:24px !important;
-  overflow-y:auto !important;
-  border:1px solid rgba(255,255,255,.72) !important;
-  border-radius:16px !important;
-  background:#fff !important;
-  box-shadow:0 24px 80px rgba(8,18,33,.3) !important;
-}
-@media(max-width:600px){
-  .pos-customer-activity-backdrop{padding:12px !important}
-  .pos-customer-activity-backdrop > .pos-customer-activity-modal{
-    width:calc(100vw - 24px) !important;
-    max-height:calc(100dvh - 24px) !important;
-    padding:16px !important;
-  }
-}
-
-
-/* Compact, readable prescription snapshot table in customer purchase history. */
-.pos-customer-purchase-items .pos-prescription-snapshot-table{width:100%;border-collapse:collapse;margin:8px 0 2px;background:#fff;border:1px solid #e1e5eb;border-radius:8px;overflow:hidden;font-size:12px}
-.pos-customer-purchase-items .pos-prescription-snapshot-table th,.pos-customer-purchase-items .pos-prescription-snapshot-table td{padding:6px 9px;border-bottom:1px solid #edf0f3;text-align:left;vertical-align:top}
-.pos-customer-purchase-items .pos-prescription-snapshot-table tr:last-child th,.pos-customer-purchase-items .pos-prescription-snapshot-table tr:last-child td{border-bottom:0}
-.pos-customer-purchase-items .pos-prescription-snapshot-table th{width:38%;color:#526176;font-weight:650;background:#f7f9fb;text-transform:capitalize}
-.pos-customer-purchase-items .pos-prescription-snapshot-table td{color:#24364d;overflow-wrap:anywhere}
-
-.pos-customer-purchase-items .pos-prescription-snapshot-wrap{width:100%;max-width:100%;overflow-x:auto;margin:8px 0 2px}
-.pos-customer-purchase-items .pos-prescription-snapshot-table{width:100%;min-width:320px;table-layout:auto;border-collapse:collapse;background:#fff;border:1px solid #e1e5eb;border-radius:8px;font-size:12px}
-.pos-customer-purchase-items .pos-prescription-snapshot-table th,.pos-customer-purchase-items .pos-prescription-snapshot-table td{padding:7px 10px;border:1px solid #edf0f3;text-align:center;vertical-align:middle;white-space:normal}
-.pos-customer-purchase-items .pos-prescription-snapshot-table thead th{background:#f1f4f8;color:#263a55;font-weight:700}
-.pos-customer-purchase-items .pos-prescription-snapshot-table tbody th{background:#f7f9fb;color:#526176;text-align:left;font-weight:650;min-width:90px}
-.pos-customer-purchase-items .pos-prescription-snapshot-table td{color:#24364d;overflow-wrap:anywhere}
-
-
-/* Confirmation dialog for delivery status transitions. */
-.pos-delivery-confirm-backdrop{
-  position:fixed !important;inset:0 !important;z-index:2147483647 !important;
-  display:grid !important;place-items:center !important;box-sizing:border-box !important;
-  width:100vw !important;height:100dvh !important;margin:0 !important;padding:20px !important;
-  background:rgba(13,25,43,.48) !important;
-  -webkit-backdrop-filter:blur(8px) !important;backdrop-filter:blur(8px) !important;
-}
-.pos-delivery-confirm-backdrop > .pos-delivery-confirm-modal{
-  box-sizing:border-box !important;width:min(460px,calc(100vw - 32px)) !important;
-  max-width:460px !important;margin:0 !important;padding:22px !important;
-  border:1px solid #e1e5eb !important;border-radius:14px !important;
-  background:#fff !important;box-shadow:0 22px 65px rgba(8,18,33,.28) !important;
-}
-.pos-delivery-confirm-modal .pos-modal-toolbar h2{margin:5px 0;font-size:19px;color:#24364d}
-.pos-delivery-confirm-modal .pos-modal-toolbar p{margin:4px 0 0;color:#817568;font-size:13px}
-.pos-delivery-confirm-copy{margin:18px 0;color:#526176;font-size:13px;line-height:1.55}
-.pos-delivery-confirm-modal .pos-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-wrap{width:100%;max-width:320px;overflow-x:auto;margin:7px 0 2px}
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table{width:100%;min-width:260px;border-collapse:collapse;background:#fff;border:1px solid #e1e5eb;border-radius:8px;font-size:11px}
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table th,
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table td{padding:5px 7px;border:1px solid #edf0f3;text-align:center;vertical-align:middle}
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table thead th{background:#f1f4f8;color:#263a55;font-weight:700}
-.pos-prescription-orders .pos-delivery-item .pos-prescription-snapshot-table tbody th{background:#f7f9fb;color:#526176;text-align:left;font-weight:650}
-
-
-/* Portal is mounted under document.body, so explicitly style its confirmation buttons. */
-.pos-delivery-confirm-modal .pos-modal-actions button.pos-button{
-  display:inline-flex !important;align-items:center !important;justify-content:center !important;
-  visibility:visible !important;opacity:1 !important;position:relative !important;
-  min-height:42px !important;min-width:112px !important;padding:10px 16px !important;
-  border-radius:9px !important;font-size:13px !important;font-weight:700 !important;
-  line-height:1.2 !important;white-space:nowrap !important;cursor:pointer !important;
-}
-.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.primary{
-  color:#fff !important;background:#14243d !important;border:1px solid #14243d !important;
-  box-shadow:0 2px 5px rgba(20,36,61,.2) !important;
-}
-.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.primary:hover:not(:disabled){
-  color:#fff !important;background:#0e1a2c !important;border-color:#0e1a2c !important;
-}
-.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.secondary{
-  color:#34445c !important;background:#f7f8fa !important;border:1px solid #d5dce6 !important;
-}
-.pos-delivery-confirm-modal .pos-modal-actions button.pos-button:disabled{
-  opacity:.6 !important;cursor:not-allowed !important;
-}
-
-
-/* Compact counts beside the three delivery status tabs. */
 .pos-prescription-orders .pos-order-tab-count{
   display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;
-  margin-left:2px;padding:0 6px;border-radius:999px;background:#e4e9f0;color:#263a55;
-  font-size:11px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;
+  padding:0 6px;border-radius:999px;background:#eae7e9;color:#303032;
+  font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
 }
 .pos-prescription-orders .pos-order-status-tabs button.active .pos-order-tab-count,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"] .pos-order-tab-count{
-  background:rgba(255,255,255,.18);color:#fff;
+  background:#fff;color:#1b1b1d;
+}
+.pos-prescription-orders .pos-delivery-search{
+  display:flex;align-items:center;gap:10px;width:min(100%,440px);min-height:42px;
+  margin:0 0 16px;padding:0 12px;border:1px solid var(--po-border);
+  border-radius:8px;background:#fff;color:var(--po-muted);
+}
+.pos-prescription-orders .pos-delivery-search:focus-within{
+  border-color:#45464d;box-shadow:0 0 0 2px rgba(27,27,29,.08);
+}
+.pos-prescription-orders .pos-delivery-search input{
+  flex:1;min-width:0;width:100%;padding:9px 0;border:0;outline:0;
+  background:transparent;color:var(--po-ink);font:400 13px/1.4 "Commissioner",Arial,sans-serif;
+  box-shadow:none;
+}
+.pos-prescription-orders .pos-delivery-search input::placeholder{color:#76777d}
+.pos-prescription-orders .pos-history-table-wrap{
+  width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--po-border);
+  border-radius:10px;background:var(--po-surface);
+}
+.pos-prescription-orders .pos-history-table{
+  width:100%;min-width:930px;border-collapse:collapse;border-spacing:0;
+  color:var(--po-ink);font-size:13px;text-align:left;
+}
+.pos-prescription-orders .pos-history-table thead{background:var(--po-subtle);border-bottom:1px solid var(--po-border)}
+.pos-prescription-orders .pos-history-table th{
+  padding:13px 15px;color:#45464d;font-size:11px;font-weight:700;
+  letter-spacing:.045em;text-align:left;text-transform:uppercase;white-space:nowrap;
+}
+.pos-prescription-orders .pos-history-table td{
+  padding:15px;vertical-align:top;border-bottom:1px solid var(--po-border-soft);
+  color:#303032;line-height:1.45;
+}
+.pos-prescription-orders .pos-history-table tbody tr:last-child td{border-bottom:0}
+.pos-prescription-orders .pos-history-table tbody tr:hover{background:#faf9fa}
+.pos-prescription-orders .pos-history-table td strong{color:var(--po-ink);font-weight:650}
+.pos-prescription-orders .pos-history-table td small{
+  display:block;margin-top:4px;color:var(--po-muted);font-size:11px;line-height:1.45;
+}
+.pos-prescription-orders .pos-history-table th:nth-last-child(-n+3),
+.pos-prescription-orders .pos-history-table td:nth-last-child(-n+3){white-space:nowrap}
+.pos-prescription-orders .pos-history-table td:nth-child(1) strong{
+  font-family:"Reddit Mono",Consolas,monospace;font-size:12px;font-weight:500;
+}
+.pos-prescription-orders .pos-delivery-item{
+  min-width:170px;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #eeeef1;
+}
+.pos-prescription-orders .pos-delivery-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.pos-prescription-orders .pos-delivery-item>strong{display:block;font-size:13px}
+.pos-prescription-orders .pos-delivery-item details,
+.pos-prescription-orders .pos-customer-purchase-items details{
+  margin-top:7px;color:#45464d;font-size:12px;
+}
+.pos-prescription-orders .pos-delivery-item summary,
+.pos-prescription-orders .pos-customer-purchase-items summary{
+  display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+  color:#303032;font-size:11px;font-weight:650;
+}
+.pos-prescription-orders .pos-delivery-item summary:hover,
+.pos-prescription-orders .pos-customer-purchase-items summary:hover{text-decoration:underline}
+.pos-prescription-orders .pos-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:36px;padding:8px 12px;border:1px solid var(--po-border);
+  border-radius:7px;font:600 12px/1.2 "Commissioner",Arial,sans-serif;
+  text-decoration:none;cursor:pointer;transition:background .12s ease,border-color .12s ease;
+}
+.pos-prescription-orders .pos-button.compact{min-height:34px;padding:7px 11px}
+.pos-prescription-orders .pos-button.primary{
+  border-color:#000;background:#000;color:#fff;
+}
+.pos-prescription-orders .pos-button.primary:hover:not(:disabled){border-color:#303032;background:#303032}
+.pos-prescription-orders .pos-button.secondary,
+.pos-prescription-orders .pos-icon-button{
+  border:1px solid var(--po-border);background:#fff;color:#303032;
+}
+.pos-prescription-orders .pos-button.secondary:hover:not(:disabled),
+.pos-prescription-orders .pos-icon-button:hover:not(:disabled){
+  border-color:#909097;background:var(--po-subtle);color:#1b1b1d;
+}
+.pos-prescription-orders .pos-button:disabled,
+.pos-prescription-orders .pos-order-status-tabs button:disabled{cursor:not-allowed;opacity:.55}
+.pos-prescription-orders button:focus-visible,
+.pos-prescription-orders summary:focus-visible{
+  outline:2px solid #45464d;outline-offset:2px;
+}
+.pos-prescription-orders .pos-sale-status.completed{
+  display:inline-flex;align-items:center;padding:6px 9px;border-radius:999px;
+  background:#dcfce7;color:#14532d;font-size:11px;font-weight:650;
+}
+.pos-prescription-orders .pos-empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  min-height:190px;padding:28px 18px;border:1px dashed var(--po-border);
+  border-radius:10px;background:#fff;color:var(--po-muted);text-align:center;
+}
+.pos-prescription-orders .pos-empty-state>svg{width:25px;height:25px;color:#76777d}
+.pos-prescription-orders .pos-empty-state strong{color:var(--po-ink);font-size:14px}
+.pos-prescription-orders .pos-empty-state span{font-size:12px;line-height:1.5}
+.pos-prescription-orders .pos-spin{animation:po-spin .9s linear infinite}
+@keyframes po-spin{to{transform:rotate(360deg)}}
+
+/* Customer Activity filters and table. */
+.pos-prescription-orders .pos-customer-activity-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin:0 0 16px;padding:14px 16px;border:1px solid var(--po-border-soft);
+  border-radius:9px;background:var(--po-subtle);
+}
+.pos-prescription-orders .pos-customer-activity-toolbar>div{display:grid;gap:4px}
+.pos-prescription-orders .pos-customer-activity-toolbar strong{color:var(--po-ink);font-size:13px}
+.pos-prescription-orders .pos-customer-activity-toolbar span{color:var(--po-muted);font-size:11px;line-height:1.45}
+.pos-prescription-orders .pos-customer-activity-toolbar select{
+  min-width:160px;padding:9px 30px 9px 11px;border:1px solid var(--po-border);
+  border-radius:7px;background:#fff;color:var(--po-ink);font:500 12px "Commissioner",Arial,sans-serif;
+}
+.pos-prescription-orders .pos-customer-activity-table td{vertical-align:middle}
+.pos-prescription-orders .pos-customer-activity-table td:first-child strong{color:var(--po-ink)}
+.pos-prescription-orders .pos-customer-activity-modal{
+  width:min(920px,calc(100vw - 32px));max-height:min(88vh,900px);overflow:auto;
+}
+.pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar p{
+  margin:5px 0 0;color:var(--po-muted);font-size:12px;
+}
+.pos-prescription-orders .pos-customer-activity-summary{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;
+}
+.pos-prescription-orders .pos-customer-activity-summary>div{
+  display:grid;gap:6px;min-width:0;padding:13px;border:1px solid var(--po-border-soft);
+  border-radius:8px;background:#fff;
+}
+.pos-prescription-orders .pos-customer-activity-summary span{color:var(--po-muted);font-size:11px}
+.pos-prescription-orders .pos-customer-activity-summary strong{
+  color:var(--po-ink);font-size:14px;overflow-wrap:anywhere;
+}
+.pos-prescription-orders .pos-customer-purchase-history{display:grid;gap:12px}
+.pos-prescription-orders .pos-customer-purchase-history article{
+  padding:14px;border:1px solid var(--po-border-soft);border-radius:9px;background:#fff;
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding-bottom:10px;border-bottom:1px solid var(--po-border-soft);
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header div{display:grid;gap:4px}
+.pos-prescription-orders .pos-customer-purchase-history article>header small,
+.pos-prescription-orders .pos-customer-purchase-items span{color:var(--po-muted);font-size:11px}
+.pos-prescription-orders .pos-customer-purchase-items{display:grid;gap:10px;padding-top:10px}
+.pos-prescription-orders .pos-customer-purchase-items>div{display:grid;gap:3px}
+.pos-prescription-orders .pos-customer-balance{display:block;margin-top:10px;color:#78350f;font-size:12px;font-weight:650}
+
+/* Prescription and lens snapshots stay compact and horizontally scrollable. */
+.pos-prescription-orders .pos-prescription-snapshot-wrap,
+.pos-prescription-orders .pos-customer-purchase-items .pos-prescription-snapshot-wrap{
+  width:100%;max-width:100%;overflow-x:auto;margin:7px 0 2px;
+}
+.pos-prescription-orders .pos-prescription-snapshot-table{
+  width:100%;min-width:260px;border-collapse:collapse;background:#fff;
+  border:1px solid var(--po-border-soft);border-radius:7px;font-size:11px;
+}
+.pos-prescription-orders .pos-prescription-snapshot-table th,
+.pos-prescription-orders .pos-prescription-snapshot-table td{
+  padding:6px 8px;border:1px solid #eae7e9;text-align:center;vertical-align:middle;
+  color:#303032;overflow-wrap:anywhere;
+}
+.pos-prescription-orders .pos-prescription-snapshot-table thead th{
+  background:var(--po-subtle);color:#45464d;font-weight:700;
+}
+.pos-prescription-orders .pos-prescription-snapshot-table tbody th{
+  min-width:88px;background:#faf9fa;color:#45464d;text-align:left;font-weight:650;
+}
+.pos-prescription-orders .pos-customer-purchase-items .pos-prescription-snapshot-table{min-width:320px}
+
+/* Portalled confirmation and customer history dialogs. */
+.pos-delivery-confirm-backdrop,
+.pos-customer-activity-backdrop{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-height:none!important;margin:0!important;padding:22px!important;
+  overflow-y:auto!important;background:rgba(19,19,21,.42)!important;
+  -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
+}
+.pos-delivery-confirm-backdrop>.pos-delivery-confirm-modal,
+.pos-customer-activity-backdrop>.pos-customer-activity-modal{
+  position:relative!important;box-sizing:border-box!important;margin:0 auto!important;
+  border:1px solid #e2e2e9!important;border-radius:12px!important;
+  background:#fff!important;box-shadow:0 22px 65px rgba(0,0,0,.2)!important;
+}
+.pos-delivery-confirm-backdrop>.pos-delivery-confirm-modal{
+  width:min(460px,calc(100vw - 32px))!important;max-width:460px!important;padding:22px!important;
+}
+.pos-customer-activity-backdrop>.pos-customer-activity-modal{
+  display:flex!important;flex-direction:column!important;width:min(920px,calc(100vw - 48px))!important;
+  max-width:920px!important;max-height:calc(100dvh - 44px)!important;padding:24px!important;overflow-y:auto!important;
+}
+.pos-delivery-confirm-modal .pos-modal-toolbar h2{margin:5px 0;color:var(--po-ink);font-size:18px}
+.pos-delivery-confirm-modal .pos-modal-toolbar p{margin:4px 0 0;color:var(--po-muted);font-size:12px}
+.pos-delivery-confirm-copy{margin:18px 0;color:var(--po-muted);font-size:13px;line-height:1.55}
+.pos-delivery-confirm-modal .pos-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  visibility:visible!important;opacity:1!important;min-height:42px!important;min-width:112px!important;
+  padding:10px 16px!important;border-radius:7px!important;font-size:13px!important;
+  font-weight:650!important;white-space:nowrap!important;cursor:pointer!important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.primary{
+  color:#fff!important;background:#000!important;border:1px solid #000!important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button.secondary{
+  color:#303032!important;background:#fff!important;border:1px solid var(--po-border)!important;
+}
+.pos-delivery-confirm-modal .pos-modal-actions button.pos-button:disabled{opacity:.6!important;cursor:not-allowed!important}
+.pos-customer-activity-backdrop{padding:24px!important}
+@media(max-width:720px){
+  .pos-prescription-orders .pos-panel-heading{gap:12px}
+  .pos-prescription-orders .pos-panel-heading h2{font-size:20px}
+  .pos-prescription-orders .pos-order-status-tabs{gap:7px}
+  .pos-prescription-orders .pos-order-status-tabs button{min-height:38px;padding:8px 10px;font-size:12px}
+  .pos-prescription-orders .pos-customer-activity-toolbar{align-items:stretch;flex-direction:column}
+  .pos-prescription-orders .pos-customer-activity-toolbar select{width:100%}
+  .pos-prescription-orders .pos-customer-activity-summary{grid-template-columns:1fr}
+  .pos-prescription-orders .pos-customer-activity-modal{padding:16px}
+}
+@media(max-width:600px){
+  .pos-prescription-orders .pos-panel-heading{flex-direction:column}
+  .pos-prescription-orders .pos-panel-heading>.pos-button{align-self:flex-start}
+  .pos-prescription-orders .pos-delivery-search{width:100%}
+  .pos-prescription-orders .pos-history-table{min-width:850px}
+  .pos-customer-activity-backdrop,.pos-delivery-confirm-backdrop{padding:12px!important}
+  .pos-customer-activity-backdrop>.pos-customer-activity-modal{
+    width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;padding:16px!important;
+  }
 }
