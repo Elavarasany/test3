@@ -3522,7 +3522,7 @@
   padding: 0 18px !important;
   border: 1px solid #b7cde3 !important;
   border-radius: 8px !important;
-  background: #dceaf7 !important;
+  background: #ffffff !important;
   color: #173b61 !important;
   font-size: 13px !important;
   font-weight: 800 !important;
@@ -3531,8 +3531,8 @@
   transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 .pos-power-modal-backdrop .pos-power-fetch-row .pos-button:hover:not(:disabled) {
-  background: #c9def1 !important;
-  box-shadow: 0 4px 9px rgba(45, 82, 120, .18) !important;
+  background: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(45, 82, 120, .14) !important;
   transform: translateY(-1px);
 }
 .pos-power-modal-backdrop .pos-power-fetch-row .pos-button:disabled {
