@@ -139,7 +139,7 @@ async function authorizePosAction(action, password) {
 
 const POS_POWER_OPTIONS=Array.from({length:161},(_,i)=>{const n=(i-80)/4;return n>0?"+"+n.toFixed(2):n.toFixed(2);});
 const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
-const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
+const POS_ADD_OPTIONS=["0.00",...Array.from({length:14},(_,i)=>"+"+((i+1)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",add:"",boxes:"1"};
 const isPosPowerCategory=(value)=>{const c=String(value||"").trim().toLowerCase();return c==="eyeglasses"||c==="computer glasses"||c==="power sunglasses"||c==="optical lenses"||c==="optical lens"||c==="contact lenses"||c==="contact lens";};
@@ -232,9 +232,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     setCylinder(saved.hasCylinder!==false);
     setMode("manual");
     const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
-    setFetchMessage((hasAdd&&!addition
-     ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription. "
-     :"Final Power fetched into the checkout prescription. ")+"Source: "+powerSource+". Review the values before confirming.");
+    setFetchMessage("Final Power fetched into the checkout prescription. Source: "+powerSource+". Review the values before confirming.");
    }
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
@@ -261,7 +259,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",confirmedByCashier:true,...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
   for(const eye of (same?["right"]:["right","left"])){const row=manual[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
-   if(addition&&!row.add){setError("Select ADD for the "+eye+" eye.");return;}}
+}
   if(!consent){setError("Confirm the prescription details are correct.");return;}
   const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:String(row.add||"")});
   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,confirmedByCashier:true,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
@@ -315,7 +313,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        {cylinder&&<><label>CYL<select value={manual[e].cyl} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"cyl",ev.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        <label>Axis (0–180)<input type="number" min="0" max="180" value={manual[e].axis} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"axis",ev.target.value)}/></label></>}
-       <label>ADD {addition?"(required)":"(optional)"}<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+       <label>ADD (optional)<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
       </div>)}</div>
      </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
      <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
