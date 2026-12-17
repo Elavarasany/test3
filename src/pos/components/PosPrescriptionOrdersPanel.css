@@ -285,3 +285,66 @@
     width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;padding:16px!important;
   }
 }
+
+
+/* Item detail tables open in an overlay instead of changing order-row height. */
+.pos-prescription-orders .pos-delivery-detail-trigger{
+  display:inline-flex;align-items:center;gap:5px;margin:5px 6px 0 0;padding:4px 7px;
+  border:1px solid var(--po-border);border-radius:6px;background:#fff;color:var(--po-ink);
+  font:600 10px/1.2 "Commissioner",Arial,sans-serif;white-space:nowrap;cursor:pointer;
+}
+.pos-prescription-orders .pos-delivery-detail-trigger:hover{
+  border-color:#777880;background:var(--po-subtle);
+}
+.pos-delivery-details-backdrop{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:grid!important;place-items:center!important;padding:18px!important;
+  background:rgba(27,27,29,.48)!important;backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+.pos-delivery-details-modal{
+  display:flex!important;flex-direction:column;width:min(560px,calc(100vw - 36px))!important;
+  max-width:560px;max-height:min(82dvh,680px)!important;min-height:0;overflow:hidden;
+  padding:0!important;border:1px solid var(--po-border)!important;border-radius:12px!important;
+  background:#fff!important;box-shadow:0 24px 70px rgba(0,0,0,.24)!important;
+}
+.pos-delivery-details-modal .pos-modal-toolbar{
+  flex:0 0 auto;margin:0!important;padding:18px 20px!important;
+  border-bottom:1px solid var(--po-border-soft);background:#fff!important;
+}
+.pos-delivery-details-modal .pos-modal-toolbar h2{
+  margin:3px 0 0;color:var(--po-ink);font-size:19px;font-weight:700;
+}
+.pos-delivery-details-modal .pos-modal-toolbar p{
+  margin:5px 0 0;color:var(--po-muted);font-size:12px;
+}
+.pos-delivery-details-content{
+  min-height:0;overflow:auto;padding:18px 20px;background:#fff;
+}
+.pos-delivery-details-content .pos-prescription-snapshot-wrap{width:100%;overflow-x:auto;}
+.pos-delivery-details-content .pos-prescription-snapshot-table{
+  width:100%;min-width:0;border-collapse:collapse;
+}
+.pos-delivery-details-content .pos-prescription-snapshot-table th,
+.pos-delivery-details-content .pos-prescription-snapshot-table td{
+  padding:11px 12px;border:1px solid var(--po-border-soft);text-align:left;
+  color:var(--po-ink);font-size:12px;line-height:1.45;
+}
+.pos-delivery-details-content .pos-prescription-snapshot-table thead th{
+  background:var(--po-subtle);font-weight:700;
+}
+.pos-delivery-details-content .pos-prescription-snapshot-table tbody th{
+  width:35%;background:#faf9fa;font-weight:650;
+}
+.pos-delivery-details-modal .pos-modal-actions{
+  flex:0 0 auto;margin:0!important;padding:12px 20px!important;
+  border-top:1px solid var(--po-border-soft);background:#fff!important;
+}
+@media(max-width:560px){
+  .pos-delivery-details-backdrop{padding:9px!important;}
+  .pos-delivery-details-modal{width:calc(100vw - 18px)!important;max-height:88dvh!important;}
+  .pos-delivery-details-modal .pos-modal-toolbar,
+  .pos-delivery-details-content{padding:14px!important;}
+  .pos-delivery-details-content .pos-prescription-snapshot-table th,
+  .pos-delivery-details-content .pos-prescription-snapshot-table td{padding:8px;font-size:11px;}
+}
