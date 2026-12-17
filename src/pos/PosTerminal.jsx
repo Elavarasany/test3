@@ -5213,7 +5213,21 @@ export default function PosTerminal() {
     }
   }, [activeTab, loadShiftHistory, loadDailyCashReconciliation]);
 
-  const categories = useMemo(() => ["All", ...new Set(catalog.map((p) => p.category).filter(Boolean))], [catalog]);
+  const categories = useMemo(() => {
+    const preferredOrder = [
+      "Eyeglasses",
+      "Sunglasses",
+      "Power Sunglasses",
+      "Computer Glasses",
+      "Contact Lenses",
+      "Optical Lenses",
+      "Accessories",
+    ];
+    const availableCategories = new Set(
+      catalog.map((product) => String(product.category || "").trim()).filter(Boolean)
+    );
+    return ["All", ...preferredOrder.filter((name) => availableCategories.has(name))];
+  }, [catalog]);
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
     return catalog.filter((product) => {
