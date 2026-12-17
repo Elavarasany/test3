@@ -3520,19 +3520,19 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px !important;
-  border: 1px solid #102d4b !important;
+  border: 1px solid #b7cde3 !important;
   border-radius: 8px !important;
-  background: #173b61 !important;
-  color: #fff !important;
+  background: #dceaf7 !important;
+  color: #173b61 !important;
   font-size: 13px !important;
   font-weight: 800 !important;
   letter-spacing: .01em;
-  box-shadow: 0 3px 8px rgba(16, 45, 75, .2) !important;
+  box-shadow: 0 2px 6px rgba(45, 82, 120, .12) !important;
   transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 .pos-power-modal-backdrop .pos-power-fetch-row .pos-button:hover:not(:disabled) {
-  background: #0e2b49 !important;
-  box-shadow: 0 5px 12px rgba(16, 45, 75, .25) !important;
+  background: #c9def1 !important;
+  box-shadow: 0 4px 9px rgba(45, 82, 120, .18) !important;
   transform: translateY(-1px);
 }
 .pos-power-modal-backdrop .pos-power-fetch-row .pos-button:disabled {
