@@ -6398,9 +6398,10 @@ export default function PosTerminal() {
                     {customerHistoryLookupLoading ? "Checking…" : customerHistoryAvailable ? "Found – View Details" : "Check"}
                   </button>
                   <button type="button" className="pos-button secondary compact pos-customer-profile-open" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Add Customer Details</button>
-                  {customerHistoryLookupStatus === "not-found" && <span className="pos-customer-history-result">No history found</span>}
-                  {customerHistoryLookupStatus === "error" && <span className="pos-customer-history-result error">Unable to check · Retry</span>}
                 </div>
+                {customerHistoryLookupStatus && <div className={`pos-customer-history-feedback${customerHistoryLookupStatus === "error" ? " error" : ""}`}>
+                  {customerHistoryLookupStatus === "not-found" ? "No history found" : customerHistoryLookupStatus === "error" ? "Unable to check · Retry" : ""}
+                </div>}
                 <div className="pos-customer-fields"><input value={customerName} disabled={retryPending} onChange={(e) => setCustomerName(e.target.value)} placeholder="Customer name" maxLength={150} required /><input value={customerPhone} disabled={retryPending} onChange={(e) => { const next = e.target.value.replace(/[^0-9]/g, "").slice(0, 10); setCustomerPhone(next); setCustomerHistoryAvailable(false); setCustomerHistoryLookupStatus(""); customerHistoryLookupRef.current += 1; }} placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" required /></div>
                 <div className="pos-whatsapp-consent" role="group" aria-label="WhatsApp invoice consent">
                   <span className="pos-whatsapp-consent-question">Customer agrees to receive the invoice on WhatsApp at this number</span>
