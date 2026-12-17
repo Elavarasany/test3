@@ -211,19 +211,31 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    const right={...POS_EMPTY_EYE,...(saved?.right||{})},left={...POS_EMPTY_EYE,...(saved?.left||{})};
    const hasValues=hasReadingValues(saved);
    if(!saved||!hasValues)throw new Error("No saved Final Power found in this customer's record or eye-test history.");
-   const hasCurrentValues=[manual.right,manual.left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
-   if(hasCurrentValues&&!window.confirm("Replace the power details currently entered for this sale with the customer's saved Final Power?"))return;
    const samePower=Boolean(saved.sameForBothEyes);
-   const mappedRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),add:String(right.add||"")};
-   const mappedLeft=samePower?{...mappedRight}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),add:String(left.add||"")};
-   setManual({right:mappedRight,left:mappedLeft});
-   setSame(samePower);
-   setCylinder(saved.hasCylinder!==false);
-   setMode("manual");
-   const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
-   setFetchMessage((hasAdd&&!addition
-    ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription. "
-    :"Final Power fetched into the checkout prescription. ")+"Source: "+powerSource+". Review the values before confirming.");
+   if(contact){
+    const hasCurrentValues=[contactRx.right,contactRx.left].some(row=>["sph","cyl","axis"].some(field=>String(row[field]??"").trim()!==""));
+    if(hasCurrentValues&&!window.confirm("Replace the contact lens power currently entered with the customer's saved Final Power?"))return;
+    const mappedContactRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),boxes:String(contactRx.right.boxes||"1")};
+    const mappedContactLeft=samePower?{...mappedContactRight,boxes:String(contactRx.left.boxes||"1")}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),boxes:String(contactRx.left.boxes||"1")};
+    setContactRx({right:mappedContactRight,left:mappedContactLeft});
+    setEyes({right:Boolean(String(right.sph||"").trim()),left:samePower?Boolean(String(right.sph||"").trim()):Boolean(String(left.sph||"").trim())});
+    setSameContact(samePower);
+    setContactCylinder(saved.hasCylinder!==false);
+    setFetchMessage("Final Power fetched into the contact lens prescription. Existing box quantities were kept. Source: "+powerSource+". Review the values before confirming.");
+   }else{
+    const hasCurrentValues=[manual.right,manual.left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
+    if(hasCurrentValues&&!window.confirm("Replace the power details currently entered for this sale with the customer's saved Final Power?"))return;
+    const mappedRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),add:String(right.add||"")};
+    const mappedLeft=samePower?{...mappedRight}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),add:String(left.add||"")};
+    setManual({right:mappedRight,left:mappedLeft});
+    setSame(samePower);
+    setCylinder(saved.hasCylinder!==false);
+    setMode("manual");
+    const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
+    setFetchMessage((hasAdd&&!addition
+     ?"Final Power fetched. ADD values are saved; choose Progressive or Bifocal to display and include ADD in this prescription. "
+     :"Final Power fetched into the checkout prescription. ")+"Source: "+powerSource+". Review the values before confirming.");
+   }
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
  };
@@ -278,6 +290,8 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     <div className="pos-power-price-breakdown"><div><span>{lensOnlyProduct?"Lens product price":"Frame price"}</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>{lensOnlyProduct?"Lens total":"Item total"}</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
    </div>}
    {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
+    <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching Final Power…</>:<><RefreshCw size={15}/> Fetch Final Power</>}</button><span>Copies the latest saved Final Power from the customer record or eye-test history. Box quantities are not changed.</span></div>
+    {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
     <div className="pos-power-options">
       <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.left,sph:cur.right.sph,cyl:cur.right.cyl,axis:cur.right.axis}}));}}/> Same power for both eyes</label>
       <label><input type="checkbox" checked={contactCylinder} onChange={ev=>setContactCylinder(ev.target.checked)}/> Include CYL and Axis</label>
