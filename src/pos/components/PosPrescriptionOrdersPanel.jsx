@@ -83,6 +83,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
   const [customerHistory, setCustomerHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [detailPopup, setDetailPopup] = useState(null);
 
   const load = useCallback(async () => {
     if (!locationId) { setRows([]); return; }
@@ -199,8 +200,8 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
             <td>{order.customerName || "Walk-in"}<small>{order.customerPhone || "—"}</small></td>
             <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
               <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
-              {item.prescription && <details><summary>Power details</summary><PrescriptionSnapshot value={item.prescription}/></details>}
-              {item.lensDetails && <details><summary>Lens details</summary><LensDetailsTable value={item.lensDetails}/></details>}
+              {item.prescription && <button type="button" className="pos-delivery-detail-trigger" onClick={() => setDetailPopup({ title: "Power details", productName: item.productName, kind: "power", value: item.prescription })}>Power details <Eye size={13}/></button>}
+              {item.lensDetails && <button type="button" className="pos-delivery-detail-trigger" onClick={() => setDetailPopup({ title: "Lens details", productName: item.productName, kind: "lens", value: item.lensDetails })}>Lens details <Eye size={13}/></button>}
             </div>)}</td>
             <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
             <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => requestAdvance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
@@ -208,6 +209,22 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
               : <span className="pos-sale-status completed">Customer collected</span>}</td>
           </tr>;
         })}</tbody></table></div>}
+
+    {detailPopup && createPortal(<div className="pos-modal-backdrop pos-delivery-details-backdrop" role="presentation" onMouseDown={event => {
+      if (event.target === event.currentTarget) setDetailPopup(null);
+    }}>
+      <section className="pos-procurement-modal pos-delivery-details-modal" role="dialog" aria-modal="true" aria-labelledby="pos-delivery-details-title">
+        <div className="pos-modal-toolbar"><div>
+          <span className="pos-eyebrow">PRESCRIPTION ORDER · ITEM DETAILS</span>
+          <h2 id="pos-delivery-details-title">{detailPopup.title}</h2>
+          <p>{detailPopup.productName || "Selected product"}</p>
+        </div><button type="button" className="pos-icon-button" onClick={() => setDetailPopup(null)} aria-label="Close details"><X/></button></div>
+        <div className="pos-delivery-details-content">
+          {detailPopup.kind === "power" ? <PrescriptionSnapshot value={detailPopup.value}/> : <LensDetailsTable value={detailPopup.value}/>}
+        </div>
+        <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={() => setDetailPopup(null)}>Close</button></div>
+      </section>
+    </div>, document.body)}
 
     {confirmAction && createPortal(<div className="pos-modal-backdrop pos-delivery-confirm-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) setConfirmAction(null);
@@ -249,8 +266,8 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
               <strong>{money(sale.grandTotal)}</strong></header>
             <div className="pos-customer-purchase-items">{sale.items.map(item => <div key={item.saleItemId}>
               <strong>{item.productName}</strong><span>{item.category} · Qty {item.quantity} · {money(item.lineTotal)}</span>
-              {item.prescriptionJson && <details><summary>Prescription snapshot</summary><PrescriptionSnapshot value={item.prescriptionJson}/></details>}
-              {item.lensDetailsJson && <details><summary>Lens details</summary><LensDetailsTable value={item.lensDetailsJson}/></details>}
+              {item.prescriptionJson && <button type="button" className="pos-delivery-detail-trigger" onClick={() => setDetailPopup({ title: "Power details", productName: item.productName, kind: "power", value: item.prescriptionJson })}>Power details <Eye size={13}/></button>}
+              {item.lensDetailsJson && <button type="button" className="pos-delivery-detail-trigger" onClick={() => setDetailPopup({ title: "Lens details", productName: item.productName, kind: "lens", value: item.lensDetailsJson })}>Lens details <Eye size={13}/></button>}
             </div>)}</div>
             {Number(sale.balanceDue) > 0 && <small className="pos-customer-balance">Balance due: {money(sale.balanceDue)}</small>}
           </article>)}</div>}
