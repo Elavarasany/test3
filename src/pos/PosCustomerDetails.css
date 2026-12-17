@@ -330,3 +330,16 @@
   .pos-customer-eye-test-history .pos-eye-test-history-card { grid-template-columns:minmax(0,1fr); }
   .pos-customer-eye-test-history .pos-eye-test-history-card > button { grid-column:auto; width:100%; }
 }
+
+/* Purchase mode: plain text only, without pill or status dot. */
+.pos-customer-directory-table .pos-customer-mode{
+  display:inline!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;color:#45464d!important;font-size:12px!important;
+  font-weight:500!important;line-height:1.4;
+}
+.pos-customer-directory-table .pos-customer-mode::before{display:none!important;content:none!important}
+.pos-customer-directory-table .pos-customer-mode.both,
+.pos-customer-directory-table .pos-customer-mode.online{
+  background:transparent!important;color:#45464d!important;
+}
+
