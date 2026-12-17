@@ -342,7 +342,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
    const result=await apiRequest(path);if(!result?.url)throw new Error("Prescription file unavailable.");setLinks(cur=>({...cur,[key]:result.url}));
   }catch(e){setFileError(e.message||"Unable to open prescription.");}finally{setFileLoading("");}};
  const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=["SPH "+(row.sph||"—")];if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);if(row.boxes!=null)values.push(row.boxes+" box(es)");return (eye==="right"?"Right: ":"Left: ")+values.join(" · ");};
- return <div className="pos-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+ return createPortal(<div className="pos-modal-backdrop pos-customer-history-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <section className="pos-customer-history-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
    <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER RECORD</span><h2 id="pos-customer-history-title">Purchase & power history</h2><p>{phone}</p></div>
     <div className="pos-history-modal-actions">{customerName&&<button type="button" className="pos-button secondary compact" onClick={()=>onUseCustomer(customerName)}>Use customer</button>}<button type="button" className="pos-icon-button" onClick={onClose} aria-label="Close customer history"><X/></button></div>
@@ -368,7 +368,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
     {fileError&&<p className="pos-return-error" role="alert">{fileError}</p>}
    </>}
   </section>
- </div>;
+ </div>, document.body);
 }
 
 function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandled, locationId }) {
