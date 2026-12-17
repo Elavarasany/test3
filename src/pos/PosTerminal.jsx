@@ -263,7 +263,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
    if(addition&&!row.add){setError("Select ADD for the "+eye+" eye.");return;}}
   if(!consent){setError("Confirm the prescription details are correct.");return;}
-  const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:addition?row.add:""});
+  const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:String(row.add||"")});
   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,confirmedByCashier:true,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
  };
  return createPortal(<div className="pos-modal-backdrop pos-power-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
@@ -314,7 +314,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        {cylinder&&<><label>CYL<select value={manual[e].cyl} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"cyl",ev.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        <label>Axis (0–180)<input type="number" min="0" max="180" value={manual[e].axis} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"axis",ev.target.value)}/></label></>}
-       {addition&&<label>ADD<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>}
+       <label>ADD {addition?"(required)":"(optional)"}<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
       </div>)}</div>
      </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
      <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
@@ -324,7 +324,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={step===1?onClose:()=>setStep(value=>value-1)} disabled={uploading}>{step===1?"Cancel":"Back"}</button>
     {contact && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Save power details"}</button>}
     {!contact && step===1 && <button type="button" className="pos-button primary" onClick={()=>setStep(2)}>Next: Coatings</button>}
-    {!contact && step===2 && (powerType==="Frame Only" ? <button type="button" className="pos-button primary" onClick={saveFrameOnly}>Save frame details</button> : <button type="button" className="pos-button primary" onClick={()=>{setError("");if(lensOnlyProduct&&(!lensDetails.brand.trim()||!lensDetails.material.trim())){setError("Enter the lens brand and material.");return;}if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>)}
+    {!contact && step===2 && (powerType==="Frame Only" ? <button type="button" className="pos-button primary" onClick={saveFrameOnly}>Save frame details</button> : <button type="button" className="pos-button primary" onClick={()=>{setError("");if(coatings.some(row=>!row.type.trim()||!row.brand.trim()||row.price===""||!Number.isFinite(Number(row.price))||Number(row.price)<0)){setError("Complete each coating type, lens brand and valid price, or remove the empty row.");return;}setStep(3);}}>Next: Prescription</button>)}
     {!contact && step===3 && <button type="button" className="pos-button primary" onClick={save} disabled={uploading}>{uploading?"Uploading…":"Confirm power details"}</button>}
    </div>
   </section>
