@@ -3579,3 +3579,26 @@
   inset: 0 !important;
   z-index: 2147483646 !important;
 }
+
+
+/* Keep the power lookup action compact in both prescription forms. */
+.pos-power-modal-backdrop .pos-power-fetch-row .pos-button {
+  min-height: 34px;
+  padding: 0 12px !important;
+  gap: 6px;
+  border-radius: 7px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(45, 82, 120, .10) !important;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row .pos-button svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 640px) {
+  .pos-power-modal-backdrop .pos-power-fetch-row .pos-button {
+    width: auto;
+    min-height: 34px;
+    align-self: flex-start;
+  }
+}
