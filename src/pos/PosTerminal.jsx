@@ -3967,7 +3967,7 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
           };
           setProfile(loadedProfile);
           setInitialProfile(loadedProfile);
-          setEditing(false);
+          setEditing(true);
         }
       } catch (e) {
         if (active) setError(e.message || "Unable to load customer details.");
@@ -4040,14 +4040,11 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
             <div>
               <span className="pos-customer-profile-kicker">CUSTOMER RECORD</span>
               <h2 id="pos-customer-profile-title">Personal details</h2>
-              <p>View the saved customer information. Select Edit to make changes.</p>
+              <p>Review and update the customer's saved information.</p>
             </div>
           </div>
           <div className="pos-customer-profile-header-actions">
-            <span className={editing ? "pos-customer-profile-mode is-editing" : "pos-customer-profile-mode"}>{editing ? "EDITING" : "READ ONLY"}</span>
-            {!editing && <button type="button" className="pos-customer-edit-button" onClick={() => { setError(""); setEditing(true); }} disabled={loading}>
-              Edit details
-            </button>}
+            <span className="pos-customer-profile-mode is-editing">EDIT DETAILS</span>
             <button type="button" className="pos-customer-profile-close" onClick={onClose} disabled={saving} aria-label="Close customer details"><X size={19} /></button>
           </div>
         </header>
@@ -4110,7 +4107,7 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
               <button type="submit" className="pos-customer-profile-save" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
             </> : <>
               <span>Customer mobile number is fixed and cannot be changed here.</span>
-              <button type="button" className="pos-customer-profile-secondary" onClick={onClose}>Close</button>
+              <button type="button" className="pos-customer-profile-secondary" onClick={onClose}>Cancel</button>
             </>}
           </footer>
         </form>}
