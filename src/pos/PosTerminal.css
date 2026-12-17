@@ -3572,3 +3572,10 @@
     text-align: center;
   }
 }
+
+/* Customer history opened from Check must sit above the expanded Current Bill. */
+.pos-customer-history-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+}
