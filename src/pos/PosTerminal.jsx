@@ -5629,33 +5629,46 @@ export default function PosTerminal() {
     setCustomerHistoryLookupLoading(true);
     const query = encodeURIComponent(digits);
     try {
+      // Customer identity/profile and transaction history are separate lookups.
+      // A saved customer can exist even when they have never made a POS/online sale.
       const results = await Promise.allSettled([
         apiRequest("/admin/pos/customers/history?phone=" + query + "&page=0&size=1"),
         apiRequest("/admin/pos/customers/online-history?phone=" + query + "&page=0&size=1"),
         apiRequest("/admin/pos/eye-test-appointments?phone=" + query),
+        apiRequest("/admin/pos/customers/profile?phone=" + query),
       ]);
       if (requestId !== customerHistoryLookupRef.current) return;
+
       const appointmentRows = results[2].status === "fulfilled" && Array.isArray(results[2].value)
         ? results[2].value : [];
       const hasPurchaseHistory = results.slice(0, 2).some((result) => result.status === "fulfilled" &&
         (Number(result.value?.totalElements || 0) > 0 || (result.value?.content || []).length > 0));
       const hasAppointmentHistory = appointmentRows.length > 0;
       const hasHistory = hasPurchaseHistory || hasAppointmentHistory;
-      const hasLookupFailure = results.some((result) => result.status === "rejected");
+      const hasLookupFailure = results.slice(0, 3).some((result) => result.status === "rejected");
+
+      const profile = results[3].status === "fulfilled" ? results[3].value : null;
+      const profileName = String(profile?.name || profile?.customerName || "").trim();
+      const historyRecords = [
+        ...results.slice(0, 2).filter((result) => result.status === "fulfilled")
+          .flatMap((result) => result.value?.content || []),
+        ...appointmentRows,
+      ];
+      const historyName = historyRecords
+        .map((record) => String(record?.customerName || record?.customer_name || record?.name || "").trim())
+        .find(Boolean);
+
+      // Prefer the saved customer profile; use history only as a fallback.
+      const matchedName = profileName || historyName;
+      if (matchedName) setCustomerName(matchedName);
+
       if (hasHistory) {
-        const latestName = [
-          ...results.slice(0, 2).filter((result) => result.status === "fulfilled")
-            .flatMap((result) => result.value?.content || []),
-          ...appointmentRows,
-        ].find((record) => String(record.customerName || record.customer_name || record.name || "").trim())?.customerName
-          || appointmentRows.find((record) => String(record.customer_name || record.customerName || record.name || "").trim())?.customer_name
-          || appointmentRows.find((record) => String(record.customerName || record.name || "").trim())?.customerName;
-        if (latestName && !customerName.trim()) setCustomerName(latestName.trim());
         setCustomerHistoryAvailable(true);
         setCustomerHistoryLookupStatus("found");
       } else if (hasLookupFailure) {
         setCustomerHistoryLookupStatus("error");
       } else {
+        // Keep this status independent of whether a customer profile was found.
         setCustomerHistoryLookupStatus("not-found");
       }
     } finally {
