@@ -3489,3 +3489,86 @@
 @media(max-width:640px){
   .pos-whatsapp-consent-question{flex-basis:100%}
 }
+
+
+/* Contact lens prescription guidance and prominent Final Power lookup. */
+.pos-power-modal-backdrop .pos-power-help {
+  max-width: 760px;
+  margin: 0 0 12px;
+  color: #526176;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 13px 15px;
+  border: 1px solid #c8d5e5;
+  border-radius: 11px;
+  background: #f2f6fb;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row .pos-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px !important;
+  border: 1px solid #102d4b !important;
+  border-radius: 8px !important;
+  background: #173b61 !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em;
+  box-shadow: 0 3px 8px rgba(16, 45, 75, .2) !important;
+  transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row .pos-button:hover:not(:disabled) {
+  background: #0e2b49 !important;
+  box-shadow: 0 5px 12px rgba(16, 45, 75, .25) !important;
+  transform: translateY(-1px);
+}
+.pos-power-modal-backdrop .pos-power-fetch-row .pos-button:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row > span {
+  flex: 1 1 300px;
+  min-width: 220px;
+  color: #465a72;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pos-power-modal-backdrop .pos-power-fetch-row + .pos-power-help {
+  margin: -4px 0 14px;
+  padding: 8px 11px;
+  border-left: 3px solid #315d88;
+  border-radius: 0 6px 6px 0;
+  background: #f5f8fc;
+  color: #284665;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .pos-power-modal-backdrop .pos-power-help { font-size: 12px; }
+  .pos-power-modal-backdrop .pos-power-fetch-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px;
+  }
+  .pos-power-modal-backdrop .pos-power-fetch-row .pos-button {
+    width: 100%;
+    min-height: 46px;
+  }
+  .pos-power-modal-backdrop .pos-power-fetch-row > span {
+    min-width: 0;
+    text-align: center;
+  }
+}
