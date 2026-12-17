@@ -141,7 +141,7 @@ const POS_POWER_OPTIONS=Array.from({length:161},(_,i)=>{const n=(i-80)/4;return 
 const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
 const POS_ADD_OPTIONS=["0.00",...Array.from({length:12},(_,i)=>"+"+((i+3)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
-const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",boxes:"1"};
+const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",add:"",boxes:"1"};
 const isPosPowerCategory=(value)=>{const c=String(value||"").trim().toLowerCase();return c==="eyeglasses"||c==="computer glasses"||c==="power sunglasses"||c==="optical lenses"||c==="optical lens"||c==="contact lenses"||c==="contact lens";};
 const isPosPowerProduct=(item)=>isPosPowerCategory(item?.category);
 
@@ -213,10 +213,10 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    if(!saved||!hasValues)throw new Error("No saved Final Power found in this customer's record or eye-test history.");
    const samePower=Boolean(saved.sameForBothEyes);
    if(contact){
-    const hasCurrentValues=[contactRx.right,contactRx.left].some(row=>["sph","cyl","axis"].some(field=>String(row[field]??"").trim()!==""));
+    const hasCurrentValues=[contactRx.right,contactRx.left].some(row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!==""));
     if(hasCurrentValues&&!window.confirm("Replace the contact lens power currently entered with the customer's saved Final Power?"))return;
-    const mappedContactRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),boxes:String(contactRx.right.boxes||"1")};
-    const mappedContactLeft=samePower?{...mappedContactRight,boxes:String(contactRx.left.boxes||"1")}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),boxes:String(contactRx.left.boxes||"1")};
+    const mappedContactRight={sph:String(right.sph||""),cyl:String(right.cyl||""),axis:String(right.axis??""),add:String(right.add||""),boxes:String(contactRx.right.boxes||"1")};
+    const mappedContactLeft=samePower?{...mappedContactRight,boxes:String(contactRx.left.boxes||"1")}:{sph:String(left.sph||""),cyl:String(left.cyl||""),axis:String(left.axis??""),add:String(left.add||""),boxes:String(contactRx.left.boxes||"1")};
     setContactRx({right:mappedContactRight,left:mappedContactLeft});
     setEyes({right:Boolean(String(right.sph||"").trim()),left:samePower?Boolean(String(right.sph||"").trim()):Boolean(String(left.sph||"").trim())});
     setSameContact(samePower);
@@ -254,7 +254,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    if(contactCylinder&&(Boolean(row.cyl)!==Boolean(row.axis)||(row.axis&&(!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)))){setError("Select both CYL and a valid Axis (0–180), or leave both empty for the "+eye+" eye.");return;}
    if(!row.boxes||Number(row.boxes)<1){setError("Select boxes for the "+eye+" eye.");return;}}
   if(units>Number(item.availableQuantity||0)){setError("Selected boxes exceed available stock.");return;}
-  const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactCylinder?contactRx[e].cyl:"",axis:contactCylinder?contactRx[e].axis:"",boxes:Number(contactRx[e].boxes)}:null;
+  const clean=e=>eyes[e]?{sph:contactRx[e].sph,cyl:contactCylinder?contactRx[e].cyl:"",axis:contactCylinder?contactRx[e].axis:"",add:String(contactRx[e].add||""),boxes:Number(contactRx[e].boxes)}:null;
   commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",sameForBothEyes:sameContact,hasCylinder:contactCylinder,right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
   if(powerType==="Frame Only"){commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
   if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
@@ -293,15 +293,15 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button><span>Copies the latest saved Final Power from the customer record or eye-test history. Box quantities are not changed.</span></div>
     {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
     <div className="pos-power-options">
-      <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.left,sph:cur.right.sph,cyl:cur.right.cyl,axis:cur.right.axis}}));}}/> Same power for both eyes</label>
+      <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.left,sph:cur.right.sph,cyl:cur.right.cyl,axis:cur.right.axis,add:cur.right.add}}));}}/> Same power for both eyes</label>
       <label><input type="checkbox" checked={contactCylinder} onChange={ev=>setContactCylinder(ev.target.checked)}/> Include CYL and Axis</label>
      </div>
     <div className="pos-contact-eye-toggles">{["right","left"].map(e=><label key={e}><input type="checkbox" checked={eyes[e]} onChange={ev=>setEyes(cur=>({...cur,[e]:ev.target.checked}))}/>{e==="right"?"RIGHT EYE":"LEFT EYE"}</label>)}</div>
     <div className="pos-power-eye-grid">{["right","left"].filter(e=>eyes[e]).map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
-     <label>SPH<select value={contactRx[e].sph} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>SPH (required)<select value={contactRx[e].sph} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
      {contactCylinder&&<><label>CYL<select value={contactRx[e].cyl} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"cyl",ev.target.value)}><option value="">No CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
      <label>Axis (0–180)<input type="number" min="0" max="180" value={contactRx[e].axis} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"axis",ev.target.value)}/></label></>}
-     <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
+     <label>ADD (optional)<select value={contactRx[e].add} disabled={e==="left"&&sameContact} onChange={ev=>updateContact(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>\n     <label>Number of boxes<select value={contactRx[e].boxes} onChange={ev=>updateContact(e,"boxes",ev.target.value)}>{[1,2,3,4,5,6].map(v=><option key={v}>{v}</option>)}</select></label>
     </div>)}</div><div className="pos-power-total">Total boxes <strong>{units}</strong><span>Available: {item.availableQuantity}</span></div>
    </>:<>
     {powerType!=="Frame Only"&&<>
