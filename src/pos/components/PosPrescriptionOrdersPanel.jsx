@@ -17,6 +17,21 @@ const prettyJson = (value) => {
 const prescriptionLabel = (value) => String(value).replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, char => char.toUpperCase());
 const prescriptionValue = (value) => value == null || value === "" ? "—"
   : typeof value === "object" ? JSON.stringify(value) : String(value);
+const LensDetailsTable = ({ value }) => {
+  let details = value;
+  if (typeof details === "string") {
+    try { details = JSON.parse(details); } catch { details = { details }; }
+  }
+  if (!details || typeof details !== "object" || Array.isArray(details)) {
+    return <table className="pos-prescription-snapshot-table"><tbody><tr><th>Lens details</th><td>{prescriptionValue(details)}</td></tr></tbody></table>;
+  }
+  const rows = [["Brand", details.brand], ["Index", details.index], ["Material", details.material]]
+    .filter(([, entry]) => entry != null && String(entry).trim() !== "");
+  return <table className="pos-prescription-snapshot-table pos-lens-details-table"><tbody>
+    {rows.length ? rows.map(([label, entry]) => <tr key={label}><th>{label}</th><td>{String(entry)}</td></tr>)
+      : <tr><th>Lens details</th><td>—</td></tr>}
+  </tbody></table>;
+};
 const PrescriptionSnapshot = ({ value }) => {
   let snapshot = value;
   if (typeof snapshot === "string") {
@@ -185,7 +200,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
             <td>{items.map(item => <div className="pos-delivery-item" key={item.id || item.productId}>
               <strong>{item.productName}</strong><small>{item.category} · Qty {item.quantity}</small>
               {item.prescription && <details><summary>Power details</summary><PrescriptionSnapshot value={item.prescription}/></details>}
-              {item.lensDetails && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetails)}</pre></details>}
+              {item.lensDetails && <details><summary>Lens details</summary><LensDetailsTable value={item.lensDetails}/></details>}
             </div>)}</td>
             <td>{money(order.grandTotal)}</td><td>{money(order.paidTotal)}</td><td><strong>{money(order.balanceDue)}</strong></td>
             <td>{status === "PENDING" ? <button className="pos-button primary compact" disabled={savingId === order.id} onClick={() => requestAdvance(order,"FOR_DELIVERY")}>{savingId === order.id ? "Saving…" : "Mark For Delivery"}</button>
@@ -235,7 +250,7 @@ export default function PosPrescriptionOrdersPanel({ locationId, onNotice, onErr
             <div className="pos-customer-purchase-items">{sale.items.map(item => <div key={item.saleItemId}>
               <strong>{item.productName}</strong><span>{item.category} · Qty {item.quantity} · {money(item.lineTotal)}</span>
               {item.prescriptionJson && <details><summary>Prescription snapshot</summary><PrescriptionSnapshot value={item.prescriptionJson}/></details>}
-              {item.lensDetailsJson && <details><summary>Lens details</summary><pre>{prettyJson(item.lensDetailsJson)}</pre></details>}
+              {item.lensDetailsJson && <details><summary>Lens details</summary><LensDetailsTable value={item.lensDetailsJson}/></details>}
             </div>)}</div>
             {Number(sale.balanceDue) > 0 && <small className="pos-customer-balance">Balance due: {money(sale.balanceDue)}</small>}
           </article>)}</div>}
