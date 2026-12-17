@@ -348,3 +348,93 @@
   .pos-delivery-details-content .pos-prescription-snapshot-table th,
   .pos-delivery-details-content .pos-prescription-snapshot-table td{padding:8px;font-size:11px;}
 }
+
+/* Customer Activity purchase-history popup: align customer metrics and bill details. */
+.pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;
+  padding-bottom:16px;border-bottom:1px solid var(--po-border-soft);
+}
+.pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar>div{
+  display:grid;gap:5px;min-width:0;
+}
+.pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar h2{
+  margin:0;color:var(--po-ink);font-size:21px;line-height:1.3;
+}
+.pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar p{
+  margin:0!important;color:var(--po-muted);font-size:12px;line-height:1.45;
+}
+.pos-prescription-orders .pos-customer-activity-summary{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 18px;
+  align-items:stretch;
+}
+.pos-prescription-orders .pos-customer-activity-summary>div{
+  min-height:76px;align-content:space-between;gap:9px;padding:12px 14px;
+}
+.pos-prescription-orders .pos-customer-activity-summary span{
+  font-size:10px;font-weight:650;letter-spacing:.035em;text-transform:uppercase;
+}
+.pos-prescription-orders .pos-customer-activity-summary strong{
+  font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;
+}
+.pos-prescription-orders .pos-customer-purchase-history{gap:12px}
+.pos-prescription-orders .pos-customer-purchase-history article{
+  padding:0;overflow:hidden;border:1px solid var(--po-border-soft);border-radius:9px;
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;
+  padding:12px 15px;background:var(--po-subtle);border-bottom:1px solid var(--po-border-soft);
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header div{
+  display:grid;gap:4px;min-width:0;
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header div strong{
+  overflow-wrap:anywhere;font-size:12px;font-weight:700;
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header>strong{
+  white-space:nowrap;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;
+}
+.pos-prescription-orders .pos-customer-purchase-history article>header small{
+  font-size:11px;line-height:1.4;
+}
+.pos-prescription-orders .pos-customer-purchase-items{
+  gap:0;padding:0;
+}
+.pos-prescription-orders .pos-customer-purchase-items>div{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  column-gap:14px;row-gap:5px;padding:13px 15px;
+}
+.pos-prescription-orders .pos-customer-purchase-items>div+div{
+  border-top:1px solid var(--po-border-soft);
+}
+.pos-prescription-orders .pos-customer-purchase-items>div>strong{
+  min-width:0;color:var(--po-ink);font-size:13px;line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.pos-prescription-orders .pos-customer-purchase-items>div>span{
+  grid-column:1;grid-row:2;color:var(--po-muted);font-size:11px;line-height:1.45;
+}
+.pos-prescription-orders .pos-customer-purchase-items>div>.pos-delivery-detail-trigger{
+  grid-column:2;grid-row:1 / span 2;justify-self:end;margin:0;
+}
+.pos-prescription-orders .pos-customer-balance{
+  margin:0;padding:10px 15px;border-top:1px solid var(--po-border-soft);
+  background:#fffaf2;font-size:11px;
+}
+.pos-prescription-orders .pos-customer-activity-modal>.pos-modal-actions{
+  display:flex;justify-content:flex-end;flex:0 0 auto;margin-top:16px;padding-top:12px;
+  border-top:1px solid var(--po-border-soft);
+}
+@media(max-width:600px){
+  .pos-prescription-orders .pos-customer-activity-summary{grid-template-columns:1fr;gap:8px}
+  .pos-prescription-orders .pos-customer-activity-summary>div{min-height:0;gap:5px}
+  .pos-prescription-orders .pos-customer-activity-modal .pos-modal-toolbar h2{font-size:19px}
+  .pos-prescription-orders .pos-customer-purchase-history article>header{padding:11px 12px}
+  .pos-prescription-orders .pos-customer-purchase-items>div{
+    grid-template-columns:minmax(0,1fr);row-gap:5px;padding:12px;
+  }
+  .pos-prescription-orders .pos-customer-purchase-items>div>span{grid-column:1;grid-row:auto}
+  .pos-prescription-orders .pos-customer-purchase-items>div>.pos-delivery-detail-trigger{
+    grid-column:1;grid-row:auto;justify-self:start;margin-top:3px;
+  }
+}
+
