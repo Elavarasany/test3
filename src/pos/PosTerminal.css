@@ -3408,17 +3408,19 @@
 }
 
 
-/* Customer history feedback stays on its own centered row, never displacing actions. */
+/* Keep customer history feedback visually close to the customer action row
+   without moving or resizing the Check / Add Customer Details buttons. */
 .pos-customer-history-feedback{
   display:flex;
   justify-content:center;
   align-items:center;
   width:100%;
-  min-height:20px;
-  margin:3px 0 5px;
+  min-height:14px;
+  margin:-5px 0 2px;
   color:#788597;
   font-size:10px;
   font-weight:650;
+  line-height:14px;
   text-align:center;
 }
 .pos-customer-history-feedback.error{color:#b45353}
