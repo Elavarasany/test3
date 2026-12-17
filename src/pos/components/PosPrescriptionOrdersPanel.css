@@ -30,14 +30,16 @@
   max-width:680px;margin:0;color:var(--po-muted);font-size:14px;line-height:1.55;
 }
 .pos-prescription-orders .pos-order-status-tabs{
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;
+  gap:12px;margin:0 0 22px;
 }
 .pos-prescription-orders .pos-order-status-tabs button{
-  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;
-  min-height:40px;padding:9px 15px;border:1px solid var(--po-border);
-  border-radius:8px;background:var(--po-surface);color:#45464d;
-  font:600 13px/1.2 "Commissioner",Arial,sans-serif;cursor:pointer;
-  transition:background .12s ease,border-color .12s ease,color .12s ease;
+  appearance:none;display:flex;align-items:center;justify-content:center;gap:11px;
+  width:100%;min-width:0;min-height:58px;padding:15px 18px;
+  border:1px solid var(--po-border);border-radius:10px;
+  background:var(--po-surface);color:#45464d;
+  font:650 14px/1.25 "Commissioner",Arial,sans-serif;cursor:pointer;
+  transition:background .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease;
 }
 .pos-prescription-orders .pos-order-status-tabs button:hover:not(:disabled){
   background:var(--po-subtle);border-color:#a9aab2;color:var(--po-ink);
@@ -45,11 +47,13 @@
 .pos-prescription-orders .pos-order-status-tabs button.active,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"]{
   border-color:#000;background:#000;color:#fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.12);
 }
 .pos-prescription-orders .pos-order-tab-count{
-  display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;
-  padding:0 6px;border-radius:999px;background:#eae7e9;color:#303032;
-  font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-width:25px;height:25px;padding:0 7px;border-radius:999px;
+  background:#eae7e9;color:#303032;font-size:12px;font-weight:750;line-height:1;
+  font-variant-numeric:tabular-nums;
 }
 .pos-prescription-orders .pos-order-status-tabs button.active .pos-order-tab-count,
 .pos-prescription-orders .pos-order-status-tabs button[aria-selected="true"] .pos-order-tab-count{
@@ -266,8 +270,8 @@
 @media(max-width:720px){
   .pos-prescription-orders .pos-panel-heading{gap:12px}
   .pos-prescription-orders .pos-panel-heading h2{font-size:20px}
-  .pos-prescription-orders .pos-order-status-tabs{gap:7px}
-  .pos-prescription-orders .pos-order-status-tabs button{min-height:38px;padding:8px 10px;font-size:12px}
+  .pos-prescription-orders .pos-order-status-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pos-prescription-orders .pos-order-status-tabs button{min-height:54px;padding:13px 12px;font-size:13px;gap:8px}
   .pos-prescription-orders .pos-customer-activity-toolbar{align-items:stretch;flex-direction:column}
   .pos-prescription-orders .pos-customer-activity-toolbar select{width:100%}
   .pos-prescription-orders .pos-customer-activity-summary{grid-template-columns:1fr}
