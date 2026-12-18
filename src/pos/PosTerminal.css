@@ -3656,3 +3656,136 @@
 @media(max-width:640px){
   .pos-topbar-right .pos-profile-settings-button{width:32px;height:32px;flex-basis:32px}
 }
+
+
+/* Compact supplier payment dialog: keep the form focused instead of filling the viewport. */
+.pos-supplier-action-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 29, 25, 0.48);
+  overflow-y: auto;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form {
+  width: min(440px, calc(100vw - 32px));
+  max-width: 440px;
+  max-height: min( min(620px, 88dvh), calc(100vh - 32px));
+  margin: auto;
+  overflow: auto;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(25, 32, 27, 0.22);
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px 14px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form > header > div {
+  min-width: 0;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form > header > div > span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form > header h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form > header p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form .pos-supplier-action-body {
+  padding: 0 20px 18px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form .pos-inventory-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form label {
+  min-width: 0;
+  font-size: 12px;
+  gap: 5px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form input,
+.pos-supplier-action-modal.pos-supplier-action-form select {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form .pos-action-password {
+  margin-top: 12px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form .pos-procurement-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.pos-supplier-action-modal.pos-supplier-action-form .pos-retry-note,
+.pos-supplier-action-modal.pos-supplier-action-form .pos-report-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+  .pos-supplier-action-backdrop {
+    align-items: center;
+    padding: 12px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form {
+    width: min(100%, 390px);
+    max-height: 88dvh;
+    border-radius: 14px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form > header {
+    padding: 15px 16px 11px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form > header h3 {
+    font-size: 18px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form > header p {
+    font-size: 12px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form .pos-supplier-action-body {
+    padding: 0 16px 16px;
+  }
+
+  .pos-supplier-action-modal.pos-supplier-action-form .pos-inventory-fields {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
