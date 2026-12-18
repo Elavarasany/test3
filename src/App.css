@@ -5361,7 +5361,7 @@ body {
     max-width: min(48vw, 260px);
     padding: 0;
     color: #ffffff;
-    font-size: clamp(11px, 3.2vw, 14px);
+    font-size: clamp(9px, 2.6vw, 11px);
     font-weight: 650;
     line-height: 1.25;
     letter-spacing: -0.2px;
@@ -5374,7 +5374,7 @@ body {
     display: block;
     margin-top: 3px;
     color: #cfa86e;
-    font-size: clamp(9px, 2.7vw, 11px);
+    font-size: clamp(8px, 2.2vw, 9px);
     font-weight: 500;
     line-height: 1.2;
     letter-spacing: 0;
@@ -5468,11 +5468,11 @@ body {
 
   .website .header-welcome {
     max-width: 46vw;
-    font-size: 10px;
+    font-size: 9px;
   }
 
   .website .header-welcome span {
-    font-size: 8px;
+    font-size: 7px;
   }
 
   .website .header-actions {
