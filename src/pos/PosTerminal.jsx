@@ -4129,6 +4129,58 @@ function PosCustomerDetailsModal({ phone, locationId, onClose, onSaved }) {
   );
 }
 
+
+function PosChangePasswordControl() {
+  const [open, setOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
+  const reset = () => { setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setError(""); };
+  const submit = async (event) => {
+    event.preventDefault();
+    setError(""); setSuccess("");
+    if (newPassword.length < 8 || new TextEncoder().encode(newPassword).length > 72) {
+      setError("New password must contain at least 8 characters and no more than 72 UTF-8 bytes."); return;
+    }
+    if (newPassword !== confirmPassword) { setError("New password and confirmation do not match."); return; }
+    if (newPassword === currentPassword) { setError("Choose a password different from your current password."); return; }
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/auth/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("adminToken") || ""}` },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Unable to change password.");
+      reset(); setSuccess("Password updated successfully.");
+    } catch (err) { setError(err.message || "Unable to change password. Please try again."); }
+    finally { setSaving(false); }
+  };
+  return (
+    <div className="pos-change-password-control">
+      <button type="button" className="pos-logout-button" onClick={() => { setOpen(value => !value); reset(); setSuccess(""); }}>Change password</button>
+      {open && createPortal(
+        <form onSubmit={submit} style={{ position: "fixed", top: 76, right: 22, zIndex: 15000, width: "min(350px, calc(100vw - 28px))", display: "grid", gap: 10, padding: 18, border: "1px solid #e7ddcf", borderRadius: 14, background: "#fffdf9", boxShadow: "0 18px 48px rgba(15,35,60,.2)", color: "#19324f" }}>
+          <strong>Change your password</strong>
+          <label>Current password</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required />
+          <label>New password</label><input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} required /><small>Minimum 8 characters.</small>
+          <label>Confirm new password</label><input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required />
+          {error && <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p>}
+          {success && <p role="status" style={{ color: "#18794e", margin: 0 }}>{success}</p>}
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <button type="button" className="pos-logout-button" onClick={() => { reset(); setOpen(false); setSuccess(""); }}>Cancel</button>
+            <button type="submit" className="pos-logout-button" disabled={saving}>{saving ? "Updating..." : "Update password"}</button>
+          </div>
+        </form>, document.body
+      )}
+    </div>
+  );
+}
+
 export default function PosTerminal() {
   const navigate = useNavigate();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -6170,6 +6222,7 @@ export default function PosTerminal() {
             </select>
           </label>
           <span className="pos-cashier"><UserRound size={16} /> {sessionStorage.getItem("adminUsername") || "Cashier"} · {staffRole}</span>
+          <PosChangePasswordControl />
           <button type="button" className="pos-logout-button" onClick={() => setLogoutConfirmOpen(true)}><LogOut size={15} /><span>Logout</span></button>
         </div>
       </div>
