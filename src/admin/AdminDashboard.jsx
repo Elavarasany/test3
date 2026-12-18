@@ -5499,7 +5499,7 @@ function StaffManagementPage({ api, onNotice }) {
             <input id="staff-password" type="password" autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-              minLength={12} placeholder="Enter a secure password" required />
+              minLength={8} placeholder="Enter a secure password" required />
           </FormGroup>
           <FormGroup id="staff-role" label="Access role" required>
             <select id="staff-role" value={form.role}
