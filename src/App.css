@@ -4674,7 +4674,6 @@ body {
   min-height: 65px;
   background: transparent;
 }
-.website .header .header-logo-placeholder img,
 .website .header .header-logo-placeholder::before,
 .website .header .header-logo-placeholder::after {
   display: none !important;
