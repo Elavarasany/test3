@@ -5357,7 +5357,7 @@ body {
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
-    transform: translateX(-4px);
+    transform: translateX(-10px);
     min-width: 0;
     max-width: min(48vw, 260px);
     padding: 0;
