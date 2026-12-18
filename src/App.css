@@ -5266,3 +5266,29 @@ body {
     gap: 13px;
   }
 }
+
+
+/* Keep mobile product-card actions aligned even when optional metadata is absent. */
+@media (max-width: 600px) {
+  .website .product-grid {
+    align-items: stretch;
+  }
+
+  .website .product-card {
+    height: 100%;
+    min-height: 100%;
+  }
+
+  .website .product-info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .website .product-info > .product-btn,
+  .website .product-info .product-btn {
+    margin-top: auto;
+    flex-shrink: 0;
+  }
+}
