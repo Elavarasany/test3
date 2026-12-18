@@ -4,7 +4,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard, LogOut,
-  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet
+  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet, LockKeyhole
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -4164,18 +4164,28 @@ function PosChangePasswordControl() {
     <div className="pos-change-password-control">
       <button type="button" className="pos-logout-button" onClick={() => { setOpen(value => !value); reset(); setSuccess(""); }}>Change password</button>
       {open && createPortal(
-        <form onSubmit={submit} style={{ position: "fixed", top: 76, right: 22, zIndex: 15000, width: "min(350px, calc(100vw - 28px))", display: "grid", gap: 10, padding: 18, border: "1px solid #e7ddcf", borderRadius: 14, background: "#fffdf9", boxShadow: "0 18px 48px rgba(15,35,60,.2)", color: "#19324f" }}>
-          <strong>Change your password</strong>
-          <label>Current password</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required />
-          <label>New password</label><input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} required /><small>Minimum 8 characters.</small>
-          <label>Confirm new password</label><input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required />
-          {error && <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p>}
-          {success && <p role="status" style={{ color: "#18794e", margin: 0 }}>{success}</p>}
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            <button type="button" className="pos-logout-button" onClick={() => { reset(); setOpen(false); setSuccess(""); }}>Cancel</button>
-            <button type="submit" className="pos-logout-button" disabled={saving}>{saving ? "Updating..." : "Update password"}</button>
-          </div>
-        </form>, document.body
+        <div className="pos-password-dialog-backdrop" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget && !saving) { reset(); setOpen(false); setSuccess(""); }
+        }}>
+          <form onSubmit={submit} className="pos-password-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-password-dialog-title">
+            <div className="pos-password-dialog-heading">
+              <span className="pos-password-dialog-icon"><LockKeyhole size={19} /></span>
+              <div><h2 id="pos-password-dialog-title">Change your password</h2><p>Keep your staff account secure with a strong, private password.</p></div>
+              <button type="button" className="pos-password-close" aria-label="Close password dialog" onClick={() => { reset(); setOpen(false); setSuccess(""); }} disabled={saving}><X size={18} /></button>
+            </div>
+            <div className="pos-password-fields">
+              <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} placeholder="Enter current password" required /></label>
+              <label>New password<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="Create a new password" required /><small>Minimum 8 characters.</small></label>
+              <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Re-enter new password" required /></label>
+            </div>
+            {error && <p className="pos-password-feedback error" role="alert">{error}</p>}
+            {success && <p className="pos-password-feedback success" role="status">{success}</p>}
+            <div className="pos-password-dialog-actions">
+              <button type="button" className="pos-password-cancel" onClick={() => { reset(); setOpen(false); setSuccess(""); }} disabled={saving}>Cancel</button>
+              <button type="submit" className="pos-password-submit" disabled={saving}>{saving ? "Updating…" : "Update password"}</button>
+            </div>
+          </form>
+        </div>, document.body
       )}
     </div>
   );
