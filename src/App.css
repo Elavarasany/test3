@@ -5292,3 +5292,20 @@ body {
     flex-shrink: 0;
   }
 }
+
+
+/* Align mobile product prices directly above the bottom-aligned cart actions. */
+@media (max-width: 600px) {
+  .website .product-info > .product-price {
+    margin-top: auto;
+    margin-bottom: 5px;
+    min-height: 17px;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .website .product-info > .product-btn,
+  .website .product-info .product-btn {
+    margin-top: 0;
+  }
+}
