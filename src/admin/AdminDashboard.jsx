@@ -5250,6 +5250,52 @@ function StaffManagementPage({ api, onNotice }) {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ username: "", password: "", role: "CASHIER" });
   const [searchTerm, setSearchTerm] = useState("");
+  const [passwordAccountId, setPasswordAccountId] = useState(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+
+  const submitOwnPasswordChange = async (event) => {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+    if (newPassword.length < 8 || new TextEncoder().encode(newPassword).length > 72) {
+      setPasswordError("New password must contain at least 8 characters and no more than 72 UTF-8 bytes.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirmation do not match.");
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPasswordError("Choose a password different from your current password.");
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/auth/change-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionStorage.getItem("adminToken") || ""}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Unable to change password.");
+      setPasswordSuccess("Administrator password updated successfully.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setPasswordError(err.message || "Unable to change password. Please try again.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
   const filteredStaff = staff.filter((account) => `${account.username} ${account.role} ${account.enabled ? "active" : "disabled"}`.toLowerCase().includes(searchTerm.trim().toLowerCase()));
 
   const loadStaff = useCallback(async () => {
@@ -5584,6 +5630,44 @@ function StaffManagementPage({ api, onNotice }) {
                     )}
                   </div>
 
+                  {isSelf && account.role === "ADMIN" && (
+                    <section className="admin-staff-password-section">
+                      <div className="admin-staff-control-heading">
+                        <strong>Administrator password</strong>
+                        <span>Change your own sign-in password</span>
+                      </div>
+                      {passwordAccountId !== account.id ? (
+                        <button type="button" className="admin-secondary-button" onClick={() => {
+                          setPasswordAccountId(account.id);
+                          setPasswordError("");
+                          setPasswordSuccess("");
+                        }}>Change password</button>
+                      ) : (
+                        <form className="admin-password-form" onSubmit={submitOwnPasswordChange}>
+                          <label>Current password</label>
+                          <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+                          <label>New password</label>
+                          <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+                          <small>Minimum 8 characters.</small>
+                          <label>Confirm new password</label>
+                          <input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+                          {passwordError && <p className="admin-password-message error" role="alert">{passwordError}</p>}
+                          {passwordSuccess && <p className="admin-password-message success" role="status">{passwordSuccess}</p>}
+                          <div className="admin-staff-location-save">
+                            <button type="button" className="admin-secondary-button" onClick={() => {
+                              setPasswordAccountId(null);
+                              setCurrentPassword("");
+                              setNewPassword("");
+                              setConfirmPassword("");
+                              setPasswordError("");
+                              setPasswordSuccess("");
+                            }}>Cancel</button>
+                            <button type="submit" className="admin-primary-button" disabled={passwordSaving}>{passwordSaving ? "Updating..." : "Update password"}</button>
+                          </div>
+                        </form>
+                      )}
+                    </section>
+                  )}
                   <div className="admin-staff-card-footer">
                     <span>{isSelf ? "Current administrator" : account.enabled ? "Sign-in access enabled" : "Sign-in access blocked"}</span>
                     <button
