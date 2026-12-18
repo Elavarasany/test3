@@ -7013,3 +7013,13 @@
   justify-content: flex-end;
   gap: 9px;
 }
+
+
+/* Profile-adjacent account settings trigger. */
+.admin-profile-settings-button{
+  display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  padding:0;border:1px solid #d9dfe6;border-radius:9px;background:#fff;
+  color:#53657a;cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.admin-profile-settings-button:hover{border-color:#aebdce;background:#f4f6f8;color:#203b59}
+.admin-profile-settings-button:focus-visible{outline:3px solid rgba(83,117,153,.22);outline-offset:2px}
