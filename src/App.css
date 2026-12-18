@@ -5847,3 +5847,11 @@ body {
     overflow-x: auto;
   }
 }
+
+
+/* Raise the customer-site logo only on mobile; keep its grid slot unchanged. */
+@media (max-width: 600px) {
+  .website .header-container > .header-logo-placeholder {
+    transform: translateY(-10px);
+  }
+}
