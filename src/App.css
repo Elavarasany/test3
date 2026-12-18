@@ -5133,3 +5133,136 @@ body {
     font-size: 10px;
   }
 }
+
+
+/* Compact mobile header: logo left, welcome centered, actions right */
+@media (max-width: 600px) {
+  .website .topbar {
+    display: none;
+  }
+
+  .website .header {
+    padding: 3px 2.5% 0;
+  }
+
+  .website .header-container {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 38px 30px;
+    align-items: center;
+    column-gap: 5px;
+    row-gap: 0;
+    min-height: 0;
+  }
+
+  .website .header .header-logo-placeholder {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: 54px;
+    height: 34px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .website .header-welcome {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    padding: 0 2px;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .website .header-welcome span {
+    display: block;
+    margin-top: 1px;
+    color: #e7d4a8;
+    font-size: 8px;
+    font-weight: 400;
+  }
+
+  .website .header-actions {
+    grid-column: 3;
+    grid-row: 1;
+    gap: 0;
+    margin: 0;
+  }
+
+  .website .header-actions button {
+    width: 28px;
+    min-width: 28px;
+    min-height: 30px;
+    padding: 2px;
+  }
+
+  .website .header-actions svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .website .header-badge {
+    min-width: 12px;
+    height: 12px;
+    font-size: 8px;
+  }
+
+  .website .nav-menu {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 2px 0 3px;
+    gap: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .website .nav-menu a {
+    min-height: 25px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .website .header-container {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-rows: 36px 28px;
+    column-gap: 3px;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: 46px;
+    height: 30px;
+  }
+
+  .website .header-welcome {
+    font-size: 9px;
+  }
+
+  .website .header-welcome span {
+    font-size: 7px;
+  }
+
+  .website .header-actions button {
+    width: 26px;
+    min-width: 26px;
+    min-height: 28px;
+  }
+
+  .website .nav-menu {
+    gap: 13px;
+  }
+}
