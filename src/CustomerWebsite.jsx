@@ -2807,7 +2807,7 @@ export default function CustomerWebsite() {
 
     const loadImages = async () => {
       try {
-        const response = await fetch(`${API_BASE}/website-images`, { signal: controller.signal });
+        const response = await fetch(`${API_BASE}/website-images`, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error("Failed to fetch website images");
 
         const data = await response.json();
@@ -3644,7 +3644,7 @@ const cartTotal = cart.reduce(
 
           <div className="hero-image">
             <img
-              src="https://images.wondershare.com/images2026/home/20260401/part-video-generation-video2-bg.jpg"
+              src={websiteImages.HERO || "https://images.wondershare.com/images2026/home/20260401/part-video-generation-video2-bg.jpg"}
               alt="Fashion model adjusting her tortoiseshell eyeglasses"
               loading="eager"
               fetchPriority="high"
