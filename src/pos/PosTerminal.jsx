@@ -4,7 +4,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard, LogOut,
-  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet, LockKeyhole
+  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet, LockKeyhole, Settings
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -4162,7 +4162,7 @@ function PosChangePasswordControl() {
   };
   return (
     <div className="pos-change-password-control">
-      <button type="button" className="pos-logout-button" onClick={() => { setOpen(value => !value); reset(); setSuccess(""); }}>Change password</button>
+      <button type="button" className="pos-profile-settings-button" aria-label="Account settings" title="Change password" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpen(value => !value); reset(); setSuccess(""); }}><Settings size={16} /></button>
       {open && createPortal(
         <div className="pos-password-dialog-backdrop" role="presentation" onMouseDown={event => {
           if (event.target === event.currentTarget && !saving) { reset(); setOpen(false); setSuccess(""); }
