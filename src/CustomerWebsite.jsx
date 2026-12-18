@@ -771,11 +771,11 @@ function ProductCard({
       </div>
 
       <div className="product-info">
-        <span className="product-category">{product.type || "\u00a0"}</span>
+        {product.type && <span className="product-category">{product.type}</span>}
 
-        <h3 className="product-brand">
-          {product.brand || "\u00a0"}
-        </h3>
+        {product.brand && (
+          <h3 className="product-brand">{product.brand}</h3>
+        )}
 
         <p className="product-title">
           <button
@@ -787,13 +787,9 @@ function ProductCard({
           </button>
         </p>
 
-        <p className="product-size">
-          {product.size ? (
-            <>Size: <strong>{product.size}</strong></>
-          ) : (
-            <span aria-hidden="true">&nbsp;</span>
-          )}
-        </p>
+        {product.size && (
+          <p className="product-size">Size: <strong>{product.size}</strong></p>
+        )}
 
         <strong className="product-price">
           <span className="product-currency-symbol">₹</span>
