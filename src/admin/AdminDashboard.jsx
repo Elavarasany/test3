@@ -34,6 +34,7 @@ import {
   History,
   Landmark,
   ShieldAlert,
+  Settings,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Admin.css";
@@ -68,7 +69,7 @@ function AccountPasswordControl() {
     finally { setSaving(false); }
   };
   return <div className="admin-account-password-control">
-    <button type="button" className="admin-secondary-button" onClick={() => { setOpen((value) => !value); reset(); setSuccess(""); }}>Change password</button>
+    <button type="button" className="admin-profile-settings-button" aria-label="Account settings" title="Change password" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpen((value) => !value); reset(); setSuccess(""); }}><Settings size={17} /></button>
     {open && <form className="admin-password-form" onSubmit={submit}>
       <strong>Change your password</strong>
       <label>Current password</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
@@ -6535,13 +6536,13 @@ export default function AdminDashboard() {
                 <span>Switch Store</span>
               </button>
 
-              <AccountPasswordControl />
               <div className="admin-profile">
                 <div className="admin-avatar" aria-hidden="true">
                   {username.charAt(0).toUpperCase()}
                 </div>
                 <span>{username}</span>
               </div>
+              <AccountPasswordControl />
             </header>
 
             <div className="admin-page-messages">
