@@ -5713,3 +5713,42 @@ body {
     font-size: 8px;
   }
 }
+
+
+/* Final mobile header spacing: smaller welcome copy and flush, evenly sized nav links. */
+@media (max-width: 600px) {
+  .website .header-container > .header-welcome {
+    font-size: clamp(7px, 2vw, 8.5px);
+    letter-spacing: -0.2px;
+  }
+
+  .website .header-container > .header-welcome span {
+    font-size: inherit;
+  }
+
+  .website .header-container > .nav-menu {
+    justify-content: stretch;
+    gap: 0;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .website .header-container > .nav-menu a {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    font-size: clamp(7px, 2.35vw, 9px);
+    letter-spacing: -0.15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .website .header-container > .header-welcome {
+    font-size: 7px;
+  }
+
+  .website .header-container > .nav-menu a {
+    font-size: 7px;
+    letter-spacing: -0.2px;
+  }
+}
