@@ -226,6 +226,62 @@ function PosNotificationBridge() {
   );
 }
 
+
+function PosAccountPasswordBridge() {
+  const location = useLocation();
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  const role = sessionStorage.getItem("adminRole");
+  const [target, setTarget] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (location.pathname !== "/admin/pos" || !token || !role) { setTarget(null); return undefined; }
+    let active = true;
+    const attach = () => { if (active) setTarget(document.querySelector(".pos-topbar-right")); };
+    attach();
+    const observer = new MutationObserver(attach);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { active = false; observer.disconnect(); };
+  }, [location.pathname, token, role]);
+
+  const reset = () => { setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setError(""); };
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setSuccess("");
+    if (newPassword.length < 8 || new TextEncoder().encode(newPassword).length > 72) { setError("New password must contain at least 8 characters and no more than 72 UTF-8 bytes."); return; }
+    if (newPassword !== confirmPassword) { setError("New password and confirmation do not match."); return; }
+    if (newPassword === currentPassword) { setError("Choose a password different from your current password."); return; }
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/auth/change-password`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ currentPassword, newPassword }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Unable to change password.");
+      reset(); setSuccess("Password updated successfully.");
+    } catch (err) { setError(err.message || "Unable to change password. Please try again."); }
+    finally { setSaving(false); }
+  };
+
+  if (!target) return null;
+  return createPortal(
+    <div style={{ position: "relative", marginLeft: 8 }}>
+      <button type="button" className="admin-secondary-button" onClick={() => { setOpen(value => !value); reset(); setSuccess(""); }}>Change password</button>
+      {open && <form onSubmit={submit} style={{ position: "absolute", top: 48, right: 0, zIndex: 12000, width: "min(340px, calc(100vw - 28px))", display: "grid", gap: 9, padding: 16, border: "1px solid #e7ddcf", borderRadius: 14, background: "#fffdf9", boxShadow: "0 18px 48px rgba(15,35,60,.18)", color: "#19324f" }}>
+        <strong>Change your password</strong>
+        <label>Current password</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required />
+        <label>New password</label><input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} required /><small>Minimum 8 characters.</small>
+        <label>Confirm new password</label><input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required />
+        {error && <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p>}{success && <p role="status" style={{ color: "#18794e", margin: 0 }}>{success}</p>}
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}><button type="button" className="admin-secondary-button" onClick={() => { reset(); setOpen(false); setSuccess(""); }}>Cancel</button><button type="submit" className="admin-primary-button" disabled={saving}>{saving ? "Updating..." : "Update password"}</button></div>
+      </form>}
+    </div>, target
+  );
+}
+
 const isAdminAuthenticated = () =>
   Boolean(sessionStorage.getItem(TOKEN_KEY));
 
@@ -285,6 +341,7 @@ export default function App() {
     <ErrorBoundary>
     <BrowserRouter>
       <PosNotificationBridge />
+      <PosAccountPasswordBridge />
             <NetworkStatusBanner />
       <Suspense fallback={<PageLoader />}>
         <Routes>
