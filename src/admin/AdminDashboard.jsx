@@ -40,6 +40,44 @@ import "./Admin.css";
 import { API_BASE_URL } from "../config/api";
 import { clearAdminSession } from "./session";
 import LocationManagementPage from "./LocationManagementPage";
+
+function AccountPasswordControl() {
+  const [open, setOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
+  const reset = () => { setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setError(""); };
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setSuccess("");
+    if (newPassword.length < 8 || new TextEncoder().encode(newPassword).length > 72) { setError("New password must contain at least 8 characters and no more than 72 UTF-8 bytes."); return; }
+    if (newPassword !== confirmPassword) { setError("New password and confirmation do not match."); return; }
+    if (newPassword === currentPassword) { setError("Choose a password different from your current password."); return; }
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/auth/change-password`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("adminToken") || ""}` }, body: JSON.stringify({ currentPassword, newPassword }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Unable to change password.");
+      reset(); setSuccess("Password updated successfully.");
+    } catch (err) { setError(err.message || "Unable to change password. Please try again."); }
+    finally { setSaving(false); }
+  };
+  return <div className="admin-account-password-control">
+    <button type="button" className="admin-secondary-button" onClick={() => { setOpen((value) => !value); reset(); setSuccess(""); }}>Change password</button>
+    {open && <form className="admin-password-form" onSubmit={submit}>
+      <strong>Change your password</strong>
+      <label>Current password</label><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+      <label>New password</label><input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /><small>Minimum 8 characters.</small>
+      <label>Confirm new password</label><input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+      {error && <p className="admin-password-message error" role="alert">{error}</p>}{success && <p className="admin-password-message success" role="status">{success}</p>}
+      <div className="admin-staff-location-save"><button type="button" className="admin-secondary-button" onClick={() => { reset(); setOpen(false); setSuccess(""); }}>Cancel</button><button type="submit" className="admin-primary-button" disabled={saving}>{saving ? "Updating..." : "Update password"}</button></div>
+    </form>}
+  </div>;
+}
+
+
 import { SettlementReconciliationPage, PaymentDisputesPage } from "./pages/PaymentOperationsPages";
 import { StatusBadge, StatCard, ErrorMessage, EmptyRow, PageHeading, RefreshButton, ClearButton, SearchBox, DateRangeFilter, SortableTh, FormGroup } from "./components/AdminSharedUI";
 
@@ -5357,7 +5395,7 @@ function StaffManagementPage({ api, onNotice }) {
       if (saved) {
         setForm({ username: "", password: "", role: "CASHIER" });
         await loadStaff();
-        onNotice("Staff account created.");
+        onNotice("Staff account created successfully.");
       }
     } catch (err) {
       setError(err.message || "Unable to create staff account.");
@@ -5495,7 +5533,7 @@ function StaffManagementPage({ api, onNotice }) {
               onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
               maxLength={50} placeholder="e.g. store.cashier" required />
           </FormGroup>
-          <FormGroup id="staff-password" label="Temporary password (8+ characters)" required>
+          <FormGroup id="staff-password" label="Password (min 8 chars)" required>
             <input id="staff-password" type="password" autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
@@ -6498,6 +6536,7 @@ export default function AdminDashboard() {
                 <span>Switch Store</span>
               </button>
 
+              <AccountPasswordControl />
               <div className="admin-profile">
                 <div className="admin-avatar" aria-hidden="true">
                   {username.charAt(0).toUpperCase()}
