@@ -3580,7 +3580,16 @@ const cartTotal = cart.reduce(
             href="#home"
             className="logo header-logo-placeholder"
             aria-label="NMK Opticals home"
-          />
+          >
+            {websiteImages.LOGO ? (
+              <img src={websiteImages.LOGO} alt="NMK Opticals" />
+            ) : (
+              <>
+                <span>NMK</span>
+                <small>OPTICALS</small>
+              </>
+            )}
+          </a>
 
           <nav className="nav-menu" aria-label="Main">
             <a href="#home">Home</a>
