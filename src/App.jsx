@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BrowserRouter,
@@ -273,26 +273,6 @@ function PageLoader() {
 }
 
 export default function App() {
-  // Keep the Render backend warm while the customer website or admin app is open.
-  // This is a best-effort browser ping; GitHub Actions remains the background fallback.
-  useEffect(() => {
-    if (API_CONFIGURATION_ERROR || !API_BASE_URL) return undefined;
-    const backendOrigin = API_BASE_URL.replace(/\\/api\\/?$/, "");
-    const pingBackend = () => {
-      if (document.visibilityState === "hidden") return;
-      fetch(`${backendOrigin}/actuator/health/readiness`, {
-        method: "GET",
-        mode: "no-cors",
-        cache: "no-store",
-        keepalive: true,
-      }).catch(() => {
-        // Best effort only. GitHub Actions also checks backend readiness.
-      });
-    };
-    pingBackend();
-    const intervalId = window.setInterval(pingBackend, 5 * 60 * 1000);
-    return () => window.clearInterval(intervalId);
-  }, []);
   if (API_CONFIGURATION_ERROR) {
     return (
       <main role="alert" style={{ minHeight: "100vh", display: "grid", placeContent: "center", gap: 12, padding: 24, fontFamily: "system-ui, sans-serif", color: "#17283d", background: "#fff" }}>
