@@ -4664,18 +4664,218 @@ body {
 }
 
 
-/* Keep the customer-site header logo slot intentionally blank. */
+/* Customer-site mobile layout refinements */
+.website {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
 .website .header .header-logo-placeholder {
-  display: block;
-  flex: 0 0 125px;
-  width: 125px;
-  height: 65px;
-  min-width: 125px;
-  min-height: 65px;
+  display: flex;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
   background: transparent;
 }
+
+.website .header .header-logo-placeholder img {
+  display: block;
+  width: clamp(78px, 24vw, 112px);
+  height: 58px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
 .website .header .header-logo-placeholder::before,
 .website .header .header-logo-placeholder::after {
-  display: none !important;
-  content: none !important;
+  display: none;
+  content: none;
+}
+
+@media (max-width: 600px) {
+  .website .header-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .website .header .header-logo-placeholder {
+    flex: 0 1 auto;
+    max-width: 38%;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: clamp(78px, 24vw, 100px);
+    height: 50px;
+  }
+
+  .website .header-actions {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .website .header-actions button {
+    min-width: 34px;
+    min-height: 38px;
+    padding: 4px;
+  }
+
+  .website .header-actions svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .website .nav-menu {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 0 5px;
+    gap: 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .website .nav-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .website .nav-menu a {
+    flex: 0 0 auto;
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  .website .topbar {
+    padding: 7px 10px;
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .website .hero,
+  .website .section,
+  .website .footer {
+    min-width: 0;
+  }
+
+  .website .hero h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .website .product-grid,
+  .website .category-grid {
+    min-width: 0;
+  }
+
+  .website .product-card {
+    min-width: 0;
+  }
+
+  .website .product-info,
+  .website .product-info * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .website .product-info .product-name-button {
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+  }
+
+  .website .cart-item {
+    gap: 10px;
+  }
+
+  .website .cart-item img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .website .cart-item-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .website .checkout-summary-item {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .website .checkout-summary-item > :last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .website .filter-panel {
+    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+  }
+
+  .website .filter-options {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .website .site-modal,
+  .website .site-modal--form {
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .website .product-details {
+    min-width: 0;
+  }
+
+  .website .product-details-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .website .footer-main {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .website .header {
+    padding-right: 3%;
+    padding-left: 3%;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: 76px;
+    height: 46px;
+  }
+
+  .website .header-actions button {
+    min-width: 32px;
+    min-height: 36px;
+  }
+
+  .website .hero h1 {
+    font-size: clamp(34px, 10vw, 38px);
+    letter-spacing: -1px;
+  }
+
+  .website .filter-panel {
+    grid-template-columns: minmax(82px, 32%) minmax(0, 1fr);
+  }
+
+  .website .filter-tabs button {
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 11px;
+  }
 }
