@@ -3638,3 +3638,21 @@
 .pos-password-submit{border:1px solid #263f5d;background:#263f5d;color:#fff;box-shadow:0 2px 5px rgba(28,52,79,.14)}
 .pos-password-submit:hover:not(:disabled){background:#1d334e;transform:translateY(-1px)}
 @media(max-width:480px){.pos-password-dialog{padding:21px;border-radius:15px}.pos-password-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.pos-password-dialog-actions button{padding:0 10px}}
+
+
+/* Compact account settings control sits directly beside the signed-in profile. */
+.pos-topbar-right .pos-profile-settings-button{
+  display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  padding:0;border:1px solid #d9dfe6;border-radius:9px;
+  background:#fff;color:#53657a;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+}
+.pos-topbar-right .pos-profile-settings-button:hover{
+  border-color:#aebdce;background:#f4f6f8;color:#203b59;
+}
+.pos-topbar-right .pos-profile-settings-button:focus-visible{
+  outline:3px solid rgba(83,117,153,.22);outline-offset:2px;
+}
+@media(max-width:640px){
+  .pos-topbar-right .pos-profile-settings-button{width:32px;height:32px;flex-basis:32px}
+}
