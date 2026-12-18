@@ -5340,8 +5340,8 @@ function StaffManagementPage({ api, onNotice }) {
       setError("Username must be 3–50 characters and use only letters, numbers, dots, underscores or hyphens.");
       return;
     }
-    if (form.password.length < 12 || new TextEncoder().encode(form.password).length > 72) {
-      setError("Password must be at least 12 characters and no more than 72 UTF-8 bytes.");
+    if (form.password.length < 8 || new TextEncoder().encode(form.password).length > 72) {
+      setError("Password must be at least 8 characters and no more than 72 UTF-8 bytes.");
       return;
     }
 
@@ -5495,7 +5495,7 @@ function StaffManagementPage({ api, onNotice }) {
               onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
               maxLength={50} placeholder="e.g. store.cashier" required />
           </FormGroup>
-          <FormGroup id="staff-password" label="Temporary password (12+ characters)" required>
+          <FormGroup id="staff-password" label="Temporary password (8+ characters)" required>
             <input id="staff-password" type="password" autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
