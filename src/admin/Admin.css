@@ -6991,3 +6991,25 @@
   .admin-password-actions { flex-direction: column-reverse; }
   .admin-password-actions button { width: 100%; }
 }
+
+
+/* Password controls belong to the administrator's own Access Directory card. */
+.admin-staff-password-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid #e8edf2;
+}
+.admin-staff-password-section .admin-password-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.admin-staff-password-section .admin-password-form input {
+  box-sizing: border-box;
+}
+.admin-staff-password-section .admin-password-form .admin-staff-location-save {
+  justify-content: flex-end;
+  gap: 9px;
+}
