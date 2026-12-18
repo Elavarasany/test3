@@ -3567,6 +3567,8 @@ const cartTotal = cart.reduce(
 
       {isOfferLive(marketingOffer) && <OfferBar offer={marketingOffer} />}
 
+      <div className="topbar">Welcome to NMK OPTICALS | Avalurpet, Tiruvannamalai</div>
+
       {/* HEADER */}
       <header className="header">
         <div className="header-container">
