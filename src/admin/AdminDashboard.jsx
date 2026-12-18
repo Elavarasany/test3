@@ -2927,7 +2927,14 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
     if (!parsed || parsed.protocol !== "https:" || !parsed.hostname) { setDeliveryError("Enter a valid HTTPS courier tracking URL."); return; }
     const previousUrl = order.trackingNumber || "";
     const changedExistingUrl = Boolean(previousUrl && previousUrl !== nextUrl);
-    const confirmTrackingUrlChange = changedExistingUrl ? window.confirm("This order already has a tracking URL. Replace it and send an updated WhatsApp tracking message?") : false;
+    const confirmTrackingUrlChange = changedExistingUrl
+      ? await confirm({
+          title: "Replace tracking URL",
+          message: "This order already has a tracking URL. Replace it and send an updated WhatsApp tracking message?",
+          confirmLabel: "Replace & Send WhatsApp",
+          cancelLabel: "Keep current URL",
+        })
+      : false;
     if (changedExistingUrl && !confirmTrackingUrlChange) return;
     setDeliveryError(""); setSavingDelivery(true);
     try {
