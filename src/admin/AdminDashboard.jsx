@@ -2868,6 +2868,7 @@ function OnlineRefundPanel({ order, api, onNotice, onReload }) {
 }
 
 function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
+  const confirm = useConfirm();
   const { busyId, error: statusError, update } = useStatusUpdater({
     api,
     baseUrl: ENDPOINTS.orders,
@@ -3221,10 +3222,16 @@ function OrderDetailsDialog({ api, order, onClose, onNotice, onReload }) {
                   type="button"
                   className="od-primary-btn"
                   disabled={statusBusy || !paid}
-                  onClick={() => {
-                    if (window.confirm(order.whatsappOptIn ? "Confirm this paid order and send the approved NMK order confirmation WhatsApp template?" : "Confirm this paid order? The customer has not opted in to WhatsApp, so no confirmation message will be sent.")) {
-                      update(order.id, "CONFIRMED");
-                    }
+                  onClick={async () => {
+                    const approved = await confirm({
+                      title: "Confirm order",
+                      message: order.whatsappOptIn
+                        ? "Confirm this paid order and send the approved NMK order confirmation WhatsApp message to the customer?"
+                        : "Confirm this paid order? The customer has not opted in to WhatsApp, so no confirmation message will be sent.",
+                      confirmLabel: order.whatsappOptIn ? "Confirm & Send WhatsApp" : "Yes, confirm order",
+                      cancelLabel: "Cancel",
+                    });
+                    if (approved) await update(order.id, "CONFIRMED");
                   }}
                 >
                   {statusBusy ? "Confirming…" : order.whatsappOptIn ? "Confirm Order & Send WhatsApp" : "Confirm Order"}
