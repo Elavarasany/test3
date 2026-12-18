@@ -5752,3 +5752,98 @@ body {
     letter-spacing: -0.2px;
   }
 }
+
+
+/* Restore the pre-mobile-edit desktop/tablet header.
+   The compact welcome row and grid layout are intentionally mobile-only. */
+@media (min-width: 601px) {
+  .website .topbar {
+    display: block;
+    background: var(--navy);
+    color: #ffffff;
+    text-align: center;
+    padding: 9px;
+    font-size: 12px;
+    letter-spacing: 0.4px;
+  }
+
+  .website .header-welcome {
+    display: none !important;
+  }
+
+  .website .header {
+    min-height: var(--header-height-desktop);
+    padding: 8px 4%;
+  }
+
+  .website .header-container {
+    display: flex;
+    width: 100%;
+    max-width: 1500px;
+    min-height: 82px;
+    margin: 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: 125px;
+    height: 65px;
+    object-fit: contain;
+  }
+
+  .website .nav-menu {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    white-space: nowrap;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .website .nav-menu a {
+    flex: initial;
+    min-height: 0;
+    padding: 4px 0;
+    font-size: 13px;
+  }
+
+  .website .header-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .website .header-actions button {
+    width: auto;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 5px;
+  }
+
+  .website .header-actions svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .website .header-container {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .website .nav-menu {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 12px 0;
+    overflow-x: auto;
+  }
+}
