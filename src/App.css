@@ -5500,3 +5500,50 @@ body {
     font-size: 10px;
   }
 }
+
+
+/* Desktop customer header: keep the welcome/location copy visible between brand and navigation. */
+@media (min-width: 901px) {
+  .website .header-container > .header-welcome {
+    display: flex;
+    flex: 0 1 auto;
+    order: 2;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 190px;
+    max-width: 270px;
+    margin: 0 auto;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .website .header-container > .header-welcome span {
+    display: block;
+    margin-top: 3px;
+    color: #cfa86e;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .website .header-container > .header-logo-placeholder {
+    order: 1;
+  }
+
+  .website .header-container > .nav-menu {
+    order: 3;
+  }
+
+  .website .header-container > .header-actions {
+    order: 4;
+  }
+}
