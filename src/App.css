@@ -5017,3 +5017,119 @@ body {
   }
 }
 
+
+
+/* Refined customer-site header on phones: compact brand row, balanced actions, clean nav row */
+@media (max-width: 600px) {
+  .website .header {
+    min-height: 0;
+    padding: 4px 3%;
+  }
+
+  .website .header-container {
+    min-height: 0;
+    column-gap: 6px;
+    row-gap: 2px;
+    align-items: center;
+  }
+
+  .website .header .header-logo-placeholder {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 30%;
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .website .header .header-logo-placeholder img {
+    display: block;
+    width: clamp(62px, 17vw, 76px);
+    height: 40px;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .website .header-actions {
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1px;
+    margin-left: auto;
+  }
+
+  .website .header-actions button {
+    width: 31px;
+    min-width: 31px;
+    min-height: 34px;
+    padding: 3px;
+  }
+
+  .website .header-actions svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .website .header-badge {
+    top: 0;
+    right: 0;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .website .nav-menu {
+    flex: 0 0 100%;
+    width: 100%;
+    margin: 0;
+    padding: 6px 1px 3px;
+    gap: 17px;
+    align-items: center;
+    justify-content: flex-start;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .website .nav-menu a {
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 380px) {
+  .website .header {
+    padding-right: 2.5%;
+    padding-left: 2.5%;
+  }
+
+  .website .header .header-logo-placeholder {
+    max-width: 27%;
+  }
+
+  .website .header .header-logo-placeholder img {
+    width: 60px;
+    height: 36px;
+  }
+
+  .website .header-actions button {
+    width: 29px;
+    min-width: 29px;
+    min-height: 32px;
+  }
+
+  .website .header-actions svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .website .nav-menu {
+    gap: 14px;
+  }
+
+  .website .nav-menu a {
+    font-size: 10px;
+  }
+}
