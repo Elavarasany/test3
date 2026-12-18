@@ -3585,7 +3585,7 @@ const cartTotal = cart.reduce(
             )}
           </a>
 
-          <div className="header-welcome">Welcome to NMK OPTICALS <span>| Avalurpet, Tiruvannamalai</span></div>
+          <div className="header-welcome">Welcome to NMK OPTICALS <span>Avalurpet, Tiruvannamalai</span></div>
 
           <nav className="nav-menu" aria-label="Main">
             <a href="#home">Home</a>
