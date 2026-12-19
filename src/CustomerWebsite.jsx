@@ -1133,7 +1133,7 @@ function LensSummary({ lens }) {
   );
 }
 
-function LensCustomizer({ product, onCancel, onConfirm, onBookEyeTest }) {
+function LensCustomizer({ product, onCancel, onConfirm, onBookEyeTest, requirePrescription = false }) {
   const [powerType, setPowerType] = useState("");
   const [lensType, setLensType] = useState("");
   const [photochromic, setPhotochromic] = useState(false);
@@ -1144,7 +1144,7 @@ function LensCustomizer({ product, onCancel, onConfirm, onBookEyeTest }) {
 
   const powered = isPowered(powerType);
   const addition = needsAddition(powerType);
-  const steps = powerType === "Frame Only" ? FRAME_ONLY_STEPS : POWERED_STEPS;
+  const steps = requirePrescription ? POWERED_STEPS : powerType === "Frame Only" ? FRAME_ONLY_STEPS : POWERED_STEPS;
   const currentIndex = Math.min(stepIndex, steps.length - 1);
   const currentStep = steps[currentIndex];
 
@@ -1284,7 +1284,7 @@ function LensCustomizer({ product, onCancel, onConfirm, onBookEyeTest }) {
 
   return (
     <Modal
-      title="Customise Your Eyeglasses"
+      title={`Customise Your ${product.type === "Power Sunglasses" ? "Power Sunglasses" : "Eyeglasses"}`}
       onClose={onCancel}
       closable={!uploading}
       className="site-modal--form site-modal--top-center"
@@ -1314,7 +1314,7 @@ function LensCustomizer({ product, onCancel, onConfirm, onBookEyeTest }) {
   <fieldset className="choice-group power-type-grid">
     <legend>Select power type</legend>
 
-    {POWER_OPTIONS.map((option) => (
+    {POWER_OPTIONS.filter((option) => !requirePrescription || option.value !== "Frame Only").map((option) => (
       <label
         key={option.value}
         className={`power-type-card ${
@@ -1661,7 +1661,7 @@ function ContactLensCustomizer({ product, onCancel, onConfirm }) {
   };
 
   return (
-    <Modal title="Select Contact Lens Power" onClose={onCancel} className="site-modal--form">
+    <Modal title="Select Contact Lens Power" onClose={onCancel} className="site-modal--form site-modal--top-center">
       <div className="lens-customizer">
         <p className="lens-product">
           {product.name} · {formatINR(product.numericPrice)} per box
@@ -3095,7 +3095,7 @@ const cartTotal = cart.reduce(
       return false;
     }
 
-    if (isEyeglasses(selectedProduct) || isContactLens(selectedProduct)) {
+    if (isEyeglasses(selectedProduct) || String(selectedProduct.type || "").toLowerCase() === "power sunglasses" || isContactLens(selectedProduct)) {
       setSelectedProduct(null);
       setPanel(null);
       setCustomizing(selectedProduct);
@@ -4077,6 +4077,7 @@ const cartTotal = cart.reduce(
       {customizing && !isContactLens(customizing) && (
         <LensCustomizer
           product={customizing}
+          requirePrescription={String(customizing.type || "").toLowerCase() === "power sunglasses"}
           onCancel={() => setCustomizing(null)}
           onBookEyeTest={openEyeTestFromCustomizer}
           onConfirm={(lens) => {
@@ -4088,7 +4089,7 @@ const cartTotal = cart.reduce(
 
       {/* CART */}
       {panel === "cart" && (
-        <Modal title={`Your Cart (${cartUnits})`} onClose={closePanel}>
+        <Modal title={`Your Cart (${cartUnits})`} onClose={closePanel} className="site-modal--form site-modal--top-center">
           {cart.length === 0 ? (
             <p className="empty-state">Your cart is empty.</p>
           ) : (
@@ -4129,7 +4130,7 @@ const cartTotal = cart.reduce(
 
       {/* WISHLIST */}
       {panel === "wishlist" && (
-        <Modal title={`My Wishlist (${wishlist.length})`} onClose={closePanel}>
+        <Modal title={`My Wishlist (${wishlist.length})`} onClose={closePanel} className="site-modal--form site-modal--top-center">
           {wishlist.length === 0 ? (
             <p className="empty-state">Your wishlist is empty.</p>
           ) : (
@@ -4168,7 +4169,7 @@ const cartTotal = cart.reduce(
 
       {/* CHECKOUT */}
       {panel === "checkout" && (
-        <Modal title="Checkout" onClose={closePanel} closable={!paymentLoading} className="site-modal--form">
+        <Modal title="Checkout" onClose={closePanel} closable={!paymentLoading} className="site-modal--form site-modal--top-center">
           {cart.length === 0 ? (
             <p className="empty-state">Your cart is empty. Add a frame to continue.</p>
           ) : (
@@ -4287,7 +4288,7 @@ const cartTotal = cart.reduce(
 
       {/* EYE TEST BOOKING */}
       {panel === "eye" && (
-        <Modal title="Book Free Eye Test" onClose={closePanel} closable={!appointmentLoading} className="site-modal--form">
+        <Modal title="Book Free Eye Test" onClose={closePanel} closable={!appointmentLoading} className="site-modal--form site-modal--top-center">
           <form className="panel-form" onSubmit={handleEyeBooking}>
             <h3 className="form-section-title">Customer Details</h3>
             <p className="form-help-text" style={{ fontSize: 14 }}>
