@@ -37,18 +37,19 @@ const API_URL = `${API_BASE}/products`;
 
 const isOnlineStoreEligibleProduct = (product) =>
   String(product?.category || "").trim().toLowerCase() !== "optical lenses";
-const CART_KEY = "nmk-cart";
-const WISHLIST_KEY = "nmk-wishlist";
+const CART_KEY = "nmk-cart-session-v2";
+const WISHLIST_KEY = "nmk-wishlist-session-v2";
+const LEGACY_SHARED_STORAGE_KEYS = ["nmk-cart", "nmk-wishlist", "nmk.customer.checkout-idempotency.v1"];
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
-const CHECKOUT_IDEMPOTENCY_STORAGE_KEY = "nmk.customer.checkout-idempotency.v1";
+const CHECKOUT_IDEMPOTENCY_STORAGE_KEY = "nmk.customer.checkout-idempotency.session-v2";
 let checkoutIdempotencyKeyFallback = null;
 
 function getCheckoutIdempotencyKey() {
   try {
-    let key = localStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    let key = sessionStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
     if (!key) {
       key = globalThis.crypto?.randomUUID?.() || ("nmk-" + Date.now() + "-" + Math.random().toString(36).slice(2));
-      localStorage.setItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY, key);
+      sessionStorage.setItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY, key);
     }
     checkoutIdempotencyKeyFallback = key;
     return key;
@@ -61,7 +62,7 @@ function getCheckoutIdempotencyKey() {
 function clearCheckoutIdempotencyKey() {
   checkoutIdempotencyKeyFallback = null;
   try {
-    localStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    sessionStorage.removeItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
   } catch {
     // Browser storage may be unavailable in restricted contexts.
   }
@@ -263,7 +264,7 @@ const isSlotAvailable = (time, date, today, nowMinutes) =>
 
 const readStorage = (key) => {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(sessionStorage.getItem(key));
     // Only real objects are kept, so a damaged saved entry can never break the page
     return Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : [];
   } catch {
@@ -274,7 +275,7 @@ const readStorage = (key) => {
 // Storage can be full or blocked; the site keeps working without saving
 const writeStorage = (key, value) => {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    sessionStorage.setItem(key, JSON.stringify(value));
   } catch {
     // ignored on purpose
   }
@@ -2646,7 +2647,17 @@ export default function CustomerWebsite() {
   // Clear the pending search-focus timer on unmount
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
-  // PERSIST CART & WISHLIST
+  // Remove the old origin-wide values once. They were shared by every tab in this browser profile.
+  // Do not migrate them: they may contain another visitor's cart or wishlist.
+  useEffect(() => {
+    try {
+      LEGACY_SHARED_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // The session-scoped store remains usable if local storage is unavailable.
+    }
+  }, []);
+
+  // PERSIST CART & WISHLIST IN THIS TAB'S SESSION ONLY.
   useEffect(() => {
     writeStorage(CART_KEY, cart);
     cartRef.current = cart;
