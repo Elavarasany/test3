@@ -3650,7 +3650,7 @@ const cartTotal = cart.reduce(
 
           <div className="hero-image">
             <img
-              src={websiteImages.HERO || "https://images.wondershare.com/images2026/home/20260401/part-video-generation-video2-bg.jpg"}
+              src="/nmk-home-hero.webp"
               alt="Fashion model adjusting her tortoiseshell eyeglasses"
               loading="eager"
               fetchPriority="high"
