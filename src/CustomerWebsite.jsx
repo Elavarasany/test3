@@ -704,7 +704,7 @@ function StockButton({ product, inCart = 0, onAddToCart }) {
   const outOfStock = product.stockQuantity <= 0;
   const limitReached = !outOfStock && inCart >= product.stockQuantity;
 
-  let label = "Add to Cart";
+  let label = ["Eyeglasses", "Power Sunglasses"].includes(product.type) ? "Customize" : "Add to Cart";
   if (outOfStock) label = "Out of Stock";
   else if (limitReached) label = "Max in Cart";
 
