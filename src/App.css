@@ -6628,3 +6628,226 @@ body {
     font-size: 8px;
   }
 }
+
+
+/* Give the eyeglasses customiser comfortable, consistent spacing on every screen. */
+.website .site-modal.site-modal--form.site-modal--top-center {
+  width: min(680px, 94vw);
+  max-width: min(680px, 94vw);
+  padding: 0 28px 28px;
+}
+
+.website .site-modal.site-modal--form.site-modal--top-center .site-modal-header {
+  margin: 0 -28px 24px;
+  padding: 22px 28px 16px;
+}
+
+.website .lens-customizer {
+  gap: 24px;
+}
+
+.website .lens-product {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.website .lens-stepper {
+  gap: 14px;
+  margin: 0;
+}
+
+.website .lens-stepper li {
+  gap: 10px;
+  padding-top: 12px;
+  line-height: 1.35;
+}
+
+.website .choice-group {
+  gap: 14px;
+}
+
+.website .choice-group legend {
+  margin-bottom: 5px;
+}
+
+.website .rx-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.website .rx-help-btn {
+  min-height: 46px;
+  padding: 12px 16px;
+  line-height: 1.45;
+}
+
+.website .segmented {
+  gap: 8px;
+  padding: 6px;
+}
+
+.website .segmented button {
+  min-height: 46px;
+}
+
+.website .check-line {
+  gap: 12px;
+  min-height: 28px;
+  line-height: 1.5;
+}
+
+.website .rx-grid {
+  margin: 4px 0;
+}
+
+.website .rx-row {
+  gap: 16px;
+  padding: 13px 16px;
+}
+
+.website .rx-row select,
+.website .rx-row input {
+  min-height: 46px;
+  padding: 9px 12px;
+}
+
+.website .lens-actions {
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.website .lens-actions .product-btn {
+  min-height: 48px;
+  padding: 13px 20px;
+}
+
+.website .lens-back {
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+.website .form-error {
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .website .site-modal.site-modal--form.site-modal--top-center {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 0 14px 14px;
+  }
+
+  .website .site-modal.site-modal--form.site-modal--top-center .site-modal-header {
+    margin: 0 -14px 16px;
+    padding: 15px 14px 12px;
+  }
+
+  .website .lens-customizer {
+    gap: 17px;
+  }
+
+  .website .lens-product {
+    line-height: 1.45;
+  }
+
+  .website .lens-stepper {
+    gap: 7px;
+  }
+
+  .website .lens-stepper li {
+    gap: 5px;
+    padding-top: 8px;
+    line-height: 1.25;
+  }
+
+  .website .choice-group {
+    gap: 10px;
+  }
+
+  .website .choice-group legend {
+    margin-bottom: 3px;
+  }
+
+  .website .rx-step {
+    gap: 12px;
+  }
+
+  .website .rx-help-btn {
+    min-height: 42px;
+    padding: 10px 11px;
+    line-height: 1.35;
+  }
+
+  .website .segmented {
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .website .segmented button {
+    min-height: 42px;
+    padding: 8px 6px;
+    line-height: 1.3;
+  }
+
+  .website .check-line {
+    gap: 9px;
+    min-height: 30px;
+    line-height: 1.4;
+  }
+
+  .website .rx-grid {
+    margin: 2px 0;
+  }
+
+  .website .rx-row {
+    gap: 7px;
+    padding: 8px 7px;
+  }
+
+  .website .rx-row select,
+  .website .rx-row input {
+    min-height: 39px;
+    padding: 7px 5px;
+  }
+
+  .website .lens-actions {
+    gap: 9px;
+    padding-top: 9px;
+  }
+
+  .website .lens-actions .product-btn {
+    min-height: 42px;
+    padding: 10px 9px;
+  }
+
+  .website .lens-back {
+    min-height: 42px;
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .website .site-modal.site-modal--form.site-modal--top-center {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+
+  .website .site-modal.site-modal--form.site-modal--top-center .site-modal-header {
+    margin-right: -11px;
+    margin-left: -11px;
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+
+  .website .lens-customizer {
+    gap: 15px;
+  }
+
+  .website .rx-row {
+    gap: 5px;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}
