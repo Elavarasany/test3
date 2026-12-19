@@ -6851,3 +6851,47 @@ body {
     padding-left: 5px;
   }
 }
+
+
+/* Center customer-facing panels consistently with the eyeglasses customiser. */
+.website .site-modal-overlay:not(.site-modal-overlay--top-center) {
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.website .site-modal-overlay:not(.site-modal-overlay--top-center) > .site-modal {
+  flex: 0 1 680px;
+  width: min(680px, calc(100vw - 32px));
+  max-width: 680px;
+  height: auto;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(9, 23, 42, 0.2);
+}
+
+@media (max-width: 600px) {
+  .website .site-modal-overlay:not(.site-modal-overlay--top-center) {
+    align-items: center;
+    padding: 10px;
+  }
+
+  .website .site-modal-overlay:not(.site-modal-overlay--top-center) > .site-modal {
+    flex-basis: 100%;
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 0 14px 14px;
+    border-radius: 12px;
+  }
+
+  .website .site-modal-overlay:not(.site-modal-overlay--top-center) .site-modal-header {
+    margin: 0 -14px 16px;
+    padding: 15px 14px 12px;
+  }
+}
