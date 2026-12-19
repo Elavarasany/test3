@@ -3577,14 +3577,13 @@ const cartTotal = cart.reduce(
             className="logo header-logo-placeholder"
             aria-label="NMK Opticals home"
           >
-            {websiteImages.LOGO ? (
-              <img src={websiteImages.LOGO} alt="NMK Opticals" />
-            ) : (
-              <>
-                <span>NMK</span>
-                <small>OPTICALS</small>
-              </>
-            )}
+            <img
+              src="/nmk-opticals-logo.svg"
+              alt="NMK Opticals — Karthikeyan Vision Center"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
           </a>
 
           <div className="header-welcome">Welcome to NMK OPTICALS <span>Avalurpet, Tiruvannamalai</span></div>
