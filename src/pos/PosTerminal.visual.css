@@ -10734,3 +10734,78 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* Browse Products — viewport-level focus mode above every POS terminal. */
+.pos-product-browser-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: rgba(24, 22, 19, .38) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(.72) !important;
+  backdrop-filter: blur(10px) saturate(.72) !important;
+}
+.pos-product-browser-modal {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: clamp(16px, 2.2vw, 30px) !important;
+  overflow: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fbfaf7 !important;
+  box-shadow: none !important;
+}
+.pos-product-browser-modal .pos-product-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-content: start !important;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
+  overflow: auto !important;
+}
+.pos-product-browser-modal .pos-panel-heading {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  padding-bottom: 14px !important;
+  background: #fbfaf7 !important;
+}
+@media (max-width: 900px) {
+  .pos-product-browser-backdrop { align-items: stretch !important; padding: 0 !important; }
+  .pos-product-browser-modal {
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    padding: 14px !important;
+    border-radius: 0 !important;
+  }
+  .pos-product-browser-modal .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .pos-product-browser-modal .pos-product-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
