@@ -12565,3 +12565,37 @@
     overflow: visible !important;
   }
 }
+
+
+/* Cash Register expansion is a separate state from full-screen bill mode.
+   Keep the register in normal flow and make the New Sale panel the scroll owner. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel.has-expanded-register {
+    position: relative !important;
+    height: auto !important;
+    max-height: calc(100dvh - 112px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    align-content: start !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-cash-register-expanded {
+    position: relative !important;
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-bottom: 8px !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section {
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section > .pos-cart-form,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section > .pos-payment-section {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+}
