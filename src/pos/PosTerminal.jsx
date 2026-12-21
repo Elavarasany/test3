@@ -6388,7 +6388,7 @@ export default function PosTerminal() {
             </section>
             </div>, document.body)}
 
-            <aside className={`pos-cart-panel${billExpanded ? " is-expanded" : ""}`} aria-label="Current bill">
+            <aside className={`pos-cart-panel${billExpanded ? " is-expanded" : ""}${cashRegisterExpanded ? " has-expanded-register" : ""}`} aria-label="Current bill">
               <div className="pos-panel-heading pos-current-bill-toolbar">
                 <div className="pos-current-bill-title-group">
                   <h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2>
