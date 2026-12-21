@@ -13019,3 +13019,161 @@
     margin-bottom: 9px !important;
   }
 }
+
+/* FINAL New Sale overlap correction.
+   Cash Register expansion must not inherit the fixed-height compact checkout
+   grid. Use a natural-height page, a full-width bill panel, and auto-placed
+   lower actions so no explicit grid rows can collide. */
+@media (min-width: 1000px) {
+  .pos-app:has(.pos-cart-panel.has-expanded-register) {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app:has(.pos-cart-panel.has-expanded-register) .pos-page:has(> .pos-workspace) {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 10px 16px 24px !important;
+    overflow: visible !important;
+  }
+  .pos-app:has(.pos-cart-panel.has-expanded-register) .pos-page > .pos-workspace {
+    display: block !important;
+    width: min(1720px, 100%) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register {
+    position: relative !important;
+    inset: auto !important;
+    float: none !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr) !important;
+    grid-template-rows: auto auto auto auto auto auto !important;
+    grid-template-areas: none !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
+    align-content: start !important;
+    align-items: start !important;
+    gap: 14px 16px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-current-bill-toolbar {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 0 12px !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-cash-register-expanded {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 14px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 14px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section > .pos-cart-items {
+    flex: 0 1 auto !important;
+    min-height: 90px !important;
+    max-height: 34vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section > .pos-cart-form,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section > .pos-payment-section {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-retry-note,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-shift-gate-note,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-complete-button,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-secure-note,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-button.secondary.compact {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-complete-button {
+    min-height: 46px !important;
+    height: auto !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-secure-note {
+    margin: 0 !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-retry-note {
+    white-space: normal !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register .pos-wallet-right-slot {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+@media (max-width: 999px) {
+  .pos-app .pos-cart-panel.has-expanded-register {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
