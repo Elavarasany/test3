@@ -8261,4 +8261,21 @@
    grid. Use a natural-height page, a full-width bill panel, and auto-placed
    lower actions so no explicit grid rows can collide. */
 
+/* Consistent, subtle corner treatment for POS navigation and action buttons. */
+:where(.pos-app button) {
+  border-radius: 8px;
+}
 
+.pos-app .pos-sticky-nav-inner .pos-tab-button {
+  border-radius: 8px;
+}
+
+.pos-app .pos-inventory-subnav-link {
+  border-radius: 8px;
+}
+
+/* Keep compact utility controls visually distinct. */
+.pos-app .pos-icon-button,
+.pos-app .pos-back-button {
+  border-radius: 9px;
+}
