@@ -6452,6 +6452,7 @@ export default function PosTerminal() {
                 </section>
               )}
 
+              <div className="pos-bill-layout">
               <div className="pos-bill-left-section">
               <div className="pos-bill-status">
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
@@ -6525,6 +6526,8 @@ export default function PosTerminal() {
                 </div>
                 {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
               </div>
+              </div>
+
               </div>
 
               <div className="pos-bill-right-section">
