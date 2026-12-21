@@ -11136,3 +11136,18 @@
   .pos-product-browser-modal .pos-panel-heading { flex-direction: column !important; }
   .pos-product-browser-modal .pos-catalog-heading-actions { align-self: flex-end !important; }
 }
+
+.pos-product-browser-modal .pos-catalog-count {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+  margin-top: 5px !important;
+  padding: 4px 8px !important;
+  border-radius: 999px !important;
+  background: #f1ece3 !important;
+  color: #75664f !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+}
