@@ -916,3 +916,34 @@
 .pos-app .pos-cart-panel .pos-quantity-control button {
   border-radius: 5px !important;
 }
+
+
+/* WhatsApp consent: keep Yes/No as plain native radio choices, without a pill/oval selection graphic. */
+.pos-app .pos-cart-panel .pos-whatsapp-consent label,
+.pos-app .pos-cart-panel .pos-whatsapp-consent label.selected {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+.pos-app .pos-cart-panel .pos-whatsapp-consent label::before,
+.pos-app .pos-cart-panel .pos-whatsapp-consent label::after {
+  content: none !important;
+  display: none !important;
+}
+
+.pos-app .pos-cart-panel .pos-whatsapp-consent input[type="radio"] {
+  appearance: auto !important;
+  -webkit-appearance: radio !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  margin: 0 2px 0 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: initial !important;
+  box-shadow: none !important;
+}
