@@ -12537,3 +12537,31 @@
     overflow: visible !important;
   }
 }
+
+
+/* Correct expanded-register behavior: keep the register in document flow and
+   scroll the New Sale panel itself so it cannot cover customer/payment content. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel.is-expanded {
+    position: relative !important;
+    height: auto !important;
+    max-height: calc(100dvh - 112px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    align-content: start !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-cash-register-expanded {
+    position: relative !important;
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-bottom: 8px !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section,
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+}
