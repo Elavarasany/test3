@@ -12692,3 +12692,75 @@
     overflow: visible !important;
   }
 }
+
+/* Cash Register expanded: keep New Sale full-width, never split the workspace.
+   The register occupies its own row; customer and payment remain two columns below. */
+@media (min-width: 1000px) {
+  .pos-app:has(.pos-cart-panel.has-expanded-register) .pos-page > .pos-workspace {
+    display: block !important;
+    width: min(1720px, calc(100% - 32px)) !important;
+    max-width: none !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .pos-app .pos-cart-panel.has-expanded-register {
+    display: grid !important;
+    float: none !important;
+    clear: both !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+    grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr) !important;
+    grid-template-rows: auto auto auto auto auto auto auto auto !important;
+    grid-template-areas:
+      "heading heading"
+      "cash cash"
+      "left right"
+      "retry retry"
+      "reconcile reconcile"
+      "complete complete"
+      "shift shift"
+      "secure secure" !important;
+    align-items: start !important;
+    justify-self: stretch !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-current-bill-toolbar {
+    grid-area: heading !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-cash-register-expanded {
+    grid-area: cash !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section {
+    grid-area: left !important;
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section {
+    grid-area: right !important;
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
