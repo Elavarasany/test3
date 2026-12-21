@@ -4215,6 +4215,8 @@ export default function PosTerminal() {
   const [registers, setRegisters] = useState([]);
   const [registerId, setRegisterId] = useState(() => String(readPendingOperation("nmk.pos.pending-open-shift.v1", (p) => p?.idempotencyKey && p?.registerId)?.registerId || ""));
   const [shift, setShift] = useState(null);
+  const [cashRegisterExpanded, setCashRegisterExpanded] = useState(false);
+  const [productBrowserOpen, setProductBrowserOpen] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
   const [shiftSaving, setShiftSaving] = useState(false);
   const [openingFloat, setOpeningFloat] = useState("");
@@ -5494,6 +5496,7 @@ export default function PosTerminal() {
       }];
     });
     setCartToast({ message: `${product.name} added to cart` });
+    setProductBrowserOpen(false);
   };
 
   const changeQuantity = (variantId, delta) => {
@@ -6323,92 +6326,18 @@ export default function PosTerminal() {
 
         {activeTab === "customers" && <PosCustomerTerminal initialCustomerPhone={customerDetailsLookupPhone} locationId={locationId} onInitialCustomerPhoneHandled={() => setCustomerDetailsLookupPhone("")} />}
 
-        {activeTab === "checkout" && (
-          <section className="pos-shift-panel">
-          <div className="pos-shift-heading">
-            <div>
-              <span className="pos-eyebrow">CASH REGISTER</span>
-              <h2>{shift?.status === "OPEN" ? "Shift is open" : shift?.status === "CLOSED" ? "Shift closed" : "Open a cashier shift"}</h2>
-              <p>{shift?.status === "OPEN" ? `Opened by ${shift.openedByUsername} · ${new Date(shift.openedAt).toLocaleString("en-IN")}` : "A shift is required before the terminal can complete sales."}</p>
-            </div>
-            <span className={shift?.status === "OPEN" ? "pos-shift-status open" : "pos-shift-status closed"}>
-              {shiftLoading ? "Checking…" : shift?.status || "NO OPEN SHIFT"}
-            </span>
-          </div>
-          <div className="pos-shift-controls">
-            <label>Register
-              <select value={registerId} onChange={(event) => { setRegisterId(event.target.value); setShift(null); }} disabled={shiftLoading || shiftSaving || retryPending}>
-                {registers.length ? registers.map((register) => <option key={register.id} value={register.id}>{register.registerCode}</option>) : <option value="">No register configured — create one in Location Management</option>}
-              </select>
-            </label>
-            {pendingClosePayload ? (
-              <div className="pos-pending-operation">
-                <strong>Shift closure needs confirmation</strong>
-                <p>Saved cash count: {money(pendingClosePayload.closingCashCount)}. Retry sends the exact same close request.</p>
-                <button type="button" className="pos-button primary" onClick={closeShift} disabled={shiftSaving || shiftLoading}>
-                  {shiftSaving ? "Confirming…" : "Retry shift close"}
-                </button>
-              </div>
-            ) : (!shift?.id || shift.status === "CLOSED") ? (
-              <>
-                <label>Opening cash float (₹)
-                  <input type="number" min="0" step="0.01" value={openingFloat} onChange={(event) => setOpeningFloat(event.target.value)} disabled={shiftSaving || shiftLoading || !registerId || !!openShiftPayload.current} required aria-describedby="pos-opening-float-help" placeholder="Enter cash physically in the drawer" />
-                </label>
-                <small id="pos-opening-float-help" className="pos-retry-note">Count the notes and coins in the drawer before opening. Enter 0 only when there is no opening cash.</small>
-                <button type="button" className="pos-button primary" onClick={requestOpenShift} disabled={shiftSaving || shiftLoading || !registerId}>
-                  {shiftSaving ? "Opening…" : openShiftPayload.current ? "Confirm / retry shift opening" : "Review opening cash"}
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="pos-shift-expected"><span>Expected drawer cash</span><strong>{money(shift.expectedCash)}</strong></div>
-                <label>Cash counted (₹)
-                  <input type="number" min="0" step="0.01" value={closingCashCount} onChange={(event) => setClosingCashCount(event.target.value)} disabled={shiftSaving || shift.status !== "OPEN" || retryPending} />
-                </label>
-                <label>Variance reason (required if different)
-                  <input value={closingReason} onChange={(event) => setClosingReason(event.target.value)} maxLength={500} placeholder="Explain any cash difference" disabled={shiftSaving || shift.status !== "OPEN" || retryPending} />
-                </label>
-                <button type="button" className="pos-button secondary" onClick={closeShift} disabled={shiftSaving || shift.status !== "OPEN" || retryPending}>
-                  {shiftSaving ? "Saving…" : "Close shift"}
-                </button>
-              </>
-            )}
-          </div>
-          {shift?.status === "OPEN" && (
-            <div className="pos-cash-movement-controls">
-              <label>Cash drawer action
-                <select value={cashMovementType} onChange={(event) => setCashMovementType(event.target.value)} disabled={shiftSaving}>
-                  <option value="CASH_IN">Cash in</option>
-                  <option value="CASH_OUT">Cash out</option>
-                </select>
-              </label>
-              <label>Amount (₹)
-                <input type="number" min="0.01" step="0.01" value={cashMovementAmount} onChange={(event) => setCashMovementAmount(event.target.value)} disabled={shiftSaving} />
-              </label>
-              <label>Reason
-                <input value={cashMovementReason} onChange={(event) => setCashMovementReason(event.target.value)} maxLength={500} placeholder="Petty cash / bank drop / change float" disabled={shiftSaving} />
-              </label>
-              <button type="button" className="pos-button secondary" onClick={addCashMovement} disabled={shiftSaving}>
-                {cashMovementType === "CASH_IN" ? "Record cash in" : "Record cash out"}
-              </button>
-            </div>
-          )}
-          {!registers.length && (
-            <p className="pos-shift-closed-note">No register is configured for this location. Ask an administrator to add one in Location Management.</p>
-          )}
-          {shift?.status === "CLOSED" && (
-            <p className="pos-shift-closed-note">This shift is closed. Open a new shift to continue selling. Final variance: {money(shift.cashVariance)}{shift.closingReason ? ` · ${shift.closingReason}` : ""}</p>
-          )}
-          </section>
-        )}
+
 
         {activeTab === "checkout" ? (
           <div className="pos-workspace">
-            <section className="pos-catalog-panel">
+            {productBrowserOpen && <div className="pos-product-browser-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProductBrowserOpen(false); }}>
+            <section className="pos-catalog-panel pos-product-browser-modal" role="dialog" aria-modal="true" aria-label="Browse products">
               <div className="pos-panel-heading">
-                <div><h2>Product catalogue</h2><p>{filteredProducts.length} products available at this store</p></div>
+                <div><h2>Browse products</h2><p>{filteredProducts.length} products available at this store</p></div>
                 <div className="pos-catalog-heading-actions">
+                  {canManageInventory && <button type="button" className="pos-button secondary compact" onClick={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" }); setProductModalOpen(true); }}><Plus size={14} /> Create product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
+                  <button type="button" className="pos-icon-button" onClick={() => setProductBrowserOpen(false)} aria-label="Close product catalogue"><X size={17} /></button>
                 </div>
               </div>
               <div className="pos-search-wrap"><Search size={18} /><input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(event) => {
@@ -6458,11 +6387,22 @@ export default function PosTerminal() {
                   })}
                 </div>}
             </section>
+            </div>}
 
             <aside className={`pos-cart-panel${billExpanded ? " is-expanded" : ""}`} aria-label="Current bill">
-              <div className="pos-panel-heading">
-                <div><h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2></div>
+              <div className="pos-panel-heading pos-current-bill-toolbar">
+                <div className="pos-current-bill-title-group">
+                  <h2>Current bill <span className="pos-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span></h2>
+                  <button type="button" className="pos-cash-register-trigger" aria-expanded={cashRegisterExpanded} onClick={() => setCashRegisterExpanded((value) => !value)} aria-controls="pos-cash-register-panel">
+                    <Store size={15} />
+                    <span>Cash Register · {registers.find((item) => String(item.id) === String(registerId))?.registerCode || "—"}</span>
+                    <span className={`pos-cash-register-status ${shift?.status === "OPEN" ? "open" : "closed"}`}>{shiftLoading ? "CHECKING" : shift?.status === "OPEN" ? "OPEN" : "CLOSED"}</span>
+                    <strong>{shift?.status === "OPEN" ? money(shift.expectedCash) : "—"}</strong>
+                    <ChevronRight size={15} className={cashRegisterExpanded ? "is-open" : ""} />
+                  </button>
+                </div>
                 <div className="pos-bill-heading-actions">
+                  <button type="button" className="pos-button secondary compact pos-add-product-to-bill" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={retryPending || !locationId}><Plus size={14} /> Add Product</button>
                   <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test</button>
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
@@ -6470,13 +6410,55 @@ export default function PosTerminal() {
                 <button type="button" className="pos-text-button pos-clear-all-button" onClick={() => { setCart([]); setDiscountPercent(0); setWalletCreditPercent(0); setUseWalletBalance(false); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={cart.length === 0 || retryPending}>Clear all</button>
                 </div>
               </div>
+              {cashRegisterExpanded && (
+                <section className="pos-shift-panel pos-cash-register-expanded" id="pos-cash-register-panel" aria-label="Cash Register Management">
+                  <div className="pos-cash-register-panel-heading">
+                    <div><span className="pos-eyebrow">CASH REGISTER</span><h3>{shift?.status === "OPEN" ? "Shift is open" : shift?.status === "CLOSED" ? "Shift closed" : "Open a cashier shift"}</h3>
+                      <p>{shift?.status === "OPEN" ? `Opened by ${shift.openedByUsername} · ${new Date(shift.openedAt).toLocaleString("en-IN")}` : "A shift is required before the terminal can complete sales."}</p></div>
+                    <button type="button" className="pos-button secondary compact" onClick={() => setCashRegisterExpanded(false)}><Minimize2 size={14} /> Hide</button>
+                  </div>
+                  <div className="pos-shift-controls">
+                    <label>Register
+                      <select value={registerId} onChange={(event) => { setRegisterId(event.target.value); setShift(null); }} disabled={shiftLoading || shiftSaving || retryPending}>
+                        {registers.length ? registers.map((register) => <option key={register.id} value={register.id}>{register.registerCode}</option>) : <option value="">No register configured — create one in Location Management</option>}
+                      </select>
+                    </label>
+                    {pendingClosePayload ? (
+                      <div className="pos-pending-operation"><strong>Shift closure needs confirmation</strong><p>Saved cash count: {money(pendingClosePayload.closingCashCount)}. Retry sends the exact same close request.</p>
+                        <button type="button" className="pos-button primary" onClick={closeShift} disabled={shiftSaving || shiftLoading}>{shiftSaving ? "Confirming…" : "Retry shift close"}</button></div>
+                    ) : (!shift?.id || shift.status === "CLOSED") ? (
+                      <>
+                        <label>Opening cash float (₹)<input type="number" min="0" step="0.01" value={openingFloat} onChange={(event) => setOpeningFloat(event.target.value)} disabled={shiftSaving || shiftLoading || !registerId || !!openShiftPayload.current} required placeholder="Enter cash physically in the drawer" /></label>
+                        <small className="pos-retry-note">Count the notes and coins in the drawer before opening. Enter 0 only when there is no opening cash.</small>
+                        <button type="button" className="pos-button primary" onClick={requestOpenShift} disabled={shiftSaving || shiftLoading || !registerId}>{shiftSaving ? "Opening…" : openShiftPayload.current ? "Confirm / retry shift opening" : "Review opening cash"}</button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="pos-shift-expected"><span>Expected drawer cash</span><strong>{money(shift.expectedCash)}</strong></div>
+                        <label>Cash counted (₹)<input type="number" min="0" step="0.01" value={closingCashCount} onChange={(event) => setClosingCashCount(event.target.value)} disabled={shiftSaving || shift.status !== "OPEN" || retryPending} /></label>
+                        <label>Variance reason (required if different)<input value={closingReason} onChange={(event) => setClosingReason(event.target.value)} maxLength={500} placeholder="Explain any cash difference" disabled={shiftSaving || shift.status !== "OPEN" || retryPending} /></label>
+                        <button type="button" className="pos-button secondary" onClick={closeShift} disabled={shiftSaving || shift.status !== "OPEN" || retryPending}>{shiftSaving ? "Saving…" : "Close shift"}</button>
+                      </>
+                    )}
+                  </div>
+                  {shift?.status === "OPEN" && <div className="pos-cash-movement-controls">
+                    <label>Cash drawer action<select value={cashMovementType} onChange={(event) => setCashMovementType(event.target.value)} disabled={shiftSaving}><option value="CASH_IN">Cash in</option><option value="CASH_OUT">Cash out</option></select></label>
+                    <label>Amount (₹)<input type="number" min="0.01" step="0.01" value={cashMovementAmount} onChange={(event) => setCashMovementAmount(event.target.value)} disabled={shiftSaving} /></label>
+                    <label>Reason<input value={cashMovementReason} onChange={(event) => setCashMovementReason(event.target.value)} maxLength={500} placeholder="Petty cash / bank drop / change float" disabled={shiftSaving} /></label>
+                    <button type="button" className="pos-button secondary" onClick={addCashMovement} disabled={shiftSaving}>{cashMovementType === "CASH_IN" ? "Record cash in" : "Record cash out"}</button>
+                  </div>}
+                  {!registers.length && <p className="pos-shift-closed-note">No register is configured for this location. Ask an administrator to add one in Location Management.</p>}
+                  {shift?.status === "CLOSED" && <p className="pos-shift-closed-note">This shift is closed. Open a new shift to continue selling. Final variance: {money(shift.cashVariance)}{shift.closingReason ? ` · ${shift.closingReason}` : ""}</p>}
+                </section>
+              )}
+
               <div className="pos-bill-left-section">
               <div className="pos-bill-status">
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
                 <small>{cart.length ? "Review items and collect payment" : "Add products to start this bill"}</small>
               </div>
 
-              {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span></div> :
+              {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span><button type="button" className="pos-button primary" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={!locationId || catalogLoading}><Plus size={16} /> Browse Products</button></div> :
                 <div className="pos-cart-items">{cart.map((item) => <div className="pos-cart-item" key={item.variantId}>
                   <div className="pos-cart-item-main"><div><strong>{item.productName}</strong><span>{item.variantName || item.sku}</span><small>{item.sku}</small></div><button type="button" className="pos-remove-button" onClick={() => removeFromCart(item.variantId)} disabled={retryPending} aria-label={`Remove ${item.productName}`}><Trash2 size={16} /></button></div>
                   <div className="pos-cart-item-bottom"><div className="pos-quantity-control"><button type="button" onClick={() => changeQuantity(item.variantId, -1)} disabled={retryPending || item.quantity <= 1 || item.lensKind === "contact"} aria-label="Decrease quantity"><Minus size={14} /></button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.variantId, 1)} disabled={retryPending || item.quantity >= item.availableQuantity || item.lensKind === "contact"} aria-label="Increase quantity"><Plus size={14} /></button></div><strong>{money(item.unitPrice * item.quantity)}</strong></div>
@@ -6605,7 +6587,7 @@ export default function PosTerminal() {
               }>
                 {checkoutLoading ? <><RefreshCw className="pos-spin" size={18} /> Processing sale…</> : retryPending ? <><RefreshCw size={18} /> Retry same checkout · {money(pendingPayload ? pendingPayload.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : grandTotal)}</> : <><Receipt size={18} /> Complete sale · {money(grandTotal)}</>}
               </button>
-              {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened above.</p>}
+              {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened in the Cash Register panel.</p>}
               <p className="pos-secure-note">Prices and stock are verified by the server. Any unpaid balance is recorded against the customer's mobile number.</p>
             </aside>
           </div>
