@@ -6332,14 +6332,14 @@ export default function PosTerminal() {
             {productBrowserOpen && createPortal(<div className="pos-product-browser-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProductBrowserOpen(false); }}>
             <section className="pos-catalog-panel pos-product-browser-modal" role="dialog" aria-modal="true" aria-label="Browse products">
               <div className="pos-panel-heading">
-                <div><h2>Browse products</h2><p>{filteredProducts.length} products available at this store</p></div>
+                <div className="pos-product-browser-title"><span className="pos-eyebrow">CURRENT STORE CATALOGUE</span><h2>Choose products</h2><p>Search the catalogue, select a variant, and add it to the current bill.</p></div>
                 <div className="pos-catalog-heading-actions">
                   {canManageInventory && <button type="button" className="pos-button secondary compact" onClick={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" }); setProductModalOpen(true); }}><Plus size={14} /> Create product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
                   <button type="button" className="pos-icon-button" onClick={() => setProductBrowserOpen(false)} aria-label="Close product catalogue"><X size={17} /></button>
                 </div>
               </div>
-              <div className="pos-search-wrap"><Search size={18} /><input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(event) => {
+              <div className="pos-search-wrap pos-catalog-search"><Search size={18} /><input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(event) => {
                   if (event.key !== "Enter" || !search.trim()) return;
                   const term = search.trim().toLowerCase();
                   const match = catalog.flatMap((product) => (product.variants || []).map((variant) => ({ product, variant })))
@@ -6348,13 +6348,13 @@ export default function PosTerminal() {
                     addToCart(match.product, match.variant);
                     setSearch("");
                   }
-                }} placeholder="Search product, SKU or barcode…" aria-label="Search products or scan barcode" /><ScanLine size={17} className="pos-search-hint" /></div>
-              <div className="pos-category-list">
-                {categories.map((item) => <button key={item} type="button" className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item}</button>)}
-              </div>
+                }} placeholder="Search by product name, brand, SKU or scan barcode…" aria-label="Search products or scan barcode" /><ScanLine size={17} className="pos-search-hint" /></div>
+              <div className="pos-catalog-filter-row"><span className="pos-catalog-filter-label">Categories</span><div className="pos-category-list">
+                {categories.map((item) => <button key={item} type="button" className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item === "All" ? "All products" : item}</button>)}
+              </div></div>
               <div className="pos-stock-policy">
-                <span><Package size={14} /> Stock is reserved on checkout and deducted only when the invoice is generated, not when an item is added to the bill.</span>
-                <small>No GST charged</small>
+                <span><Package size={14} /> Adding items to the bill does not change stock. Stock is reserved at checkout and deducted when the invoice is generated.</span>
+                <small>GST not charged</small>
               </div>
               {(catalogLoading && catalog.length === 0) || locationsLoading ? <div className="pos-empty-state"><RefreshCw className="pos-spin" /><span>Loading store catalogue…</span></div>
                 : !locationId ? <div className="pos-empty-state"><Store /><strong>Store location required</strong><span>Configure an active inventory location to start selling.</span></div>
@@ -6368,19 +6368,20 @@ export default function PosTerminal() {
                     return <article className="pos-product-card" key={product.productId}>
                       <div className="pos-product-info">
                         <div className="pos-product-meta">
-                          <span className="pos-product-category">{product.category || "Product"} · {product.gender || "Unisex"}</span>
-                          <span className={`pos-product-stock ${variant?.availableQuantity > 0 ? "in-stock" : "out-stock"}`}>{variant?.availableQuantity > 0 ? `${variant.availableQuantity} available` : "Out of stock"}</span>
+                          <span className="pos-product-category">{product.category || "Product"} <span aria-hidden="true">·</span> {product.gender || "Unisex"}</span>
+                          <span className={`pos-product-stock ${variant?.availableQuantity > 0 ? "in-stock" : "out-stock"}`}>{variant?.availableQuantity > 0 ? `In stock · ${variant.availableQuantity}` : "Out of stock"}</span>
                         </div>
                         <div className="pos-product-title-row">
                           <h3>{product.name}</h3>
                           <button type="button" className="pos-button secondary compact" onClick={() => setProductDetailsTarget(product)} aria-label={`View details for ${product.name}`}>View details</button>
                         </div>
-                        <label className="pos-variant-label">Variant
+                        <label className="pos-variant-label">Select variant
                           <select value={variant?.variantId || ""} onChange={(e) => setSelectedVariants((current) => ({ ...current, [product.productId]: Number(e.target.value) }))}>
-                            {variants.map((v) => <option key={v.variantId} value={v.variantId}>{v.variantName || v.sku} · {v.sku}</option>)}
+                            {variants.map((v) => <option key={v.variantId} value={v.variantId}>{v.variantName || v.sku}</option>)}
                           </select>
+                          {variant?.sku && <small className="pos-product-sku">SKU: {variant.sku}</small>}
                         </label>
-                        {variant && <div className="pos-product-bottom"><strong>{money(variant.sellingPrice)}</strong><button type="button" className="pos-add-button" disabled={retryPending || variant.availableQuantity <= cartQty} onClick={() => addToCart(product, variant)}><Plus size={15} /> {cartQty ? `In Bill (${cartQty})` : "Add to bill"}</button></div>}
+                        {variant && <div className="pos-product-bottom"><strong>{money(variant.sellingPrice)}</strong><button type="button" className="pos-add-button" disabled={retryPending || variant.availableQuantity <= cartQty} onClick={() => addToCart(product, variant)}><Plus size={15} /> {cartQty ? `Added · ${cartQty}` : "Add to bill"}</button></div>}
                       </div>
                     </article>;
                   })}
