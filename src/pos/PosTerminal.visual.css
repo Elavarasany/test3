@@ -12780,3 +12780,242 @@
   align-items: center;
   flex-wrap: wrap;
 }
+
+/* New Sale spacing pass: improve readability and separation without changing
+   checkout behavior, column placement, or the existing scroll ownership. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel:not(.is-expanded) {
+    column-gap: 16px !important;
+    row-gap: 12px !important;
+    padding: 14px 16px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-current-bill-toolbar {
+    gap: 14px !important;
+    padding: 2px 2px 12px !important;
+    margin-bottom: 2px !important;
+    border-bottom: 1px solid #e9edf2 !important;
+  }
+  .pos-app .pos-current-bill-title-group {
+    gap: 12px !important;
+  }
+  .pos-app .pos-bill-heading-actions {
+    gap: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section,
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-right-section {
+    padding: 12px !important;
+    border: 1px solid #e8eaf0 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    min-width: 0 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-bill-status {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    row-gap: 5px !important;
+    padding: 0 0 11px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid #edf0f4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-bill-status > span {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-bill-status > small {
+    grid-column: 1 !important;
+    font-size: 10px !important;
+    line-height: 1.4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-add-product-to-bill {
+    grid-column: 2 !important;
+    grid-row: 1 / span 2 !important;
+    min-height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-items {
+    gap: 0 !important;
+    margin-bottom: 12px !important;
+    border-top: 1px solid #edf0f4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-cart-item {
+    padding: 11px 2px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-cart-item-main strong {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-cart-item-main span {
+    font-size: 10px !important;
+    line-height: 1.4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-cart-item-main small {
+    font-size: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-cart-item-bottom {
+    margin-top: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-form {
+    padding: 13px 0 10px !important;
+    border-bottom: 0 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-form-section-title {
+    margin-bottom: 10px !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-customer-fields {
+    gap: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-customer-fields input,
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-discount-row input,
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-inputs input {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    border-radius: 7px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-whatsapp-consent {
+    margin-top: 12px !important;
+    padding: 9px 10px !important;
+    gap: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-controls {
+    gap: 9px !important;
+    margin-top: 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-group {
+    padding: 10px 11px !important;
+    border-radius: 8px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-heading {
+    margin-bottom: 8px !important;
+    line-height: 1.4 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-heading strong {
+    font-size: 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-heading span {
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-group .pos-quick-values {
+    gap: 6px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-reward-group .pos-quick-values button {
+    min-width: 48px !important;
+    min-height: 27px !important;
+    height: 27px !important;
+    padding: 0 8px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-bill-right-section > .pos-totals {
+    gap: 8px !important;
+    padding: 3px 2px 13px !important;
+    margin-bottom: 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-totals > div:not(.pos-grand-total) {
+    min-height: 24px !important;
+    font-size: 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-totals > .pos-grand-total {
+    min-height: 54px !important;
+    margin-top: 5px !important;
+    padding: 9px 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-totals > .pos-grand-total span {
+    font-size: 14px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-totals > .pos-grand-total strong {
+    font-size: 22px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-wallet-right-slot {
+    margin: 0 0 12px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-wallet-use-group {
+    padding: 10px 11px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-wallet-toggle {
+    gap: 8px !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-right-section > .pos-payment-section {
+    gap: 10px !important;
+    padding: 11px 0 5px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-section > .pos-form-section-title {
+    margin: 0 0 2px !important;
+    font-size: 12px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-row {
+    gap: 9px !important;
+    margin: 0 0 9px !important;
+    padding: 10px !important;
+    border-radius: 8px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-row-heading {
+    margin-bottom: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-method-tabs button {
+    min-height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-inputs {
+    gap: 9px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-inputs label {
+    gap: 5px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-add-split {
+    min-height: 30px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) :is(.pos-payment-match,.pos-payment-mismatch,.pos-change-row) {
+    min-height: 34px !important;
+    padding: 8px 10px !important;
+    font-size: 10px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-complete-button {
+    min-height: 43px !important;
+    height: 43px !important;
+    margin-top: 2px !important;
+    font-size: 12px !important;
+    border-radius: 7px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-secure-note {
+    margin-top: 5px !important;
+    font-size: 9px !important;
+    line-height: 1.4 !important;
+  }
+}
+@media (max-width: 999px) {
+  .pos-app .pos-cart-panel {
+    gap: 12px !important;
+    padding: 14px !important;
+  }
+  .pos-app .pos-cart-item {
+    padding: 10px 0 !important;
+  }
+  .pos-app .pos-cart-form {
+    padding: 12px 0 !important;
+  }
+  .pos-app .pos-customer-fields {
+    gap: 10px !important;
+  }
+  .pos-app .pos-reward-controls {
+    gap: 9px !important;
+    margin-top: 10px !important;
+  }
+  .pos-app .pos-reward-group {
+    padding: 10px !important;
+  }
+  .pos-app .pos-payment-row {
+    padding: 10px !important;
+    margin-bottom: 9px !important;
+  }
+}
