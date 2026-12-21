@@ -5496,7 +5496,6 @@ export default function PosTerminal() {
       }];
     });
     setCartToast({ message: `${product.name} added to cart` });
-    setProductBrowserOpen(false);
   };
 
   const changeQuantity = (variantId, delta) => {
@@ -6403,6 +6402,7 @@ export default function PosTerminal() {
                 </div>
                 <div className="pos-bill-heading-actions">
                   <button type="button" className="pos-button secondary compact pos-add-product-to-bill" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={retryPending || !locationId}><Plus size={14} /> Add Product</button>
+                  <button type="button" className="pos-button secondary compact" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Customer Details</button>
                   <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test</button>
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
                     {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
