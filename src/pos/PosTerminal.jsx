@@ -6590,6 +6590,7 @@ export default function PosTerminal() {
               {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened in the Cash Register panel.</p>}
               <p className="pos-secure-note">Prices and stock are verified by the server. Any unpaid balance is recorded against the customer's mobile number.</p>
             </aside>
+          </div>
         ) : activeTab === "prescription-orders" ? (
           <PosPrescriptionOrdersPanel
             locationId={locationId}
