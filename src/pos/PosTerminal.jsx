@@ -6452,7 +6452,6 @@ export default function PosTerminal() {
                 </section>
               )}
 
-              <div className="pos-bill-layout">
               <div className="pos-bill-left-section">
               <div className="pos-bill-status">
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
@@ -6591,7 +6590,6 @@ export default function PosTerminal() {
               {(!shift?.id || shift.status !== "OPEN") && <p className="pos-shift-gate-note"><AlertCircle size={14} /> Complete sale is locked until the cashier shift is opened in the Cash Register panel.</p>}
               <p className="pos-secure-note">Prices and stock are verified by the server. Any unpaid balance is recorded against the customer's mobile number.</p>
             </aside>
-          </div>
         ) : activeTab === "prescription-orders" ? (
           <PosPrescriptionOrdersPanel
             locationId={locationId}
