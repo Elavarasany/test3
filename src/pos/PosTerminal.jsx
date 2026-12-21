@@ -6513,15 +6513,6 @@ export default function PosTerminal() {
                       <button type="button" className="pos-reward-reset" disabled={retryPending || walletCreditPercent === 0} onClick={() => setWalletCreditPercent(0)}>Reset</button>
                     </div>
                   </section>
-                  <section className="pos-reward-group pos-wallet-use-group">
-                    <div className="pos-reward-heading"><strong>Use wallet</strong><span>Available: {money(walletBalance)}</span></div>
-                    <label className="pos-wallet-toggle">
-                      <input type="checkbox" checked={useWalletBalance} disabled={retryPending || walletBalanceLoading || walletBalance <= 0 || customerPhone.replace(/[^0-9]/g, "").length < 10} onChange={(event) => setUseWalletBalance(event.target.checked)} />
-                      Apply wallet balance to this bill
-                    </label>
-                    {useWalletBalance && <small>Applying {money(walletRedeemAmount)} to this order.</small>}
-                    {walletBalanceLoading && <small>Checking customer wallet…</small>}
-                  </section>
                 </div>
                 {!canApplyDiscount && <p className="pos-retry-note">Sale discounts require ADMIN or MANAGER approval.</p>}
               </div>
@@ -6536,6 +6527,17 @@ export default function PosTerminal() {
                 <div className="pos-grand-total"><span>Amount due</span><strong>{money(grandTotal)}</strong></div>
               </div>
 
+              <div className="pos-wallet-right-slot">
+                  <section className="pos-reward-group pos-wallet-use-group">
+                    <div className="pos-reward-heading"><strong>Use wallet</strong><span>Available: {money(walletBalance)}</span></div>
+                    <label className="pos-wallet-toggle">
+                      <input type="checkbox" checked={useWalletBalance} disabled={retryPending || walletBalanceLoading || walletBalance <= 0 || customerPhone.replace(/[^0-9]/g, "").length < 10} onChange={(event) => setUseWalletBalance(event.target.checked)} />
+                      Apply wallet balance to this bill
+                    </label>
+                    {useWalletBalance && <small>Applying {money(walletRedeemAmount)} to this order.</small>}
+                    {walletBalanceLoading && <small>Checking customer wallet…</small>}
+                  </section>
+              </div>
               <div className="pos-payment-section">
                 <div className="pos-form-section-title"><CreditCard size={16} /> Payment method</div>
                 {payments.map((payment, index) => <div className="pos-payment-row" key={index}>
