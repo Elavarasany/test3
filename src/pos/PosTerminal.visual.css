@@ -11151,3 +11151,432 @@
   font-weight: 750 !important;
   line-height: 1 !important;
 }
+
+
+/* New Sale checkout — match the compact reference layout and neutral palette. */
+.pos-app .pos-cart-panel {
+  gap: 10px 16px !important;
+  padding: 16px !important;
+  border: 1px solid #e4e7eb !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .035) !important;
+}
+.pos-app .pos-cart-panel > .pos-panel-heading {
+  min-height: 40px !important;
+  margin: 0 0 2px !important;
+  padding: 0 0 10px !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+.pos-app .pos-current-bill-title-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+.pos-app .pos-current-bill-title-group h2 {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  color: #111827 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.025em !important;
+}
+.pos-app .pos-current-bill-title-group .pos-count {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  height: 26px !important;
+  padding: 0 7px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 999px !important;
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+.pos-app .pos-cash-register-trigger {
+  min-height: 34px !important;
+  gap: 7px !important;
+  padding: 0 11px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #f8fafc !important;
+  color: #334155 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cash-register-trigger > svg:first-child { color: #64748b !important; }
+.pos-app .pos-cash-register-trigger .pos-cash-register-status.open {
+  padding: 3px 6px !important;
+  border: 1px solid #bbebcf !important;
+  border-radius: 5px !important;
+  background: #ecfdf3 !important;
+  color: #16834b !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+.pos-app .pos-cash-register-trigger > strong {
+  color: #475569 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-bill-heading-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+}
+.pos-app .pos-bill-heading-actions .pos-button,
+.pos-app .pos-bill-heading-actions .pos-icon-button,
+.pos-app .pos-bill-heading-actions .pos-clear-all-button {
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #1f2937 !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+.pos-app .pos-bill-heading-actions .pos-clear-all-button {
+  border-color: #f1d5d5 !important;
+  background: #fff7f7 !important;
+  color: #b42318 !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section,
+.pos-app .pos-cart-panel > .pos-bill-right-section {
+  padding: 14px !important;
+  border-color: #e5e7eb !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section { gap: 10px !important; }
+.pos-app .pos-cart-panel > .pos-bill-right-section { gap: 10px !important; }
+.pos-app .pos-cart-panel .pos-bill-status {
+  min-height: 74px !important;
+  padding: 12px 14px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-bill-status > span {
+  color: #111827 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+}
+.pos-app .pos-cart-panel .pos-bill-status > span strong {
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-cart-panel .pos-bill-status > small {
+  margin-top: 4px !important;
+  color: #7b8794 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-cart-empty {
+  min-height: 145px !important;
+  padding: 18px 12px !important;
+  gap: 8px !important;
+  color: #64748b !important;
+}
+.pos-app .pos-cart-panel .pos-cart-empty > svg { width: 25px !important; height: 25px !important; }
+.pos-app .pos-cart-panel .pos-cart-empty strong {
+  color: #111827 !important;
+  font-size: 14px !important;
+}
+.pos-app .pos-cart-panel .pos-cart-empty span {
+  color: #7b8794 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-cart-empty .pos-button {
+  min-height: 40px !important;
+  margin-top: 5px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: #111827 !important;
+  color: #fff !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-form {
+  padding-top: 12px !important;
+  border-top-color: #e5e7eb !important;
+}
+.pos-app .pos-cart-panel .pos-cart-form > .pos-form-section-title {
+  min-height: 28px !important;
+  margin-bottom: 9px !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+}
+.pos-app .pos-cart-panel .pos-form-section-title > span {
+  margin-left: auto !important;
+  color: #7b8794 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+.pos-app .pos-cart-panel .pos-customer-fields {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+.pos-app .pos-cart-panel .pos-customer-fields input {
+  height: 42px !important;
+  min-width: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+}
+.pos-app .pos-cart-panel .pos-whatsapp-consent {
+  min-height: 40px !important;
+  margin-top: 9px !important;
+  padding: 7px 12px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-whatsapp-consent-question {
+  color: #1f2937 !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-cart-panel .pos-reward-controls {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 10px !important;
+}
+.pos-app .pos-cart-panel .pos-reward-group {
+  min-width: 0 !important;
+  padding: 11px 12px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-wallet-earn-group {
+  border-color: #cceedd !important;
+  background: #ecfdf5 !important;
+}
+.pos-app .pos-cart-panel .pos-reward-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+.pos-app .pos-cart-panel .pos-reward-heading strong,
+.pos-app .pos-cart-panel .pos-reward-heading span {
+  font-size: 11px !important;
+}
+.pos-app .pos-cart-panel .pos-quick-values {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.pos-app .pos-cart-panel .pos-quick-values button {
+  min-height: 25px !important;
+  padding: 3px 8px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 6px !important;
+  background: #f8fafc !important;
+  color: #111827 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+.pos-app .pos-cart-panel .pos-quick-values .pos-reward-reset {
+  margin-left: auto !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #64748b !important;
+}
+.pos-app .pos-cart-panel .pos-wallet-use-group {
+  grid-column: 1 / -1 !important;
+  padding: 11px 12px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-wallet-toggle {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 7px !important;
+  color: #374151 !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-right-section > .pos-totals {
+  gap: 0 !important;
+  padding: 0 0 12px !important;
+  border-bottom: 0 !important;
+}
+.pos-app .pos-cart-panel .pos-totals > div:not(.pos-grand-total) {
+  min-height: 25px !important;
+  color: #6b7280 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-totals > div:not(.pos-grand-total) strong {
+  color: #111827 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-totals > .pos-grand-total {
+  min-height: 60px !important;
+  margin-top: 5px !important;
+  padding: 10px 14px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-totals > .pos-grand-total span {
+  color: #111827 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+.pos-app .pos-cart-panel .pos-totals > .pos-grand-total strong {
+  color: #15803d !important;
+  font-size: 23px !important;
+  font-weight: 850 !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-right-section > .pos-payment-section {
+  gap: 9px !important;
+  padding: 13px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
+.pos-app .pos-cart-panel .pos-payment-section > .pos-form-section-title {
+  color: #111827 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+}
+.pos-app .pos-cart-panel .pos-payment-section > .pos-form-section-title svg { color: #64748b !important; }
+.pos-app .pos-cart-panel .pos-payment-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) minmax(0, 1.05fr) !important;
+  align-items: end !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.pos-app .pos-cart-panel .pos-payment-row-heading {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+.pos-app .pos-cart-panel .pos-payment-method-tabs {
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  gap: 5px !important;
+}
+.pos-app .pos-cart-panel .pos-payment-method-tabs button {
+  min-height: 38px !important;
+  padding: 0 8px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #111827 !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+}
+.pos-app .pos-cart-panel .pos-payment-method-tabs button.active {
+  border-color: #111827 !important;
+  background: #111827 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.pos-app .pos-cart-panel .pos-payment-inputs {
+  display: contents !important;
+}
+.pos-app .pos-cart-panel .pos-payment-inputs label {
+  min-width: 0 !important;
+  color: #7b8794 !important;
+  font-size: 11px !important;
+  font-weight: 550 !important;
+}
+.pos-app .pos-cart-panel .pos-payment-inputs label:nth-child(1) { grid-column: 2 !important; grid-row: 1 !important; }
+.pos-app .pos-cart-panel .pos-payment-inputs label:nth-child(2) { grid-column: 3 !important; grid-row: 1 !important; }
+.pos-app .pos-cart-panel .pos-payment-inputs input {
+  height: 40px !important;
+  padding: 0 10px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+}
+.pos-app .pos-cart-panel .pos-tender-presets {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  min-height: 26px !important;
+}
+.pos-app .pos-cart-panel .pos-tender-presets > span { width: auto !important; }
+.pos-app .pos-cart-panel .pos-add-split {
+  min-height: 28px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #111827 !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-payment-match,
+.pos-app .pos-cart-panel .pos-payment-mismatch,
+.pos-app .pos-cart-panel .pos-change-row {
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: #ecfdf5 !important;
+  color: #15803d !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-cart-panel .pos-payment-match strong { color: #15803d !important; font-size: 13px !important; }
+.pos-app .pos-cart-panel .pos-payment-mismatch { background: #fff7ed !important; color: #9a3412 !important; }
+.pos-app .pos-cart-panel .pos-change-row { background: #eff6ff !important; color: #1d4ed8 !important; }
+.pos-app .pos-cart-panel > .pos-complete-button {
+  min-height: 48px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #64748b !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+.pos-app .pos-cart-panel > .pos-complete-button:disabled {
+  background: #64748b !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+.pos-app .pos-cart-panel > .pos-secure-note {
+  margin: -5px 0 0 !important;
+  color: #7b8794 !important;
+  font-size: 11px !important;
+  text-align: right !important;
+}
+@media (max-width: 900px) {
+  .pos-app .pos-cart-panel { gap: 10px !important; }
+  .pos-app .pos-cart-panel .pos-payment-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pos-app .pos-cart-panel .pos-payment-row-heading,
+  .pos-app .pos-cart-panel .pos-payment-inputs label:nth-child(1),
+  .pos-app .pos-cart-panel .pos-payment-inputs label:nth-child(2) {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+  .pos-app .pos-cart-panel .pos-payment-method-tabs { width: 100% !important; }
+}
+@media (max-width: 640px) {
+  .pos-app .pos-cart-panel .pos-customer-fields,
+  .pos-app .pos-cart-panel .pos-reward-controls {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pos-app .pos-cart-panel .pos-wallet-use-group { grid-column: auto !important; }
+  .pos-app .pos-cart-panel .pos-bill-heading-actions { flex-wrap: wrap !important; }
+}
