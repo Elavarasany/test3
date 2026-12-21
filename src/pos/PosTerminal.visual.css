@@ -12599,3 +12599,96 @@
     overflow: visible !important;
   }
 }
+
+
+/* Definitive Cash Register expanded layout:
+   release the fixed-height workspace, then constrain scrolling to the bill panel.
+   The customer and payment columns must remain in normal grid flow. */
+@media (min-width: 1000px) {
+  .pos-app:has(.pos-cart-panel.has-expanded-register) {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app:has(.pos-cart-panel.has-expanded-register) .pos-page:has(> .pos-workspace) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app:has(.pos-cart-panel.has-expanded-register) .pos-workspace {
+    display: grid !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-items: start !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register {
+    position: relative !important;
+    inset: auto !important;
+    align-self: start !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr) !important;
+    grid-template-rows: auto auto auto auto auto auto auto auto !important;
+    grid-template-areas:
+      "heading heading"
+      "cash cash"
+      "left right"
+      "retry retry"
+      "reconcile reconcile"
+      "complete complete"
+      "shift shift"
+      "secure secure" !important;
+    grid-auto-flow: row !important;
+    align-content: start !important;
+    align-items: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 112px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-cash-register-expanded {
+    grid-area: cash !important;
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section {
+    grid-area: left !important;
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section {
+    grid-area: right !important;
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-left-section > .pos-cart-form,
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-bill-right-section > .pos-payment-section {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.has-expanded-register > .pos-cash-register-expanded :is(.pos-shift-controls,.pos-cash-movement-controls) {
+    overflow: visible !important;
+  }
+}
