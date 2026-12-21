@@ -11580,3 +11580,289 @@
   .pos-app .pos-cart-panel .pos-wallet-use-group { grid-column: auto !important; }
   .pos-app .pos-cart-panel .pos-bill-heading-actions { flex-wrap: wrap !important; }
 }
+
+
+/* Browse / Add Product catalogue — match code.html's slate, compact spacing system. */
+.pos-product-browser-backdrop {
+  background: rgba(15, 23, 42, .42) !important;
+  backdrop-filter: blur(8px) !important;
+}
+.pos-product-browser-modal {
+  gap: 0 !important;
+  padding: 0 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+}
+.pos-product-browser-modal .pos-panel-heading {
+  align-items: flex-start !important;
+  gap: 12px !important;
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  background: #fff !important;
+}
+.pos-product-browser-modal .pos-product-browser-title { gap: 4px !important; }
+.pos-product-browser-modal .pos-product-browser-title .pos-eyebrow {
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: .09em !important;
+}
+.pos-product-browser-modal .pos-product-browser-title h2 {
+  color: #0f172a !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 28px !important;
+  letter-spacing: -.015em !important;
+}
+.pos-product-browser-modal .pos-product-browser-title p {
+  margin-top: 0 !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+.pos-product-browser-modal .pos-catalog-count {
+  align-self: center !important;
+  margin: 0 0 0 4px !important;
+  padding: 4px 8px !important;
+  border-radius: 999px !important;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+}
+.pos-product-browser-modal .pos-catalog-heading-actions { gap: 8px !important; }
+.pos-product-browser-modal .pos-catalog-heading-actions .pos-button,
+.pos-product-browser-modal .pos-catalog-heading-actions .pos-icon-button {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #0f172a !important;
+  box-shadow: none !important;
+}
+.pos-product-browser-modal .pos-catalog-heading-actions .pos-button {
+  width: auto !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.pos-product-browser-modal .pos-catalog-search {
+  max-width: none !important;
+  height: 40px !important;
+  margin: 0 20px 16px !important;
+  padding: 0 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+}
+.pos-product-browser-modal .pos-catalog-search input {
+  color: #0f172a !important;
+  font-size: 13px !important;
+}
+.pos-product-browser-modal .pos-catalog-search input::placeholder { color: #64748b !important; }
+.pos-product-browser-modal .pos-catalog-search:focus-within {
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 1px #0f172a !important;
+}
+.pos-product-browser-modal .pos-catalog-filter-row {
+  gap: 8px !important;
+  margin: 0 20px 16px !important;
+  padding: 0 0 16px !important;
+  border-bottom: 0 !important;
+}
+.pos-product-browser-modal .pos-catalog-filter-label {
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: .08em !important;
+}
+.pos-product-browser-modal .pos-category-list { gap: 8px !important; }
+.pos-product-browser-modal .pos-category-list button {
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+.pos-product-browser-modal .pos-category-list button:hover {
+  border-color: #cbd5e1 !important;
+  background: #f1f5f9 !important;
+}
+.pos-product-browser-modal .pos-category-list button.selected {
+  border-color: #0f172a !important;
+  background: #0f172a !important;
+  color: #fff !important;
+}
+.pos-product-browser-modal .pos-stock-policy {
+  margin: 0 20px 16px !important;
+  padding: 8px 12px !important;
+  gap: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+.pos-product-browser-modal .pos-stock-policy svg { color: #475569 !important; }
+.pos-product-browser-modal .pos-stock-policy small {
+  padding: 3px 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #475569 !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+}
+.pos-product-browser-modal .pos-product-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-content: start !important;
+  gap: 12px !important;
+  padding: 0 20px 20px !important;
+}
+.pos-product-browser-modal .pos-product-card {
+  min-width: 0 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important;
+  transition: border-color 120ms ease-out, background 120ms ease-out !important;
+}
+.pos-product-browser-modal .pos-product-card:hover {
+  border-color: #cbd5e1 !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .07) !important;
+  transform: none !important;
+}
+.pos-product-browser-modal .pos-product-info {
+  gap: 8px !important;
+  padding: 12px !important;
+}
+.pos-product-browser-modal .pos-product-meta {
+  min-height: 18px !important;
+  margin: 0 !important;
+  gap: 4px !important;
+}
+.pos-product-browser-modal .pos-product-category {
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em !important;
+}
+.pos-product-browser-modal .pos-product-stock {
+  padding: 3px 7px !important;
+  border: 1px solid #bbf7d0 !important;
+  border-radius: 999px !important;
+  background: #ecfdf5 !important;
+  color: #15803d !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+.pos-product-browser-modal .pos-product-stock.out-stock {
+  border-color: #fecaca !important;
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+}
+.pos-product-browser-modal .pos-product-title-row {
+  min-height: 28px !important;
+  margin: 0 !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.pos-product-browser-modal .pos-product-title-row h3 {
+  color: #0f172a !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+}
+.pos-product-browser-modal .pos-product-title-row .pos-button {
+  min-height: 26px !important;
+  padding: 0 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #0f172a !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+}
+.pos-product-browser-modal .pos-variant-label {
+  gap: 4px !important;
+  margin-top: 0 !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: .05em !important;
+}
+.pos-product-browser-modal .pos-variant-label select {
+  height: 34px !important;
+  padding: 0 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+.pos-product-browser-modal .pos-product-sku {
+  color: #64748b !important;
+  font-size: 11px !important;
+  line-height: 16px !important;
+}
+.pos-product-browser-modal .pos-product-bottom {
+  gap: 8px !important;
+  margin-top: auto !important;
+  padding-top: 8px !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+.pos-product-browser-modal .pos-product-bottom > strong {
+  color: #0f172a !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+.pos-product-browser-modal .pos-add-button {
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border: 1px solid #0f172a !important;
+  border-radius: 6px !important;
+  background: #0f172a !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.pos-product-browser-modal .pos-add-button:hover {
+  border-color: #1e293b !important;
+  background: #1e293b !important;
+}
+@media (max-width: 1100px) {
+  .pos-product-browser-modal .pos-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 760px) {
+  .pos-product-browser-modal .pos-panel-heading { padding: 12px 16px !important; }
+  .pos-product-browser-modal .pos-catalog-search { margin: 0 16px 12px !important; }
+  .pos-product-browser-modal .pos-catalog-filter-row { margin: 0 16px 12px !important; }
+  .pos-product-browser-modal .pos-stock-policy { margin: 0 16px 12px !important; }
+  .pos-product-browser-modal .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 0 16px 16px !important;
+  }
+  .pos-product-browser-modal .pos-product-info { padding: 10px !important; }
+  .pos-product-browser-modal .pos-product-title-row { flex-direction: row !important; }
+}
+@media (max-width: 480px) {
+  .pos-product-browser-modal .pos-panel-heading { flex-direction: row !important; }
+  .pos-product-browser-modal .pos-product-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .pos-product-browser-modal .pos-stock-policy { align-items: flex-start !important; flex-direction: column !important; }
+}
