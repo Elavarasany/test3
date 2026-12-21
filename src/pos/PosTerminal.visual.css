@@ -12764,3 +12764,19 @@
     min-width: 0 !important;
   }
 }
+
+/* Wallet redemption belongs with totals and payment, freeing the customer column. */
+.pos-wallet-right-slot {
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+.pos-wallet-right-slot .pos-wallet-use-group {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+.pos-wallet-right-slot .pos-wallet-toggle {
+  align-items: center;
+  flex-wrap: wrap;
+}
