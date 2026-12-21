@@ -12372,3 +12372,52 @@
     overflow: visible !important;
   }
 }
+
+
+/* New Sale refinement: use the available checkout height instead of compressing
+   the form controls and leaving a large unused strip at the bottom. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel:not(.is-expanded) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto !important;
+    align-content: stretch !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section {
+    min-height: 0 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-items {
+    flex: 0 1 27% !important;
+    min-height: 76px !important;
+    max-height: 27% !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-form {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding-bottom: 2px !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-right-section {
+    min-height: 0 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-right-section > .pos-payment-section {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    align-content: start !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) .pos-payment-row {
+    min-height: 0 !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-cash-register-expanded {
+    max-height: 210px !important;
+    overflow-y: auto !important;
+  }
+  /* Expanded register is allowed to increase the checkout's scroll height. */
+  .pos-app .pos-cart-panel.is-expanded {
+    max-height: calc(100dvh - 112px) !important;
+    overflow-y: auto !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-cash-register-expanded {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
