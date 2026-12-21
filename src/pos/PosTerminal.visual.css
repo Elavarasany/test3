@@ -10631,3 +10631,106 @@
     padding: 13px !important;
   }
 }
+
+
+/* New Sale payment column — compact cashier-first density to keep checkout visible. */
+.pos-app .pos-bill-right-section > .pos-totals {
+  padding: 0 0 9px !important;
+}
+.pos-app .pos-bill-right-section .pos-totals > div:not(.pos-grand-total) {
+  min-height: 25px !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-bill-right-section .pos-totals > div:not(.pos-grand-total) strong {
+  font-size: 11px !important;
+}
+.pos-app .pos-bill-right-section .pos-totals > .pos-grand-total {
+  min-height: 44px !important;
+  margin-top: 5px !important;
+  padding: 7px 11px !important;
+  border-radius: 8px !important;
+}
+.pos-app .pos-bill-right-section .pos-totals > .pos-grand-total span {
+  font-size: 12px !important;
+}
+.pos-app .pos-bill-right-section .pos-totals > .pos-grand-total strong {
+  font-size: 21px !important;
+}
+.pos-app .pos-bill-right-section > .pos-payment-section {
+  gap: 7px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-section > .pos-form-section-title {
+  font-size: 12px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-row {
+  gap: 7px !important;
+  padding: 8px !important;
+  border-radius: 8px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-method-tabs {
+  gap: 3px !important;
+  padding: 3px !important;
+  border-radius: 7px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-method-tabs button {
+  min-height: 29px !important;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+}
+.pos-app .pos-bill-right-section .pos-tender-presets {
+  gap: 5px !important;
+}
+.pos-app .pos-bill-right-section .pos-tender-presets > span {
+  width: auto !important;
+  margin-right: 3px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-bill-right-section .pos-tender-presets button {
+  min-height: 25px !important;
+  padding: 3px 8px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-inputs {
+  gap: 7px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-inputs label {
+  gap: 3px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-inputs input {
+  height: 33px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+}
+.pos-app .pos-bill-right-section .pos-add-split {
+  min-height: 29px !important;
+  padding: 4px 9px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-bill-right-section :is(.pos-payment-match,.pos-payment-mismatch,.pos-change-row) {
+  min-height: 32px !important;
+  padding: 6px 9px !important;
+  border-radius: 6px !important;
+  font-size: 10px !important;
+}
+.pos-app .pos-bill-right-section .pos-payment-match strong {
+  font-size: 12px !important;
+}
+.pos-app .pos-bill-right-section .pos-retry-note {
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}
+.pos-app .pos-cart-panel > .pos-complete-button {
+  min-height: 42px !important;
+}
+@media (min-width: 901px) {
+  .pos-app .pos-bill-right-section {
+    gap: 8px !important;
+  }
+}
+@media (max-width: 600px) {
+  .pos-app .pos-bill-right-section .pos-payment-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
