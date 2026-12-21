@@ -12359,3 +12359,16 @@
     overflow: visible !important;
   }
 }
+
+
+/* Keep normal one-payment checkout controls fully visible; only long item lists scroll. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-form {
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-right-section > .pos-payment-section {
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+}
