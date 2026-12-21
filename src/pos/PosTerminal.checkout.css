@@ -906,13 +906,13 @@
 /* Final POS corner-radius normalization.
    This stylesheet is imported last so older component rules cannot square the controls off. */
 .pos-app button {
-  border-radius: 10px !important;
+  border-radius: 5px !important;
 }
 
 .pos-app .pos-sticky-nav-inner .pos-tab-button {
-  border-radius: 10px !important;
+  border-radius: 5px !important;
 }
 
 .pos-app .pos-cart-panel .pos-quantity-control button {
-  border-radius: 7px !important;
+  border-radius: 5px !important;
 }
