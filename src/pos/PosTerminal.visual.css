@@ -12480,3 +12480,60 @@
     line-height: 1.25 !important;
   }
 }
+
+
+/* New Sale: keep customer, WhatsApp, discount and wallet controls together.
+   When the register is expanded, let the entire checkout page grow and scroll. */
+@media (min-width: 1000px) {
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section {
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel:not(.is-expanded) > .pos-bill-left-section > .pos-cart-form {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+  }
+
+  .pos-app:has(.pos-cart-panel.is-expanded) {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow: visible !important;
+  }
+  .pos-app:has(.pos-cart-panel.is-expanded) .pos-page:has(> .pos-workspace) {
+    height: auto !important;
+    min-height: calc(100dvh - 104px) !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 18px !important;
+  }
+  .pos-app:has(.pos-cart-panel.is-expanded) .pos-workspace {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded {
+    position: relative !important;
+    top: auto !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section,
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section {
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-left-section > .pos-cart-form,
+  .pos-app .pos-cart-panel.is-expanded > .pos-bill-right-section > .pos-payment-section {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+  }
+  .pos-app .pos-cart-panel.is-expanded > .pos-cash-register-expanded {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
