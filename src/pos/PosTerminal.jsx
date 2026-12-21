@@ -6401,7 +6401,6 @@ export default function PosTerminal() {
                   </button>
                 </div>
                 <div className="pos-bill-heading-actions">
-                  <button type="button" className="pos-button secondary compact pos-add-product-to-bill" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={retryPending || !locationId}><Plus size={14} /> Add Product</button>
                   <button type="button" className="pos-button secondary compact" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Customer Details</button>
                   <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test</button>
                   <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
@@ -6456,6 +6455,7 @@ export default function PosTerminal() {
               <div className="pos-bill-status">
                 <span><ShoppingCart size={14} /> Current sale <strong>{cart.length ? "Items added" : "Draft bill"}</strong></span>
                 <small>{cart.length ? "Review items and collect payment" : "Add products to start this bill"}</small>
+                <button type="button" className="pos-button secondary compact pos-add-product-to-bill" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={retryPending || !locationId}><Plus size={14} /> Add Product</button>
               </div>
 
               {cart.length === 0 ? <div className="pos-cart-empty"><ShoppingCart size={34} /><strong>Your bill is empty</strong><span>Select a product and variant to add it here.</span><button type="button" className="pos-button primary" onClick={() => { setProductBrowserOpen(true); loadCatalog(); }} disabled={!locationId || catalogLoading}><Plus size={16} /> Browse Products</button></div> :
