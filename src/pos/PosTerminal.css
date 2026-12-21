@@ -1423,9 +1423,7 @@
   ;
 }
 
-@media (max-width: 1120px) {
-  
-}
+
 @media (max-width: 850px) {
   .pos-workflow-steps { ; gap: 7px; }
   .pos-workflow-step { min-height: 56px; }
@@ -1447,12 +1445,7 @@
 }
 
 /* Keep the bill visible below the two sticky POS header bars on desktop. */
-@media (min-width: 851px) {
-  .pos-cart-panel {
-    top: 142px;
-    max-height: calc(100vh - 154px);
-  }
-}
+
 
 /* New Sale — closer layout match to Figma frame 2: register strip,
    three workflow cards, then catalogue + bill. */
@@ -2832,18 +2825,12 @@
   .pos-eye-test-heading-action { min-height:32px; padding:0 8px !important; font-size:10px !important; }
   .pos-panel-heading { gap:7px; }
 }
-@media (max-width: 620px) {
-}
-@media (max-width: 700px) {
-}
-@media (max-width: 420px) {
-}
-@media (max-width: 620px) {
-}
-@media (max-width: 620px) {
-}
-@media (max-width: 420px) {
-}
+
+
+
+
+
+
 
 /* Invoice header — rebuilt to match the reference code.html header. */
 .pos-receipt-document .pos-invoice-masthead {
@@ -3116,8 +3103,7 @@
   overflow-y: auto;
   margin: auto;
 }
-@media(max-width:640px){
-}
+
 
 
 /* Contact lens prescription guidance and prominent Final Power lookup. */
