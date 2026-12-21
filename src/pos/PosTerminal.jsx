@@ -6329,7 +6329,7 @@ export default function PosTerminal() {
 
         {activeTab === "checkout" ? (
           <div className="pos-workspace">
-            {productBrowserOpen && <div className="pos-product-browser-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProductBrowserOpen(false); }}>
+            {productBrowserOpen && createPortal(<div className="pos-product-browser-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProductBrowserOpen(false); }}>
             <section className="pos-catalog-panel pos-product-browser-modal" role="dialog" aria-modal="true" aria-label="Browse products">
               <div className="pos-panel-heading">
                 <div><h2>Browse products</h2><p>{filteredProducts.length} products available at this store</p></div>
@@ -6386,7 +6386,7 @@ export default function PosTerminal() {
                   })}
                 </div>}
             </section>
-            </div>}
+            </div>, document.body)}
 
             <aside className={`pos-cart-panel${billExpanded ? " is-expanded" : ""}`} aria-label="Current bill">
               <div className="pos-panel-heading pos-current-bill-toolbar">
