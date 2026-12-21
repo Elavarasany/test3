@@ -6334,7 +6334,6 @@ export default function PosTerminal() {
               <div className="pos-panel-heading">
                 <div className="pos-product-browser-title"><span className="pos-eyebrow">CURRENT STORE CATALOGUE</span><h2>Choose products</h2><span className="pos-catalog-count">{filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"} found</span><p>Search the catalogue, select a variant, and add it to the current bill.</p></div>
                 <div className="pos-catalog-heading-actions">
-                  {canManageInventory && <button type="button" className="pos-button secondary compact" onClick={() => { setError(""); setCatalogReceiptPassword(""); setProductForm({ category: "", gender: "", description: "", price: "", active: true, specifications: {} }); setInitialVariant({ size: "", color: "", stockQuantity: "", unitCost: "" }); setProductModalOpen(true); }}><Plus size={14} /> Create product</button>}
                   <button type="button" className="pos-icon-button" onClick={loadCatalog} disabled={catalogLoading} aria-label="Refresh catalogue"><RefreshCw size={17} className={catalogLoading ? "pos-spin" : ""} /></button>
                   <button type="button" className="pos-icon-button" onClick={() => setProductBrowserOpen(false)} aria-label="Close product catalogue"><X size={17} /></button>
                 </div>
