@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import "./PosTerminal.css";
 import "./PosTerminal.visual.css";
+import "./PosTerminal.checkout.css";
 import "./PosCustomerDetails.css";
 import { API_BASE_URL } from "../config/api";
 import { apiRequest } from "./api";
