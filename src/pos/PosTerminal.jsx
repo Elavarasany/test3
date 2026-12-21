@@ -6528,8 +6528,6 @@ export default function PosTerminal() {
               </div>
               </div>
 
-              </div>
-
               <div className="pos-bill-right-section">
               <div className="pos-totals">
                 <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
