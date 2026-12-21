@@ -11866,3 +11866,43 @@
   .pos-product-browser-modal .pos-product-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .pos-product-browser-modal .pos-stock-policy { align-items: flex-start !important; flex-direction: column !important; }
 }
+
+
+/* Keep the Current sale heading and customer/payment controls visible while
+   the growing list of bill items scrolls independently. */
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items {
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  max-height: clamp(180px, 30vh, 340px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-gutter: stable !important;
+  padding: 0 6px 2px 0 !important;
+  scroll-behavior: smooth !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items::-webkit-scrollbar {
+  width: 7px !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items::-webkit-scrollbar-track {
+  border-radius: 8px !important;
+  background: #f1f5f9 !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items::-webkit-scrollbar-thumb {
+  border: 1px solid #f1f5f9 !important;
+  border-radius: 8px !important;
+  background: #cbd5e1 !important;
+}
+.pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8 !important;
+}
+@media (max-width: 900px) {
+  .pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items {
+    max-height: min(34vh, 300px) !important;
+  }
+}
+@media (max-width: 600px) {
+  .pos-app .pos-cart-panel > .pos-bill-left-section > .pos-cart-items {
+    max-height: 240px !important;
+  }
+}
