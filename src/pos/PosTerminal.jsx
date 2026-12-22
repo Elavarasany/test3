@@ -390,6 +390,10 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
   }catch(e){setFileError(e.message||"Unable to open prescription.");}finally{setFileLoading("");}};
  const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=[];if(row.sph)values.push("SPH "+row.sph);if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);if(row.boxes!=null)values.push(row.boxes+" box(es)");return values.length?(eye==="right"?"Right: ":"Left: ")+values.join(" · "):null;};
  const renderReadingGroup=(title,reading)=><div className="pos-customer-history-reading-group"><strong>{title}</strong><span>{eyeText(reading,"right")||"Right: Not recorded"}</span><span>{eyeText(reading,"left")||"Left: Not recorded"}</span></div>;
+ const renderPreviousReadings=rx=><div className="pos-customer-history-readings">
+  {renderReadingGroup("Old Power",rx.oldPower)}
+  {renderReadingGroup("AR Power",rx.arPower)}
+ </div>;
  const renderSavedReadings=rx=>rx?.mode==="manual"?<div className="pos-customer-history-readings">
   {renderReadingGroup("Old Power",rx.oldPower)}
   {renderReadingGroup("AR Power",rx.arPower)}
@@ -414,6 +418,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
        <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.saleType==="STANDARD"?"Standard item":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
        <div className="pos-customer-history-power">{rx?.mode==="image"?<><span>Uploaded prescription · {rx.imageName||"Image/PDF"}</span>
         {links[key]?<a href={links[key]} target="_blank" rel="noreferrer">Open prescription file</a>:<button type="button" className="pos-text-button" onClick={()=>openFile(record,item)} disabled={fileLoading===key}>{fileLoading===key?"Preparing file…":"View prescription file"}</button>}
+        {(rx.oldPower||rx.arPower)&&renderPreviousReadings(rx)}
        </>:rx?<>{renderSavedReadings(rx)}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
       </div>;})}
      </article>)}</div>}
@@ -704,6 +709,11 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
   const renderPrescription = (item, channel, purchase) => {
     const prescription = item?.prescription;
     if (!prescription) return <span className="pos-customer-muted">No prescription saved for this item</span>;
+    const renderReadingGroup = (label, reading) => <div className="pos-customer-power-reading">
+      <strong>{label}</strong>
+      <span>Right eye (OD): {formatPower(reading?.right)}</span>
+      <span>Left eye (OS): {formatPower(reading?.left)}</span>
+    </div>;
     if (prescription.mode === "image") {
       const canOpenFile = purchase?.id && item?.id;
       return <div className="pos-customer-prescription-file">
@@ -723,14 +733,14 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
             } catch (err) { setPrescriptionError(err.message || "Unable to open prescription file."); }
             finally { setPrescriptionLoading(""); }
           }}>{prescriptionLoading === channel + ":" + String(purchase.id) + ":" + String(item.id) ? "Preparing…" : "View file"}</button>}
+        {(prescription.oldPower||prescription.arPower)&&<div className="pos-customer-power-readings">
+          {renderReadingGroup("Old Power",prescription.oldPower)}
+          {renderReadingGroup("AR Power",prescription.arPower)}
+          <div className="pos-customer-power-reading"><strong>Final Power</strong><span>Uploaded prescription file</span></div>
+        </div>}
       </div>;
     }
     if (prescription.mode === "manual") {
-      const renderReadingGroup = (label, reading) => <div className="pos-customer-power-reading">
-        <strong>{label}</strong>
-        <span>Right eye (OD): {formatPower(reading?.right)}</span>
-        <span>Left eye (OS): {formatPower(reading?.left)}</span>
-      </div>;
       return <div className="pos-customer-power-readings">
         {renderReadingGroup("Old Power", prescription.oldPower)}
         {renderReadingGroup("AR Power", prescription.arPower)}
