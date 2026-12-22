@@ -1008,3 +1008,61 @@
     padding: 0 12px;
   }
 }
+
+ 
+/* Keep the optional-readings action on the same toolbar row as Final Power fetch. */
+.pos-power-modal-backdrop .pos-power-fetch-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.pos-power-modal-backdrop .pos-power-fetch-toolbar > span {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.pos-power-modal-backdrop .pos-power-fetch-toolbar > .pos-power-additional-toggle {
+  justify-self: end;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.pos-power-modal-backdrop .pos-power-additional-panel {
+  margin: 0 0 16px;
+}
+
+@media (max-width: 680px) {
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar > span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar > .pos-power-additional-toggle {
+    justify-self: stretch;
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar > span,
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar > .pos-power-additional-toggle {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .pos-power-modal-backdrop .pos-power-fetch-toolbar > .pos-power-additional-toggle {
+    justify-self: stretch;
+  }
+}
