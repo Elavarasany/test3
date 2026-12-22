@@ -380,9 +380,26 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     {powerType!=="Frame Only"&&<>
      <div className="pos-power-mode"><button type="button" className={mode==="manual"?"active":""} onClick={()=>setMode("manual")}>Enter manually</button><button type="button" className={mode==="image"?"active":""} onClick={()=>setMode("image")}>Upload prescription</button></div>
      {mode==="manual"?<>
-      <div className="pos-power-options"><label><input type="checkbox" checked={same} onChange={e=>{setSame(e.target.checked);if(e.target.checked)setManual(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label><label><input type="checkbox" checked={cylinder} onChange={e=>setCylinder(e.target.checked)}/> Include CYL and Axis</label></div>
-      <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button><span>Copies the latest saved Final Power from the customer record or eye-test history.</span></div>
+      <div className="pos-power-fetch-row pos-power-fetch-toolbar">
+       <button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button>
+       <span>Copies the latest saved Final Power from the customer record or eye-test history.</span>
+       <button type="button" className="pos-power-additional-toggle" aria-expanded={additionalReadingsOpen} onClick={()=>setAdditionalReadingsOpen(open=>!open)}>
+        {additionalReadingsOpen?"Hide Old & AR":"＋ Add Old & AR"}
+       </button>
+      </div>
+      {additionalReadingsOpen&&<div className="pos-power-additional-panel">
+       <p>Optional previous readings. Enter Old Power first, then AR Power. Final Power is entered below.</p>
+       <div className="pos-power-fetch-row">
+        <button type="button" className="pos-button secondary compact" onClick={fetchPreviousReadings} disabled={fetchingPreviousReadings||uploading}>
+         {fetchingPreviousReadings?<><RefreshCw size={15} className="pos-spin"/> Fetching previous readings…</>:<><RefreshCw size={15}/> Fetch from eye-test history</>}
+        </button>
+        <span>Copies saved Old Power and AR Power when available.</span>
+       </div>
+       {renderAdditionalReading("Old Power",oldPower,setOldPower,oldPowerSame,setOldPowerSame,oldPowerCylinder,setOldPowerCylinder)}
+       {renderAdditionalReading("AR Power (Auto Refractometer)",arPower,setArPower,arPowerSame,setArPowerSame,arPowerCylinder,setArPowerCylinder)}
+      </div>}
       {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
+      <div className="pos-power-options"><label><input type="checkbox" checked={same} onChange={e=>{setSame(e.target.checked);if(e.target.checked)setManual(cur=>({...cur,left:{...cur.right}}));}}/> Same power for both eyes</label><label><input type="checkbox" checked={cylinder} onChange={e=>setCylinder(e.target.checked)}/> Include CYL and Axis</label></div>
       <div className="pos-power-eye-grid">{["right","left"].map(e=><div className="pos-power-eye-card" key={e}><h3>{e==="right"?"Right eye":"Left eye"}</h3>
        <label>SPH<select value={manual[e].sph} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"sph",ev.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
        {cylinder&&<><label>CYL<select value={manual[e].cyl} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"cyl",ev.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -390,22 +407,6 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        <label>ADD (optional)<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
       </div>)}</div>
      </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
-     <div className="pos-power-additional">
-      <button type="button" className="pos-power-additional-toggle" aria-expanded={additionalReadingsOpen} onClick={()=>setAdditionalReadingsOpen(open=>!open)}>
-       {additionalReadingsOpen?"Hide Old Power & AR Power":"＋ Add Old Power & AR Power Details"}
-      </button>
-      {additionalReadingsOpen&&<div className="pos-power-additional-panel">
-       <div className="pos-power-fetch-row">
-        <button type="button" className="pos-button secondary compact" onClick={fetchPreviousReadings} disabled={fetchingPreviousReadings||uploading}>
-         {fetchingPreviousReadings?<><RefreshCw size={15} className="pos-spin"/> Fetching previous readings…</>:<><RefreshCw size={15}/> Fetch from eye-test history</>}
-        </button>
-        <span>Copies saved Old Power and AR Power when available. Review before saving the sale.</span>
-       </div>
-       <p>Optional. Add previous prescription and Auto Refractometer readings if they are available. You can leave either section blank.</p>
-       {renderAdditionalReading("Old Power",oldPower,setOldPower,oldPowerSame,setOldPowerSame,oldPowerCylinder,setOldPowerCylinder)}
-       {renderAdditionalReading("AR Power (Auto Refractometer)",arPower,setArPower,arPowerSame,setArPowerSame,arPowerCylinder,setArPowerCylinder)}
-      </div>}
-     </div>
      <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
     </>}
    </>)}
