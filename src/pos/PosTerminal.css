@@ -3453,3 +3453,21 @@
     flex: 1 1 120px;
   }
 }
+
+
+/* Optional previous readings in POS power details and customer purchase history. */
+.pos-power-additional { margin-top: 16px; }
+.pos-power-additional-toggle { display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #c9d2df;border-radius:8px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer; }
+.pos-power-additional-toggle:hover { border-color:#b99a61;background:#fbf8f2; }
+.pos-power-additional-panel { display:grid;gap:16px;margin-top:12px;padding:16px;border:1px solid #e4e8ee;border-radius:10px;background:#fafbfd; }
+.pos-power-additional-panel>p { margin:0;color:#718096;font-size:12px;line-height:1.5; }
+.pos-power-reading-group { display:grid;gap:8px;padding-top:12px;border-top:1px solid #e5e9ef; }
+.pos-power-reading-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px; }
+.pos-power-reading-heading h3 { margin:0;color:var(--pos-navy);font-size:13px; }
+.pos-power-reading-group .pos-power-options { margin:0; }
+.pos-power-reading-group .pos-power-eye-card { background:#fff; }
+.pos-customer-history-readings,.pos-customer-power-readings { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%; }
+.pos-customer-history-reading-group,.pos-customer-power-reading { display:grid;align-content:start;gap:5px;min-width:0;padding:9px;border:1px solid #e8edf2;border-radius:8px;background:#fbfcfe; }
+.pos-customer-history-reading-group>strong,.pos-customer-power-reading>strong { color:#334155;font-size:11px; }
+.pos-customer-history-reading-group>span,.pos-customer-power-reading>span { color:#657286;font-size:10px;line-height:1.45;overflow-wrap:anywhere; }
+@media(max-width:760px) { .pos-customer-history-readings,.pos-customer-power-readings { grid-template-columns:1fr; } .pos-power-additional-panel { padding:12px; } .pos-power-reading-heading { align-items:flex-start;flex-direction:column; } }

@@ -143,6 +143,7 @@ const POS_CYL_OPTIONS=Array.from({length:25},(_,i)=>(-i/4).toFixed(2));
 const POS_ADD_OPTIONS=["0.00",...Array.from({length:14},(_,i)=>"+"+((i+1)/4).toFixed(2))];
 const POS_EMPTY_EYE={sph:"",cyl:"",axis:"",add:""};
 const POS_EMPTY_CONTACT={sph:"",cyl:"",axis:"",add:"",boxes:"1"};
+const createPowerPair=(value)=>({right:{...POS_EMPTY_EYE,...(value?.right||{})},left:{...POS_EMPTY_EYE,...(value?.left||{})}});
 const isPosPowerCategory=(value)=>{const c=String(value||"").trim().toLowerCase();return c==="eyeglasses"||c==="computer glasses"||c==="power sunglasses"||c==="optical lenses"||c==="optical lens"||c==="contact lenses"||c==="contact lens";};
 const isPosPowerProduct=(item)=>isPosPowerCategory(item?.category);
 
@@ -161,6 +162,13 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const [mode,setMode]=useState(old.mode==="image"?"image":"manual"),[same,setSame]=useState(Boolean(old.sameForBothEyes));
  const [cylinder,setCylinder]=useState(old.hasCylinder!==false);
  const [manual,setManual]=useState({right:{...POS_EMPTY_EYE,...(old.right||{})},left:{...POS_EMPTY_EYE,...(old.left||{})}});
+ const [additionalReadingsOpen,setAdditionalReadingsOpen]=useState(Boolean(old.oldPower||old.arPower));
+ const [oldPower,setOldPower]=useState(()=>createPowerPair(old.oldPower));
+ const [oldPowerSame,setOldPowerSame]=useState(Boolean(old.oldPower?.sameForBothEyes));
+ const [oldPowerCylinder,setOldPowerCylinder]=useState(old.oldPower?.hasCylinder!==false);
+ const [arPower,setArPower]=useState(()=>createPowerPair(old.arPower));
+ const [arPowerSame,setArPowerSame]=useState(Boolean(old.arPower?.sameForBothEyes));
+ const [arPowerCylinder,setArPowerCylinder]=useState(old.arPower?.hasCylinder!==false);
  const [eyes,setEyes]=useState({right:old.mode==="contact"?Boolean(old.right):true,left:old.mode==="contact"?Boolean(old.left):true});
  const [sameContact,setSameContact]=useState(Boolean(old.sameForBothEyes));
  const [contactCylinder,setContactCylinder]=useState(old.hasCylinder!==false);
@@ -171,6 +179,18 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const addition=powerType==="Progressive"||powerType==="Bifocal";
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
+ const updateReadingPair=(setter,sameForBothEyes,eye,field,value)=>setter(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameForBothEyes&&eye==="right")next.left={...row};return next;});
+ const cleanOptionalReading=(reading,includeCylinder,sameForBothEyes)=>{
+  const cleanEye=eye=>({sph:String(eye?.sph||""),cyl:includeCylinder?String(eye?.cyl||""):"",axis:includeCylinder?String(eye?.axis??""):"",add:String(eye?.add||"")});
+  const right=cleanEye(reading.right),left=sameForBothEyes?{...right}:cleanEye(reading.left);
+  const hasValues=row=>["sph","cyl","axis","add"].some(field=>String(row[field]??"").trim()!=="");
+  return hasValues(right)||hasValues(left)?{sameForBothEyes,hasCylinder:includeCylinder,right,left}:null;
+ };
+ const optionalPowerFields=()=>{
+  const oldReading=cleanOptionalReading(oldPower,oldPowerCylinder,oldPowerSame);
+  const arReading=cleanOptionalReading(arPower,arPowerCylinder,arPowerSame);
+  return {...(oldReading?{oldPower:oldReading}:{}),...(arReading?{arPower:arReading}:{})};
+ };
  const updateContact=(eye,field,value)=>setContactRx(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(sameContact&&eye==="right"&&field!=="boxes")next.left={...next.left,[field]:value};return next;});
  const parseSavedPowerReadings = value => {
   if (typeof value === "string") {
@@ -238,6 +258,23 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
  };
+ const renderAdditionalReading=(title,reading,setReading,sameValue,setSameValue,cylinderValue,setCylinderValue)=>(
+  <section className="pos-power-reading-group">
+   <div className="pos-power-reading-heading"><h3>{title}</h3>
+    <div className="pos-power-options">
+     <label><input type="checkbox" checked={sameValue} onChange={event=>{setSameValue(event.target.checked);if(event.target.checked)setReading(current=>({...current,left:{...current.right}}));}}/> Same power for both eyes</label>
+     <label><input type="checkbox" checked={cylinderValue} onChange={event=>setCylinderValue(event.target.checked)}/> Include CYL and Axis</label>
+    </div>
+   </div>
+   <div className="pos-power-eye-grid">{["right","left"].map(eye=><div className="pos-power-eye-card" key={eye}>
+    <h3>{eye==="right"?"Right eye":"Left eye"}</h3>
+    <label>SPH<select value={reading[eye].sph} disabled={eye==="left"&&sameValue} onChange={event=>updateReadingPair(setReading,sameValue,eye,"sph",event.target.value)}><option value="">Select SPH</option>{POS_POWER_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label>
+    {cylinderValue&&<><label>CYL<select value={reading[eye].cyl} disabled={eye==="left"&&sameValue} onChange={event=>updateReadingPair(setReading,sameValue,eye,"cyl",event.target.value)}><option value="">Select CYL</option>{POS_CYL_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label>
+    <label>Axis (0–180)<input type="number" min="0" max="180" value={reading[eye].axis} disabled={eye==="left"&&sameValue} onChange={event=>updateReadingPair(setReading,sameValue,eye,"axis",event.target.value)}/></label></>}
+    <label>ADD (optional)<select value={reading[eye].add} disabled={eye==="left"&&sameValue} onChange={event=>updateReadingPair(setReading,sameValue,eye,"add",event.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label>
+   </div>)}</div>
+  </section>
+ );
  const upload=async(event)=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;
   if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Only JPG, PNG, WEBP or PDF files are allowed.");return;}
   if(file.size>5*1024*1024){setError("The prescription file must be smaller than 5 MB.");return;}
@@ -257,13 +294,13 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
   commit({prescriptionType:"Contact Lens",lensKind:"contact",prescription:{mode:"contact",sameForBothEyes:sameContact,hasCylinder:contactCylinder,right:clean("right"),left:clean("left")},prescriptionFileName:null,quantity:units});return;}
   if(powerType==="Frame Only"){commit({prescriptionType:"Frame Only",lensKind:"eyeglasses",prescription:null,prescriptionFileName:null,quantity:item.quantity});return;}
   if(mode==="image"){if(!asset?.publicId){setError("Upload the prescription image or PDF first.");return;}if(!consent){setError("Confirm the prescription belongs to this customer.");return;}
-   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",confirmedByCashier:true,...asset},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
+   commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"image",confirmedByCashier:true,...asset,...optionalPowerFields()},prescriptionFileName:fileName||"Prescription upload",quantity:item.quantity});return;}
   for(const eye of (same?["right"]:["right","left"])){const row=manual[eye];if(!row.sph){setError("Select SPH for the "+eye+" eye.");return;}
    if(cylinder&&(!row.cyl||!/^\d+$/.test(String(row.axis))||Number(row.axis)>180)){setError("Select CYL and a valid Axis for the "+eye+" eye.");return;}
 }
   if(!consent){setError("Confirm the prescription details are correct.");return;}
   const clean=row=>({sph:row.sph,cyl:cylinder?row.cyl:"",axis:cylinder?String(row.axis):"",add:String(row.add||"")});
-  commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,confirmedByCashier:true,right:clean(manual.right),left:clean(same?manual.right:manual.left)},prescriptionFileName:null,quantity:item.quantity});
+  commit({prescriptionType:powerType,lensKind:"eyeglasses",prescription:{mode:"manual",sameForBothEyes:same,hasCylinder:cylinder,needsAddition:addition,confirmedByCashier:true,right:clean(manual.right),left:clean(same?manual.right:manual.left),...optionalPowerFields()},prescriptionFileName:null,quantity:item.quantity});
  };
  return createPortal(<div className="pos-modal-backdrop pos-power-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!uploading)onClose();}}>
   <section className="pos-power-modal" role="dialog" aria-modal="true" aria-labelledby="pos-power-title">
@@ -317,6 +354,16 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        <label>ADD (optional)<select value={manual[e].add} disabled={e==="left"&&same} onChange={ev=>updateManual(e,"add",ev.target.value)}><option value="">Select ADD</option>{POS_ADD_OPTIONS.map(v=><option key={v}>{v}</option>)}</select></label>
       </div>)}</div>
      </>:<label className="pos-power-upload"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={upload} disabled={uploading}/><strong>{uploading?"Uploading…":fileName||"Choose prescription image or PDF"}</strong><small>JPG, PNG, WEBP or PDF · up to 5 MB</small></label>}
+     <div className="pos-power-additional">
+      <button type="button" className="pos-power-additional-toggle" aria-expanded={additionalReadingsOpen} onClick={()=>setAdditionalReadingsOpen(open=>!open)}>
+       {additionalReadingsOpen?"Hide Old Power & AR Power":"＋ Add Old Power & AR Power Details"}
+      </button>
+      {additionalReadingsOpen&&<div className="pos-power-additional-panel">
+       <p>Optional. Add previous prescription and Auto Refractometer readings if they are available. You can leave either section blank.</p>
+       {renderAdditionalReading("Old Power",oldPower,setOldPower,oldPowerSame,setOldPowerSame,oldPowerCylinder,setOldPowerCylinder)}
+       {renderAdditionalReading("AR Power (Auto Refractometer)",arPower,setArPower,arPowerSame,setArPowerSame,arPowerCylinder,setArPowerCylinder)}
+      </div>}
+     </div>
      <label className="pos-power-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm these prescription details are correct.</label>
     </>}
    </>)}
@@ -341,7 +388,13 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
   try{const path=record.source==="POS"?"/admin/pos/sales/"+record.id+"/items/"+item.id+"/prescription":"/admin/orders/"+record.id+"/items/"+item.id+"/prescription";
    const result=await apiRequest(path);if(!result?.url)throw new Error("Prescription file unavailable.");setLinks(cur=>({...cur,[key]:result.url}));
   }catch(e){setFileError(e.message||"Unable to open prescription.");}finally{setFileLoading("");}};
- const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=["SPH "+(row.sph||"—")];if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);if(row.boxes!=null)values.push(row.boxes+" box(es)");return (eye==="right"?"Right: ":"Left: ")+values.join(" · ");};
+ const eyeText=(rx,eye)=>{const row=rx?.[eye];if(!row)return null;const values=[];if(row.sph)values.push("SPH "+row.sph);if(row.cyl)values.push("CYL "+row.cyl);if(row.axis!==""&&row.axis!=null)values.push("Axis "+row.axis);if(row.add)values.push("ADD "+row.add);if(row.boxes!=null)values.push(row.boxes+" box(es)");return values.length?(eye==="right"?"Right: ":"Left: ")+values.join(" · "):null;};
+ const renderReadingGroup=(title,reading)=><div className="pos-customer-history-reading-group"><strong>{title}</strong><span>{eyeText(reading,"right")||"Right: Not recorded"}</span><span>{eyeText(reading,"left")||"Left: Not recorded"}</span></div>;
+ const renderSavedReadings=rx=>rx?.mode==="manual"?<div className="pos-customer-history-readings">
+  {renderReadingGroup("Old Power",rx.oldPower)}
+  {renderReadingGroup("AR Power",rx.arPower)}
+  {renderReadingGroup("Final Power",{right:rx.right,left:rx.left})}
+ </div>:<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}</>;
  return createPortal(<div className="pos-modal-backdrop pos-customer-history-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <section className="pos-customer-history-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-history-title">
    <div className="pos-modal-toolbar"><div><span className="pos-eyebrow">CUSTOMER RECORD</span><h2 id="pos-customer-history-title">Purchase & power history</h2><p>{phone}</p></div>
@@ -361,7 +414,7 @@ function PosCustomerHistoryModal({phone,data,loading,error,onClose,onUseCustomer
        <div><strong>{item.productName||"Product"}</strong><small>Qty {item.quantity||1} · {item.saleType==="LENS_ONLY"?"Lens Only":item.saleType==="CONTACT_LENS"?"Contact Lens":item.saleType==="FRAME_ONLY"?"Frame Only":item.saleType==="STANDARD"?"Standard item":"Frame + Lens"}</small>{item.lensDetails&&<small>{item.lensDetails.brand||"—"} · {item.lensDetails.material||"—"}{item.lensDetails.index?" · "+item.lensDetails.index:""}</small>}</div>
        <div className="pos-customer-history-power">{rx?.mode==="image"?<><span>Uploaded prescription · {rx.imageName||"Image/PDF"}</span>
         {links[key]?<a href={links[key]} target="_blank" rel="noreferrer">Open prescription file</a>:<button type="button" className="pos-text-button" onClick={()=>openFile(record,item)} disabled={fileLoading===key}>{fileLoading===key?"Preparing file…":"View prescription file"}</button>}
-       </>:rx?<>{eyeText(rx,"right")&&<span>{eyeText(rx,"right")}</span>}{eyeText(rx,"left")&&<span>{eyeText(rx,"left")}</span>}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
+       </>:rx?<>{renderSavedReadings(rx)}<small>{rx.mode==="contact"?"Contact lens prescription":item.prescriptionType||"Eyeglass prescription"}</small></>:<span>{item.prescriptionType||"No power details saved"}</span>}</div>
       </div>;})}
      </article>)}</div>}
     </>}
@@ -670,6 +723,18 @@ function PosCustomerTerminal({ initialCustomerPhone, onInitialCustomerPhoneHandl
             } catch (err) { setPrescriptionError(err.message || "Unable to open prescription file."); }
             finally { setPrescriptionLoading(""); }
           }}>{prescriptionLoading === channel + ":" + String(purchase.id) + ":" + String(item.id) ? "Preparing…" : "View file"}</button>}
+      </div>;
+    }
+    if (prescription.mode === "manual") {
+      const renderReadingGroup = (label, reading) => <div className="pos-customer-power-reading">
+        <strong>{label}</strong>
+        <span>Right eye (OD): {formatPower(reading?.right)}</span>
+        <span>Left eye (OS): {formatPower(reading?.left)}</span>
+      </div>;
+      return <div className="pos-customer-power-readings">
+        {renderReadingGroup("Old Power", prescription.oldPower)}
+        {renderReadingGroup("AR Power", prescription.arPower)}
+        {renderReadingGroup("Final Power", { right: prescription.right, left: prescription.left })}
       </div>;
     }
     return <div className="pos-customer-power-grid">
