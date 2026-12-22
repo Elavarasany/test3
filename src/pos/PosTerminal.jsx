@@ -175,7 +175,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
  const [contactRx,setContactRx]=useState({right:{...POS_EMPTY_CONTACT,...(old.right||{}),boxes:String(old.right?.boxes||1)},left:{...POS_EMPTY_CONTACT,...(old.left||{}),boxes:String(old.left?.boxes||1)}});
  const [asset,setAsset]=useState(old.mode==="image"?old:null),[fileName,setFileName]=useState(old.imageName||"");
  const [consent,setConsent]=useState(Boolean(item.prescription)),[uploading,setUploading]=useState(false),[error,setError]=useState("");
- const [fetchingFinalPower,setFetchingFinalPower]=useState(false),[fetchMessage,setFetchMessage]=useState("");
+ const [fetchingFinalPower,setFetchingFinalPower]=useState(false),[fetchingPreviousReadings,setFetchingPreviousReadings]=useState(false),[fetchMessage,setFetchMessage]=useState("");
  const addition=powerType==="Progressive"||powerType==="Bifocal";
  const units=["right","left"].filter(e=>eyes[e]).reduce((n,e)=>n+(Number(contactRx[e].boxes)||0),0);
  const updateManual=(eye,field,value)=>setManual(cur=>{const row={...cur[eye],[field]:value},next={...cur,[eye]:row};if(same&&eye==="right")next.left={...row};return next;});
@@ -257,6 +257,42 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
    }
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
+ };
+ const fetchPreviousReadings=async()=>{
+  setError("");setFetchMessage("");
+  const phone=String(customerPhone||"").replace(/\D/g,"");
+  if(!/^[6-9]\d{9}$/.test(phone)){setError("Enter or select a valid customer mobile number before fetching previous readings.");return;}
+  setFetchingPreviousReadings(true);
+  try{
+   const hasValues=reading=>[reading?.right,reading?.left].some(eye=>eye&&["sph","cyl","axis","add"].some(field=>String(eye[field]??"").trim()!==""));
+   let saved={};
+   try{
+    const profile=await apiRequest("/admin/pos/customers/profile?phone="+encodeURIComponent(phone));
+    if(profile?.eyePowerProfile)saved=parseSavedPowerReadings(profile.eyePowerProfile)||{};
+   }catch{ /* Eye-test-only visitors may not have a customer profile. */ }
+   let missingOld=!hasValues(saved.oldPower),missingAr=!hasValues(saved.arPower);
+   if(missingOld||missingAr){
+    try{
+     const appointments=await apiRequest("/admin/pos/eye-test-appointments?phone="+encodeURIComponent(phone));
+     for(const record of Array.isArray(appointments)?appointments:[]){
+      const readings=parseSavedPowerReadings(record?.powerReadings)||{};
+      if(missingOld&&hasValues(readings.oldPower)){saved.oldPower=readings.oldPower;missingOld=false;}
+      if(missingAr&&hasValues(readings.arPower)){saved.arPower=readings.arPower;missingAr=false;}
+      if(!missingOld&&!missingAr)break;
+     }
+    }catch{ /* Keep any readings already available in the customer profile. */ }
+   }
+   const hasSavedOld=hasValues(saved.oldPower),hasSavedAr=hasValues(saved.arPower);
+   if(!hasSavedOld&&!hasSavedAr)throw new Error("No Old Power or AR Power was found in this customer's eye-test history.");
+   const hasCurrent=hasValues(oldPower)||hasValues(arPower);
+   if(hasCurrent&&!window.confirm("Replace the Old Power and AR Power currently entered for this sale with the saved eye-test readings?"))return;
+   setOldPower(createPowerPair(saved.oldPower));setArPower(createPowerPair(saved.arPower));
+   setOldPowerSame(Boolean(saved.oldPower?.sameForBothEyes));setArPowerSame(Boolean(saved.arPower?.sameForBothEyes));
+   setOldPowerCylinder(saved.oldPower?.hasCylinder!==false);setArPowerCylinder(saved.arPower?.hasCylinder!==false);
+   setAdditionalReadingsOpen(true);
+   setFetchMessage("Previous readings fetched from the customer's saved eye-test history. Review them before confirming.");
+  }catch(error){setError(error.message||"Unable to fetch previous eye-test readings.");}
+  finally{setFetchingPreviousReadings(false);}
  };
  const renderAdditionalReading=(title,reading,setReading,sameValue,setSameValue,cylinderValue,setCylinderValue)=>(
   <section className="pos-power-reading-group">
@@ -359,6 +395,12 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        {additionalReadingsOpen?"Hide Old Power & AR Power":"＋ Add Old Power & AR Power Details"}
       </button>
       {additionalReadingsOpen&&<div className="pos-power-additional-panel">
+       <div className="pos-power-fetch-row">
+        <button type="button" className="pos-button secondary compact" onClick={fetchPreviousReadings} disabled={fetchingPreviousReadings||uploading}>
+         {fetchingPreviousReadings?<><RefreshCw size={15} className="pos-spin"/> Fetching previous readings…</>:<><RefreshCw size={15}/> Fetch from eye-test history</>}
+        </button>
+        <span>Copies saved Old Power and AR Power when available. Review before saving the sale.</span>
+       </div>
        <p>Optional. Add previous prescription and Auto Refractometer readings if they are available. You can leave either section blank.</p>
        {renderAdditionalReading("Old Power",oldPower,setOldPower,oldPowerSame,setOldPowerSame,oldPowerCylinder,setOldPowerCylinder)}
        {renderAdditionalReading("AR Power (Auto Refractometer)",arPower,setArPower,arPowerSame,setArPowerSame,arPowerCylinder,setArPowerCylinder)}
