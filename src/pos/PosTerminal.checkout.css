@@ -947,3 +947,64 @@
   background: initial !important;
   box-shadow: none !important;
 }
+
+ 
+/* Clear, intentional action for optional Old Power and AR Power entry. */
+.pos-app .pos-power-additional {
+  margin-top: 18px;
+}
+
+.pos-app .pos-power-additional > .pos-power-additional-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #c8b58f;
+  border-radius: 5px !important;
+  background: #f8f4eb;
+  color: #59482f;
+  box-shadow: 0 1px 2px rgba(44, 36, 24, .05);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  text-align: left;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
+}
+
+.pos-app .pos-power-additional > .pos-power-additional-toggle:hover {
+  border-color: #a88a58;
+  background: #f1e9d9;
+  color: #3f3221;
+  box-shadow: 0 2px 5px rgba(44, 36, 24, .09);
+}
+
+.pos-app .pos-power-additional > .pos-power-additional-toggle:focus-visible {
+  outline: 3px solid rgba(168, 138, 88, .28);
+  outline-offset: 2px;
+}
+
+.pos-app .pos-power-additional > .pos-power-additional-toggle[aria-expanded="true"] {
+  border-color: #a88a58;
+  background: #eee4d2;
+  color: #3f3221;
+}
+
+.pos-app .pos-power-additional-panel {
+  margin-top: 10px;
+  border-color: #e6ddcd;
+  border-radius: 7px;
+  background: #fcfbf8;
+}
+
+@media (max-width: 520px) {
+  .pos-app .pos-power-additional > .pos-power-additional-toggle {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+    padding: 0 12px;
+  }
+}
