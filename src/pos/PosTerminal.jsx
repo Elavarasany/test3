@@ -384,7 +384,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
        <button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button>
        <span>Copies the latest saved Final Power from the customer record or eye-test history.</span>
        <button type="button" className="pos-power-additional-toggle" aria-expanded={additionalReadingsOpen} onClick={()=>setAdditionalReadingsOpen(open=>!open)}>
-        {additionalReadingsOpen?"Hide Old & AR":"＋ Add Old & AR"}
+        {additionalReadingsOpen?"Hide Old Power & AR Power":"＋ Add Old Power & AR Power"}
        </button>
       </div>
       {additionalReadingsOpen&&<div className="pos-power-additional-panel">
