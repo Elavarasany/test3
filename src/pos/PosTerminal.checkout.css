@@ -1066,3 +1066,76 @@
     justify-self: stretch;
   }
 }
+
+/* Current Sale item prescription action — deliberately separate from modal controls. */
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid #eadfce;
+  border-radius: 7px;
+  background: #fbf8f2;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > span {
+  min-width: 0;
+  color: #78664e;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #cdbb9f;
+  border-radius: 5px;
+  background: #fff;
+  color: #59452d;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:hover:not(:disabled) {
+  border-color: #9f8058;
+  background: #f3eadc;
+  color: #3f2e1c;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:focus-visible {
+  outline: 2px solid #9f8058;
+  outline-offset: 2px;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row {
+    align-items: stretch;
+  }
+
+  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button {
+    width: 100%;
+  }
+}
+
