@@ -1067,75 +1067,65 @@
   }
 }
 
-/* Current Sale item prescription action — deliberately separate from modal controls. */
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  min-width: 0;
-  margin-top: 10px;
-  padding: 9px 10px;
-  border: 1px solid #eadfce;
-  border-radius: 7px;
-  background: #fbf8f2;
-}
 
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > span {
-  min-width: 0;
-  color: #78664e;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.4;
-}
 
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button {
+/* Compact prescription action aligned with the cart item's remove control. */
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-main > .pos-cart-item-actions {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions > button.pos-power-action-button {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  min-height: 32px;
+  min-height: 26px;
   margin: 0;
-  padding: 0 12px;
-  border: 1px solid #cdbb9f;
+  padding: 0 8px;
+  border: 1px solid #d9cbb7;
   border-radius: 5px;
   background: #fff;
-  color: #59452d;
+  color: #665039;
   box-shadow: none;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 650;
   line-height: 1.2;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:hover:not(:disabled) {
-  border-color: #9f8058;
-  background: #f3eadc;
-  color: #3f2e1c;
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions > button.pos-power-action-button:hover:not(:disabled) {
+  border-color: #aa8e6a;
+  background: #f7f1e8;
+  color: #49351f;
 }
 
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:focus-visible {
-  outline: 2px solid #9f8058;
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions > button.pos-power-action-button:focus-visible {
+  outline: 2px solid #aa8e6a;
   outline-offset: 2px;
 }
 
-.pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button:disabled {
+.pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions > button.pos-power-action-button:disabled {
   opacity: .55;
   cursor: not-allowed;
 }
 
-@media (max-width: 480px) {
-  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row {
-    align-items: stretch;
+@media (max-width: 420px) {
+  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-main {
+    gap: 6px;
   }
 
-  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-power-row > button.pos-power-action-button {
-    width: 100%;
+  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions {
+    gap: 5px;
+  }
+
+  .pos-app .pos-cart-panel .pos-cart-item .pos-cart-item-actions > button.pos-power-action-button {
+    padding: 0 6px;
+    font-size: 9px;
   }
 }
-
