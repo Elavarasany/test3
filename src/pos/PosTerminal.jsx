@@ -4,7 +4,7 @@ import {
   ArrowLeft, Search, RefreshCw, Plus, Minus, Trash2, Receipt,
   History, ShoppingCart, Store, Printer, X, CheckCircle2, Clock3, FileText,
   AlertCircle, UserRound, CreditCard, LogOut,
-  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Maximize2, Minimize2, ArrowUpDown, TrendingUp, Wallet, LockKeyhole, Settings
+  ChevronLeft, ChevronRight, Package, PackageCheck, Boxes, AlertTriangle, ScanLine, ClipboardCheck, Truck, BarChart3, Minimize2, ArrowUpDown, TrendingUp, Wallet, LockKeyhole, Settings
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -6521,9 +6521,6 @@ export default function PosTerminal() {
                 <div className="pos-bill-heading-actions">
                   <button type="button" className="pos-button secondary compact" onClick={() => setCustomerDetailsOpen(true)} disabled={retryPending || customerPhone.replace(/[^0-9]/g, "").length !== 10}>Customer Details</button>
                   <button type="button" className="pos-button secondary compact pos-eye-test-heading-action" onClick={() => setEyeTestAppointmentOpen(true)} disabled={retryPending || !locationId}>Eye Test</button>
-                  <button type="button" className="pos-icon-button pos-bill-zoom" onClick={() => setBillExpanded((value) => !value)} aria-label={billExpanded ? "Exit full screen bill" : "Expand bill to full screen"} title={billExpanded ? "Exit full screen" : "View bill full screen"}>
-                    {billExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-                  </button>
                 <button type="button" className="pos-text-button pos-clear-all-button" onClick={() => { setCart([]); setDiscountPercent(0); setWalletCreditPercent(0); setUseWalletBalance(false); pendingKey.current = null; setPendingPayload(null); setRetryPending(false); }} disabled={cart.length === 0 || retryPending}>Clear all</button>
                 </div>
               </div>
