@@ -253,7 +253,8 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     setCylinder(saved.hasCylinder!==false);
     setMode("manual");
     const hasAdd=[mappedRight,mappedLeft].some(row=>row.add.trim()!=="");
-    setFetchMessage("Final Power fetched into the checkout prescription. Source: "+powerSource+". Review the values before confirming.");
+    await fetchPreviousReadings();
+    setFetchMessage("Final Power and any available Old Power / AR Power fetched from the customer record or eye-test history. Review the values before confirming.");
    }
   }catch(e){setError(e.message||"Unable to fetch the customer's Final Power.");}
   finally{setFetchingFinalPower(false);}
@@ -283,7 +284,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     }catch{ /* Keep any readings already available in the customer profile. */ }
    }
    const hasSavedOld=hasValues(saved.oldPower),hasSavedAr=hasValues(saved.arPower);
-   if(!hasSavedOld&&!hasSavedAr)throw new Error("No Old Power or AR Power was found in this customer's eye-test history.");
+   if(!hasSavedOld&&!hasSavedAr){setFetchMessage("No previous Old Power or AR Power was found. Final Power was fetched where available.");return;}
    const hasCurrent=hasValues(oldPower)||hasValues(arPower);
    if(hasCurrent&&!window.confirm("Replace the Old Power and AR Power currently entered for this sale with the saved eye-test readings?"))return;
    setOldPower(createPowerPair(saved.oldPower));setArPower(createPowerPair(saved.arPower));
@@ -362,7 +363,7 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
     <div className="pos-power-price-breakdown"><div><span>{lensOnlyProduct?"Lens product price":"Frame price"}</span><strong>{money(framePrice)}</strong></div><div><span>Coatings</span><strong>{money(coatingTotal)}</strong></div><div className="grand"><span>{lensOnlyProduct?"Lens total":"Item total"}</span><strong>{money(framePrice+coatingTotal)}</strong></div></div>
    </div>}
    {(contact || step===3) && (contact?<><p className="pos-power-help">Enter contact lens power and boxes separately for each eye. Total boxes becomes sale quantity.</p>
-    <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button><span>Copies the latest saved Final Power from the customer record or eye-test history. Box quantities are not changed.</span></div>
+    <div className="pos-power-fetch-row"><button type="button" className="pos-button secondary compact" onClick={fetchFinalPower} disabled={fetchingFinalPower||uploading}>{fetchingFinalPower?<><RefreshCw size={15} className="pos-spin"/> Fetching power details…</>:<><RefreshCw size={15}/> Fetch power details</>}</button><span>Fetches Final Power and any available Old Power / AR Power from the customer record or eye-test history. Box quantities are not changed.</span></div>
     {fetchMessage&&<p className="pos-power-help" role="status">{fetchMessage}</p>}
     <div className="pos-power-options">
       <label><input type="checkbox" checked={sameContact} onChange={ev=>{setSameContact(ev.target.checked);if(ev.target.checked)setContactRx(cur=>({...cur,left:{...cur.left,sph:cur.right.sph,cyl:cur.right.cyl,axis:cur.right.axis,add:cur.right.add}}));}}/> Same power for both eyes</label>
@@ -389,12 +390,6 @@ function PosPowerDetailsModal({item,onClose,onSave,customerPhone}) {
       </div>
       {additionalReadingsOpen&&<div className="pos-power-additional-panel">
        <p>Optional previous readings. Enter Old Power first, then AR Power. Final Power is entered below.</p>
-       <div className="pos-power-fetch-row">
-        <button type="button" className="pos-button secondary compact" onClick={fetchPreviousReadings} disabled={fetchingPreviousReadings||uploading}>
-         {fetchingPreviousReadings?<><RefreshCw size={15} className="pos-spin"/> Fetching previous readings…</>:<><RefreshCw size={15}/> Fetch from eye-test history</>}
-        </button>
-        <span>Copies saved Old Power and AR Power when available.</span>
-       </div>
        {renderAdditionalReading("Old Power",oldPower,setOldPower,oldPowerSame,setOldPowerSame,oldPowerCylinder,setOldPowerCylinder)}
        {renderAdditionalReading("AR Power (Auto Refractometer)",arPower,setArPower,arPowerSame,setArPowerSame,arPowerCylinder,setArPowerCylinder)}
       </div>}
