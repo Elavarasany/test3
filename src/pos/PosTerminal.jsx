@@ -1099,17 +1099,19 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
   const uploadStartedForSaleRef = useRef(null);
   const [whatsAppImageState, setWhatsAppImageState] = useState("CHECKING");
   const [whatsAppImageError, setWhatsAppImageError] = useState("");
+  const [whatsAppDiagnostic, setWhatsAppDiagnostic] = useState(null);
   const uploadExactReceiptImage = async () => {
     setWhatsAppImageState("CHECKING");
     setWhatsAppImageError("");
     try {
-      // The backend creates an outbox row only when WhatsApp is enabled.
-      // AWAITING_IMAGE is created only when the customer has recorded opt-in.
-      // Check eligibility before doing expensive DOM capture or uploading bytes.
+      // Fetch and retain the backend's actual sale-scoped outbox state for staff diagnostics.
       const eligibility = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-status");
       const whatsappStatus = String(eligibility?.status || "NOT_QUEUED").toUpperCase();
-      // A PENDING outbox row with an attached image is already dispatchable.
-      // Do not capture and upload the same receipt again when it is reopened.
+      setWhatsAppDiagnostic({
+        status: whatsappStatus,
+        imageAttached: Boolean(eligibility?.imageAttached),
+        lastError: eligibility?.lastError || eligibility?.message || ""
+      });
       if (whatsappStatus === "PENDING" && eligibility?.imageAttached === true) {
         setWhatsAppImageState("QUEUED");
         if (captureOnly) onBackgroundComplete?.({ success: true });
@@ -1117,7 +1119,8 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
       }
       if (!["AWAITING_IMAGE", "PENDING"].includes(whatsappStatus)) {
         setWhatsAppImageState("NOT_QUEUED");
-        if (captureOnly) onBackgroundComplete?.({ success: false, message: "This sale is not awaiting a WhatsApp invoice image." });
+        const detail = eligibility?.lastError || eligibility?.message || "";
+        if (captureOnly) onBackgroundComplete?.({ success: false, message: detail || ("WhatsApp invoice status: " + whatsappStatus) });
         return;
       }
       setWhatsAppImageState("CAPTURING");
@@ -1127,9 +1130,15 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
       form.append("file", imageBlob, String(sale.invoiceNumber || sale.id || "nmk-invoice") + ".png");
       const result = await apiRequest("/admin/pos/sales/" + sale.id + "/whatsapp-invoice-image", { method: "POST", body: form });
       setWhatsAppImageState(result?.queued ? "QUEUED" : "NOT_QUEUED");
+      setWhatsAppDiagnostic((current) => ({
+        ...(current || {}),
+        status: result?.status || (result?.queued ? "PENDING" : "NOT_QUEUED"),
+        imageAttached: true,
+        lastError: result?.message || ""
+      }));
       if (captureOnly) onBackgroundComplete?.({
         success: Boolean(result?.queued),
-        message: result?.queued ? "" : "The invoice image was uploaded, but WhatsApp did not queue the message."
+        message: result?.queued ? "" : (result?.message || "The invoice image was uploaded, but WhatsApp did not queue the message.")
       });
     } catch (error) {
       const message = error?.message || "Could not attach the POS invoice image.";
@@ -1364,7 +1373,8 @@ function ReceiptView({ sale, onClose, captureOnly = false, onBackgroundComplete 
           </div>
         </div>
         <div className="pos-receipt-whatsapp-status" role="status" aria-live="polite">
-          {whatsAppImageState === "CHECKING" && "Checking WhatsApp settings and customer consent…"}{whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}{whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}{whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice image skipped: WhatsApp is disabled or customer opt-in is not recorded."}{whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
+          {whatsAppImageState === "CHECKING" && "Checking WhatsApp invoice status…"}{whatsAppImageState === "CAPTURING" && "Preparing the exact POS invoice image for WhatsApp…"}{whatsAppImageState === "QUEUED" && "Exact POS invoice image attached. WhatsApp delivery is queued."}{whatsAppImageState === "NOT_QUEUED" && "WhatsApp invoice was not queued."}{whatsAppImageState === "FAILED" && <><span>{whatsAppImageError}</span><button type="button" className="pos-button secondary" onClick={uploadExactReceiptImage}>Retry image upload</button></>}
+          {whatsAppDiagnostic && <div className="pos-receipt-whatsapp-diagnostic"><strong>WhatsApp status: {whatsAppDiagnostic.status}</strong><span>Invoice image attached: {whatsAppDiagnostic.imageAttached ? "Yes" : "No"}</span>{whatsAppDiagnostic.lastError && <span>Reason: {whatsAppDiagnostic.lastError}</span>}</div>}
         </div>
         <div className="pos-modal-actions"><button type="button" className="pos-button secondary" onClick={closeReceipt} disabled={["CHECKING", "CAPTURING"].includes(whatsAppImageState)}>Close</button><button type="button" className="pos-button primary" onClick={print}><Printer size={17} /> Print receipt</button></div>
       </section>
