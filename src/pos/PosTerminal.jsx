@@ -6297,7 +6297,20 @@ export default function PosTerminal() {
         return;
       }
       if (status === "NOT_QUEUED") {
-        throw new Error("No WhatsApp invoice record exists for this sale. An existing customer WhatsApp opt-in and invoice record are required.");
+        // An explicit resend is authorized for this one invoice. The backend
+        // validates the sale/location and creates its missing outbox row using
+        // the phone number stored on that sale; no customer-wide opt-in is read.
+        const prepared = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", {
+          method: "POST",
+          body: JSON.stringify({ customerRequestedThisInvoice: true })
+        });
+        if (String(prepared?.status || "").toUpperCase() !== "AWAITING_IMAGE") {
+          throw new Error("The invoice could not be prepared for WhatsApp resend.");
+        }
+        setReceiptCaptureOnly(true);
+        setReceipt(selectedHistorySale);
+        setSelectedHistorySale(null);
+        return;
       }
       const result = await apiRequest("/admin/pos/sales/" + saleId + "/whatsapp-retry", {
         method: "POST",
